@@ -1,11 +1,18 @@
 @php
-    $publicNavItems = [
+    $primaryNavItems = [
         ['label' => 'Home', 'route' => 'home'],
-        ['label' => 'About', 'route' => 'about'],
         ['label' => 'Admission', 'route' => 'admission'],
         ['label' => 'Gallery', 'route' => 'gallery'],
         ['label' => 'Contact', 'route' => 'contact'],
     ];
+
+    $discoverNavItems = [
+        ['label' => 'About', 'route' => 'about'],
+        ['label' => 'Academics', 'route' => 'academics'],
+        ['label' => 'Why Elites', 'route' => 'why-elites'],
+    ];
+
+    $discoverRouteIsActive = request()->routeIs(...array_column($discoverNavItems, 'route'));
 
     $settings = $publicSiteSettings ?? [];
     $schoolName = (string) data_get($settings, 'school_name', config('app.name', 'School Portal'));
@@ -23,9 +30,9 @@
 @endphp
 
 <header
-    x-data="{ mobileOpen: false, accountOpen: false, scrolled: false }"
+    x-data="{ mobileOpen: false, mobileDiscoverOpen: {{ $discoverRouteIsActive ? 'true' : 'false' }}, discoverOpen: false, accountOpen: false, scrolled: false }"
     @scroll.window="scrolled = window.scrollY > 8"
-    @keydown.escape.window="mobileOpen = false; accountOpen = false"
+    @keydown.escape.window="mobileOpen = false; mobileDiscoverOpen = false; discoverOpen = false; accountOpen = false"
     class="sticky top-0 z-50 border-b border-slate-200/70 bg-white/95 backdrop-blur transition-all duration-300"
     :class="scrolled ? 'shadow-lg shadow-slate-900/5' : 'shadow-none'">
 
@@ -52,7 +59,7 @@
 
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between py-3">
-            <a href="{{ route('home') }}" class="group flex items-center gap-3">
+            <a href="{{ route('home') }}" class="group flex min-w-0 max-w-[65%] items-center gap-3 lg:max-w-[28%] xl:max-w-[34%]">
                 <img src="{{ $logoUrl }}" alt="{{ $schoolName }} Logo" width="44" height="44" decoding="async"
                     class="h-10 w-10 rounded-full border border-amber-300 bg-white p-1 object-contain shadow-sm transition group-hover:scale-105 sm:h-11 sm:w-11">
                 <div class="min-w-0">
@@ -63,8 +70,8 @@
                 </div>
             </a>
 
-            <nav class="hidden items-center gap-1 lg:flex">
-                @foreach ($publicNavItems as $item)
+            <nav class="hidden items-center gap-1 lg:flex" aria-label="Main navigation">
+                @foreach ($primaryNavItems as $item)
                     <a href="{{ route($item['route']) }}"
                         @class([
                             'rounded-xl px-4 py-2 text-sm font-semibold transition',
@@ -74,6 +81,36 @@
                         {{ $item['label'] }}
                     </a>
                 @endforeach
+
+                <div class="relative" @mouseenter="discoverOpen = true" @mouseleave="discoverOpen = false">
+                    <button type="button" @click="discoverOpen = !discoverOpen" @keydown.arrow-down.prevent="discoverOpen = true; $nextTick(() => $refs.discoverFirst?.focus())"
+                        :aria-expanded="discoverOpen.toString()" aria-haspopup="true"
+                        @class([
+                            'inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition',
+                            'bg-red-100 text-red-700' => $discoverRouteIsActive,
+                            'text-slate-700 hover:bg-slate-100 hover:text-slate-900' => !$discoverRouteIsActive,
+                        ])>
+                        <span>Discover</span>
+                        <i class="fas fa-chevron-down text-[10px] transition-transform duration-200" :class="discoverOpen ? 'rotate-180' : ''"></i>
+                    </button>
+
+                    <div x-show="discoverOpen" x-cloak x-transition.origin.top.right @click.outside="discoverOpen = false"
+                        class="absolute right-0 top-full z-50 pt-2">
+                        <div class="w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10">
+                            @foreach ($discoverNavItems as $index => $item)
+                                <a href="{{ route($item['route']) }}" @if ($index === 0) x-ref="discoverFirst" @endif
+                                    @class([
+                                        'flex items-center justify-between rounded-xl px-4 py-3 text-sm font-semibold transition',
+                                        'bg-red-50 text-red-700' => request()->routeIs($item['route']),
+                                        'text-slate-700 hover:bg-slate-50 hover:text-slate-950' => !request()->routeIs($item['route']),
+                                    ])>
+                                    <span>{{ $item['label'] }}</span>
+                                    <i class="fas fa-arrow-right text-[10px] opacity-50"></i>
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
             </nav>
 
             <div class="hidden items-center gap-2 lg:flex">
@@ -134,7 +171,7 @@
 
     <div x-show="mobileOpen" x-cloak x-transition class="border-t border-slate-200 bg-white lg:hidden">
         <div class="mx-auto max-w-7xl space-y-2 px-4 py-3 sm:px-6">
-            @foreach ($publicNavItems as $item)
+            @foreach ($primaryNavItems as $item)
                 <a href="{{ route($item['route']) }}"
                     @class([
                         'block rounded-xl px-4 py-3 text-sm font-semibold transition',
@@ -144,6 +181,27 @@
                     {{ $item['label'] }}
                 </a>
             @endforeach
+
+            <div class="overflow-hidden rounded-xl border border-slate-200">
+                <button type="button" @click="mobileDiscoverOpen = !mobileDiscoverOpen"
+                    class="flex w-full items-center justify-between px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                    :aria-expanded="mobileDiscoverOpen.toString()">
+                    <span>Discover</span>
+                    <i class="fas fa-chevron-down text-xs transition-transform duration-200" :class="mobileDiscoverOpen ? 'rotate-180' : ''"></i>
+                </button>
+                <div x-show="mobileDiscoverOpen" x-collapse class="border-t border-slate-200 bg-slate-50 p-2">
+                    @foreach ($discoverNavItems as $item)
+                        <a href="{{ route($item['route']) }}"
+                            @class([
+                                'block rounded-lg px-4 py-3 text-sm font-semibold transition',
+                                'bg-red-100 text-red-700' => request()->routeIs($item['route']),
+                                'text-slate-600 hover:bg-white hover:text-slate-900' => !request()->routeIs($item['route']),
+                            ])>
+                            {{ $item['label'] }}
+                        </a>
+                    @endforeach
+                </div>
+            </div>
 
             <div class="grid grid-cols-1 gap-2 pt-2">
                 <a href="{{ route('admission') }}"

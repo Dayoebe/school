@@ -14,13 +14,22 @@
     <div class="pointer-events-auto w-[min(15rem,calc(100vw-1rem))] rounded-xl border border-slate-200 bg-white p-3 text-slate-900 shadow-lg sm:w-64"
         x-data="{
             targetIso: @js($countdownTarget->toIso8601String()),
+            storageKey: 'dashboardCountdownDismissed:' + @js($countdownTarget->toIso8601String()),
             open: true,
             interval: null,
             isComplete: false,
             totals: { months: 0, weeks: 0, days: 0, hours: 0, minutes: 0, seconds: 0 },
             init() {
+                if (window.localStorage.getItem(this.storageKey) === '1') {
+                    this.open = false;
+                }
+
                 this.tick();
                 this.interval = window.setInterval(() => this.tick(), 1000);
+            },
+            close() {
+                this.open = false;
+                window.localStorage.setItem(this.storageKey, '1');
             },
             tick() {
                 const now = new Date();
@@ -95,7 +104,7 @@
 
             <button type="button"
                 class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
-                @click="open = false" aria-label="Hide countdown">
+                @click="close()" aria-label="Hide countdown">
                 <i class="fas fa-times text-xs"></i>
             </button>
         </div>

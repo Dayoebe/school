@@ -114,6 +114,8 @@ Route::get('/ai.txt', [SeoController::class, 'ai'])->name('seo.ai')->withoutMidd
 
 Route::get('/', [PageController::class, 'home'])->name('home');
 Route::get('/about', [PageController::class, 'about'])->name('about');
+Route::get('/academics', [PageController::class, 'academics'])->name('academics');
+Route::get('/why-elites', [PageController::class, 'whyElites'])->name('why-elites');
 Route::get('/contact', [PageController::class, 'contact'])->name('contact');
 Route::get('/admission', [PageController::class, 'admission'])->name('admission');
 Route::get('/gallery', [PageController::class, 'gallery'])->name('gallery');

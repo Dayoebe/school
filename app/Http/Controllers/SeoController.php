@@ -281,6 +281,8 @@ class SeoController extends Controller
     {
         return [
             'Secondary school education',
+            'Junior Secondary School education in Awka',
+            'Senior Secondary School education in Awka',
             'Admissions and student registration',
             'Academic pathways and exam preparation',
             'STEM and innovation learning',

@@ -13,6 +13,14 @@ class PageController extends Controller
         return view('livewire.site.about');
     }
 
+    public function academics() {
+        return view('livewire.site.academics');
+    }
+
+    public function whyElites() {
+        return view('livewire.site.why-elites');
+    }
+
     public function contact() {
         return view('livewire.site.contact');
     }
@@ -27,4 +35,3 @@ class PageController extends Controller
 
     // Add more as needed...
 }
-

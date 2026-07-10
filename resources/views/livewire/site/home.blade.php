@@ -118,6 +118,10 @@
                             </div>
                         </template>
                     </div>
+                    <div class="mt-6 flex flex-wrap gap-3">
+                        <a href="{{ route('academics') }}" class="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white">Explore all academics</a>
+                        <a href="{{ route('why-elites') }}" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold text-slate-800">Why families choose Elites</a>
+                    </div>
                 </div>
             </div>
         </section>

@@ -98,6 +98,7 @@
                 <ul class="mt-4 space-y-2 text-sm text-slate-300">
                     <li><a href="{{ route('home') }}" class="transition hover:text-white">Home</a></li>
                     <li><a href="{{ route('about') }}" class="transition hover:text-white">About Us</a></li>
+                    <li><a href="{{ route('why-elites') }}" class="transition hover:text-white">Why Choose Elites</a></li>
                     <li><a href="{{ route('admission') }}" class="transition hover:text-white">Admission</a></li>
                     <li><a href="{{ route('gallery') }}" class="transition hover:text-white">Gallery</a></li>
                     <li><a href="{{ route('contact') }}" class="transition hover:text-white">Contact</a></li>
@@ -107,9 +108,9 @@
             <div>
                 <h3 class="text-sm font-bold uppercase tracking-wider text-yellow-300">Academics</h3>
                 <ul class="mt-4 space-y-2 text-sm text-slate-300">
-                    <li>Junior Secondary School</li>
-                    <li>Senior Secondary School</li>
-                    <li>STEM and Innovation</li>
+                    <li><a href="{{ route('academics') }}#junior-secondary" class="transition hover:text-white">Junior Secondary School</a></li>
+                    <li><a href="{{ route('academics') }}#senior-secondary" class="transition hover:text-white">Senior Secondary School</a></li>
+                    <li><a href="{{ route('academics') }}#stem" class="transition hover:text-white">STEM and Innovation</a></li>
                     <li>Clubs and Leadership</li>
                     <li>Exam and Result Portal</li>
                 </ul>
