@@ -8,6 +8,7 @@ use App\Models\{Result, MyClass, StudentRecord, Semester};
 use App\Traits\RestrictsTeacherResultViewing;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 class AwardsManager extends Component
 {
@@ -21,6 +22,7 @@ class AwardsManager extends Component
     public $classes;
     public $semesters = [];
     public $topPerformers = [];
+    public $statusMessage;
 
     public function mount()
     {
@@ -59,6 +61,10 @@ class AwardsManager extends Component
 
     public function updatedViewType()
     {
+        if (!in_array($this->viewType, ['termly', 'annual'], true)) {
+            $this->viewType = 'termly';
+        }
+
         $this->loadTopPerformers();
     }
 
@@ -67,6 +73,7 @@ class AwardsManager extends Component
         if ($this->academicYearId) {
             $this->semesters = Semester::where('academic_year_id', $this->academicYearId)
                 ->where('school_id', auth()->user()->school_id)
+                ->orderBy('id')
                 ->get();
         } else {
             $this->semesters = collect();
@@ -75,19 +82,25 @@ class AwardsManager extends Component
 
     public function loadTopPerformers()
     {
+        $this->topPerformers = collect();
+        $this->statusMessage = null;
+
         if (!$this->academicYearId) {
-            $this->topPerformers = collect();
+            $this->statusMessage = 'Select an academic year to calculate awards.';
             return;
         }
 
         if ($this->isRestrictedTeacherResultViewer() && !$this->selectedClassId) {
-            $this->topPerformers = collect();
+            $this->statusMessage = 'A class must be selected.';
             return;
         }
 
-        // For termly, we need a semester selected
-        if ($this->viewType === 'termly' && !$this->semesterId) {
-            $this->topPerformers = collect();
+        if (!in_array($this->viewType, ['termly', 'annual'], true)) {
+            $this->viewType = 'termly';
+        }
+
+        $periodSemesters = $this->awardSemesters();
+        if ($periodSemesters->isEmpty()) {
             return;
         }
 
@@ -99,7 +112,7 @@ class AwardsManager extends Component
                 ->exists();
 
             if (!$classExists || !$this->currentUserCanViewClassTeacherClass($this->selectedClassId)) {
-                $this->topPerformers = collect();
+                $this->statusMessage = 'The selected class is unavailable or outside your access.';
                 return;
             }
         }
@@ -107,182 +120,161 @@ class AwardsManager extends Component
         $studentRecordIds = StudentRecord::activeStudentRecordIdsForSchoolAcademicYear(
             auth()->user()?->school_id,
             $this->academicYearId,
-            $this->selectedClassId ? (int) $this->selectedClassId : null
+            $this->selectedClassId ? (int) $this->selectedClassId : null,
+            null,
+            true
         );
 
         if ($studentRecordIds->isEmpty()) {
-            $this->topPerformers = collect();
+            $this->statusMessage = 'No active students were found for the selected class and academic year.';
             return;
         }
 
-        // Get results based on view type
-        $resultsQuery = Result::whereIn('student_record_id', $studentRecordIds)
+        $classAssignments = DB::table('academic_year_student_record')
             ->where('academic_year_id', $this->academicYearId)
-            ->whereHas('studentRecord.user', function ($query) {
-                $query->where('school_id', auth()->user()->school_id)
-                    ->whereNull('deleted_at');
-            });
+            ->whereIn('student_record_id', $studentRecordIds)
+            ->get()
+            ->keyBy('student_record_id');
+        $classIds = $classAssignments->pluck('my_class_id')->unique()->values();
+        $classes = MyClass::query()
+            ->whereIn('id', $classIds)
+            ->whereHas('classGroup', fn ($query) => $query->where('school_id', auth()->user()->school_id))
+            ->with(['subjects' => fn ($query) => $query->orderBy('name')])
+            ->get()
+            ->keyBy('id');
+        $allowedSubjectIds = $classes
+            ->flatMap(fn (MyClass $class) => $class->subjects->pluck('id'))
+            ->unique()
+            ->values();
 
-        if ($this->viewType === 'termly') {
-            $resultsQuery->where('semester_id', $this->semesterId);
-        } else {
-            // Annual - get all semesters
-            $resultsQuery->whereIn('semester_id', $this->semesters->pluck('id'));
-        }
+        $students = StudentRecord::withoutGlobalScope('notGraduated')
+            ->whereIn('id', $studentRecordIds)
+            ->whereHas('user', fn ($query) => $query
+                ->where('school_id', auth()->user()->school_id)
+                ->whereNull('deleted_at'))
+            ->with('user')
+            ->get()
+            ->keyBy('id');
+        $enrolledSubjectIds = DB::table('student_subject')
+            ->whereIn('student_record_id', $students->keys())
+            ->whereIn('subject_id', $allowedSubjectIds)
+            ->get(['student_record_id', 'subject_id'])
+            ->groupBy('student_record_id')
+            ->map(fn (Collection $rows) => $rows->pluck('subject_id')->map(fn ($id) => (int) $id));
+        $resultsByStudent = Result::query()
+            ->whereIn('student_record_id', $students->keys())
+            ->where('academic_year_id', $this->academicYearId)
+            ->whereIn('semester_id', $periodSemesters->pluck('id'))
+            ->whereIn('subject_id', $allowedSubjectIds)
+            ->get()
+            ->groupBy('student_record_id');
 
-        $results = $resultsQuery->with([
-            'studentRecord' => function($query) {
-                $query->with(['user', 'myClass'])
-                    ->whereHas('user', function ($q) {
-                        $q->where('school_id', auth()->user()->school_id)
-                            ->whereNull('deleted_at');
-                    });
-            }, 
-            'subject'
-        ])
-        ->get();
+        $studentData = collect();
+        $incompleteStudents = collect();
 
-        if ($results->isEmpty()) {
-            $this->topPerformers = collect();
-            return;
-        }
+        foreach ($students as $studentRecordId => $student) {
+            $classId = (int) ($classAssignments->get($studentRecordId)?->my_class_id ?? 0);
+            $class = $classes->get($classId);
+            $generalSubjectIds = $class
+                ? $class->subjects->where('is_general', true)->pluck('id')
+                : collect();
+            $studentSubjectIds = $generalSubjectIds
+                ->merge($enrolledSubjectIds->get($studentRecordId, collect()))
+                ->unique()
+                ->values();
+            $subjects = $class
+                ? $class->subjects->whereIn('id', $studentSubjectIds)->values()
+                : collect();
 
-        // Calculate student performances with proper filtering
-        $studentData = [];
-        $totalSubjectsPerClass = $this->getTotalSubjectsPerClass();
-        
-        foreach ($results->groupBy('student_record_id') as $studentId => $studentResults) {
-            // Filter out results with null or 0 scores
-            $validResults = $studentResults->filter(function($result) {
-                return $result->total_score !== null && $result->total_score > 0;
-            });
-        
-            if ($validResults->isEmpty()) {
-                continue; // Skip students with no valid scores
-            }
-        
-            $totalScore = $validResults->sum('total_score');
-            $average = $validResults->avg('total_score');
-        
-            // CRITICAL FIX: Check if the student has taken enough subjects
-            // Use null-safe operators and check if relationships exist
-            $firstResult = $validResults->first();
-            
-            // Check if studentRecord exists
-            if (!$firstResult->studentRecord) {
-                continue; // Skip if student record doesn't exist
-            }
-            
-            $studentClass = $firstResult->studentRecord->myClass;
-            
-            // Check if myClass exists for this student
-            if (!$studentClass) {
-                continue; // Skip if student doesn't have a class assigned
-            }
-            
-            $expectedSubjectCount = $totalSubjectsPerClass[$studentClass->id] ?? 0;
-        
-            // Skip if student has taken less than 50% of expected subjects
-            $subjectCompletionRatio = $validResults->count() / max($expectedSubjectCount, 1);
-            if ($subjectCompletionRatio < 0.5) {
+            if (!$class || $subjects->count() < 3) {
+                $incompleteStudents->push($student->user?->name ?? "Student {$studentRecordId}");
                 continue;
             }
-            
-            $aGrades = $validResults->filter(fn($r) => $r->total_score >= 75)->count();
-            
-            // Calculate consistency (lower is better) - only for students with at least 3 subjects
-            $consistency = 0;
-            if ($validResults->count() >= 3) {
-                $scores = $validResults->pluck('total_score')->toArray();
-                $consistency = $this->calculateStdDev($scores);
+
+            $studentResults = collect($resultsByStudent->get($studentRecordId, collect()))
+                ->filter(fn (Result $result) => $subjects->contains('id', $result->subject_id))
+                ->keyBy(fn (Result $result) => "{$result->semester_id}:{$result->subject_id}");
+            $expectedResultCount = $subjects->count() * $periodSemesters->count();
+
+            if ($studentResults->count() !== $expectedResultCount) {
+                $incompleteStudents->push($student->user?->name ?? "Student {$studentRecordId}");
+                continue;
             }
-        
-            $studentData[$studentId] = [
-                'student' => $firstResult->studentRecord,
-                'total' => $totalScore,
-                'average' => round($average, 2),
-                'a_grades' => $aGrades,
-                'consistency' => round($consistency, 2),
-                'subject_count' => $validResults->count(),
-                'expected_subjects' => $expectedSubjectCount,
-                'completion_ratio' => $subjectCompletionRatio,
-            ];
+
+            $subjectScores = [];
+            foreach ($subjects as $subject) {
+                $termScores = $periodSemesters
+                    ->map(fn (Semester $semester) => (float) $studentResults[
+                        "{$semester->id}:{$subject->id}"
+                    ]->total_score);
+                $subjectScores[$subject->id] = round($termScores->average(), 2);
+            }
+
+            $termAverages = $periodSemesters->map(function (Semester $semester) use ($subjects, $studentResults) {
+                return $subjects->avg(
+                    fn ($subject) => (float) $studentResults["{$semester->id}:{$subject->id}"]->total_score
+                );
+            });
+            $rawTotal = $studentResults->sum(fn (Result $result) => (float) $result->total_score);
+            $average = round(collect($subjectScores)->average(), 2);
+            $consistencyScores = $this->viewType === 'annual'
+                ? $termAverages->all()
+                : array_values($subjectScores);
+
+            $studentData->put($studentRecordId, [
+                'student' => $student,
+                'class_name' => $class->name,
+                'total' => round($rawTotal, 2),
+                'maximum_total' => $expectedResultCount * 100,
+                'average' => $average,
+                'a_grades' => collect($subjectScores)->filter(fn ($score) => $score >= 75)->count(),
+                'consistency' => round($this->calculateStdDev($consistencyScores), 2),
+                'subject_count' => $subjects->count(),
+                'expected_subjects' => $subjects->count(),
+                'completion_ratio' => 1.0,
+                'subject_scores' => $subjectScores,
+                'subjects' => $subjects->keyBy('id'),
+            ]);
         }
 
-        // If no valid students, return empty
-        if (empty($studentData)) {
-            $this->topPerformers = collect();
+        if ($incompleteStudents->isNotEmpty()) {
+            $period = $this->viewType === 'annual' ? 'academic year' : 'term';
+            $this->statusMessage = sprintf(
+                'Awards are withheld because %d of %d student result sets are incomplete for this %s. Complete every required subject before declaring winners.',
+                $incompleteStudents->count(),
+                $students->count(),
+                $period
+            );
             return;
         }
 
-        // Filter students for eligibility:
-        // 1. Must have at least 3 subjects
-        // 2. Must have completed at least 50% of expected subjects
-        // 3. Must have an average above 40%
-        $eligibleStudents = collect($studentData)->filter(function($student) {
-            return $student['subject_count'] >= 3 
-                   && $student['completion_ratio'] >= 0.5
-                   && $student['average'] >= 40;
-        });
+        $eligibleStudents = $studentData
+            ->filter(fn (array $student) => $student['average'] >= 40)
+            ->sort(function (array $left, array $right) {
+                return [$right['average'], $left['student']->user?->name]
+                    <=> [$left['average'], $right['student']->user?->name];
+            });
 
         if ($eligibleStudents->isEmpty()) {
-            $this->topPerformers = collect();
+            $this->statusMessage = 'All results are complete, but no student met the minimum 40% award average.';
             return;
         }
 
-        // Top 3 by Average (from eligible students only)
-        $top3 = $eligibleStudents->sortByDesc('average')
-            ->take(3)
-            ->map(fn (array $student): array => $this->formatStudentAward($student))
-            ->values()
-            ->all();
-
-        // Highest Total Score (from eligible students)
-        $highestTotal = $eligibleStudents->sortByDesc('total')->first();
-
-        // Most A Grades (from eligible students, at least 1 A grade)
-        $mostAs = $eligibleStudents->where('a_grades', '>', 0)
-            ->sortByDesc('a_grades')
-            ->first();
-
-        // Most Consistent (from eligible students with at least 3 subjects and average >= 50)
-        $mostConsistent = $eligibleStudents
-            ->filter(fn($s) => $s['subject_count'] >= 3 && $s['average'] >= 50)
-            ->sortBy('consistency')
-            ->first();
-
-        // Best per subject (filter out 0 scores and require score > 40)
-        $bestInSubjects = [];
-        foreach ($results->groupBy('subject_id') as $subjectId => $subjectResults) {
-            // Filter out 0 scores and require minimum passing score
-            $validResults = $subjectResults->filter(fn($r) => 
-                $r->total_score !== null && $r->total_score > 40
-            );
-            
-            if ($validResults->isEmpty()) {
-                continue;
-            }
-
-            $best = $validResults->sortByDesc('total_score')->first();
-            
-            // Verify this student is in the eligible list
-            $studentId = $best->student_record_id;
-            if (!isset($studentData[$studentId]) || $studentData[$studentId]['average'] < 40) {
-                continue;
-            }
-            
-            $bestInSubjects[] = [
-                'subject' => [
-                    'name' => $best->subject?->name ?? 'Unknown Subject',
-                ],
-                'student' => $this->formatStudentSummary($best->studentRecord),
-                'score' => (int) $best->total_score,
-            ];
-        }
+        $top3 = $this->rankTopStudents($eligibleStudents);
+        $mostAs = $this->winnerWithTies(
+            $eligibleStudents->filter(fn (array $student) => $student['a_grades'] > 0),
+            'a_grades',
+            true
+        );
+        $mostConsistent = $this->winnerWithTies(
+            $eligibleStudents->filter(fn (array $student) => $student['average'] >= 50),
+            'consistency',
+            false
+        );
+        $bestInSubjects = $this->bestSubjectAwards($eligibleStudents);
 
         $this->topPerformers = collect([
             'top_3' => $top3,
-            'highest_total' => $highestTotal ? $this->formatStudentAward($highestTotal) : null,
             'most_as' => $mostAs ? $this->formatStudentAward($mostAs) : null,
             'most_consistent' => $mostConsistent ? $this->formatStudentAward($mostConsistent) : null,
             'best_in_subjects' => $bestInSubjects,
@@ -292,48 +284,161 @@ class AwardsManager extends Component
     protected function formatStudentAward(array $studentData): array
     {
         return [
-            'student' => $this->formatStudentSummary($studentData['student'] ?? null),
-            'total' => (int) ($studentData['total'] ?? 0),
+            'student' => $this->formatStudentSummary(
+                $studentData['student'] ?? null,
+                $studentData['class_name'] ?? null
+            ),
+            'total' => (float) ($studentData['total'] ?? 0),
+            'maximum_total' => (float) ($studentData['maximum_total'] ?? 0),
             'average' => (float) ($studentData['average'] ?? 0),
             'a_grades' => (int) ($studentData['a_grades'] ?? 0),
             'consistency' => (float) ($studentData['consistency'] ?? 0),
             'subject_count' => (int) ($studentData['subject_count'] ?? 0),
             'expected_subjects' => (int) ($studentData['expected_subjects'] ?? 0),
             'completion_ratio' => (float) ($studentData['completion_ratio'] ?? 0),
+            'rank' => (int) ($studentData['rank'] ?? 0),
+            'joint_winners' => $studentData['joint_winners'] ?? [],
         ];
     }
 
-    protected function formatStudentSummary(?StudentRecord $studentRecord): array
+    protected function formatStudentSummary(?StudentRecord $studentRecord, ?string $className = null): array
     {
         return [
             'id' => $studentRecord?->id,
             'name' => $studentRecord?->user?->name ?? 'Unknown Student',
-            'class_name' => $studentRecord?->myClass?->name ?? 'No Class',
+            'class_name' => $className ?? $studentRecord?->myClass?->name ?? 'No Class',
             'profile_photo_url' => $studentRecord?->user?->profile_photo_url ?? asset('images/default-avatar.png'),
         ];
     }
 
-   /**
- * Get total number of subjects expected per class
- */
-protected function getTotalSubjectsPerClass(): array
-{
-    $classes = $this->accessibleClassTeacherClassesQuery()
-        ->withCount('subjects')
-        ->get();
-    $subjectCounts = [];
-    
-    foreach ($classes as $class) {
-        $subjectCounts[$class->id] = $class->subjects_count;
-    }
-    
-    return $subjectCounts;
-}
+    protected function awardSemesters(): Collection
+    {
+        $semesters = collect($this->semesters);
 
-    protected function calculateStdDev($values)
+        if ($this->viewType === 'termly') {
+            if (!$this->semesterId) {
+                $this->statusMessage = 'Select a term to calculate term awards.';
+                return collect();
+            }
+
+            $semester = $semesters->firstWhere('id', (int) $this->semesterId);
+            if (!$semester) {
+                $this->statusMessage = 'The selected term does not belong to this academic year.';
+                return collect();
+            }
+
+            return collect([$semester]);
+        }
+
+        $names = $semesters->map(fn (Semester $semester) => Str::lower(trim($semester->name)));
+        $complete = $semesters->count() === 3
+            && $names->contains(fn (string $name) => Str::contains($name, 'first'))
+            && $names->contains(fn (string $name) => Str::contains($name, 'second'))
+            && $names->contains(fn (string $name) => Str::contains($name, 'third'));
+
+        if (!$complete) {
+            $this->statusMessage = 'Annual awards require exactly First, Second, and Third Term.';
+            return collect();
+        }
+
+        return $semesters->values();
+    }
+
+    protected function rankTopStudents(Collection $students): array
+    {
+        $ranked = [];
+        $rank = 1;
+        $previousAverage = null;
+
+        foreach ($students->values() as $index => $student) {
+            if ($previousAverage !== null && $student['average'] < $previousAverage) {
+                $rank = $index + 1;
+            }
+            if ($rank > 3) {
+                break;
+            }
+
+            $student['rank'] = $rank;
+            $ranked[] = $this->formatStudentAward($student);
+            $previousAverage = $student['average'];
+        }
+
+        return $ranked;
+    }
+
+    protected function winnerWithTies(Collection $students, string $metric, bool $descending): ?array
+    {
+        if ($students->isEmpty()) {
+            return null;
+        }
+
+        $winningValue = $descending ? $students->max($metric) : $students->min($metric);
+        $winners = $students
+            ->filter(fn (array $student) => (float) $student[$metric] === (float) $winningValue)
+            ->sortBy(fn (array $student) => $student['student']->user?->name)
+            ->values();
+        $winner = $winners->first();
+        $winner['joint_winners'] = $winners
+            ->skip(1)
+            ->map(fn (array $student) => $this->formatStudentSummary(
+                $student['student'],
+                $student['class_name']
+            ))
+            ->all();
+
+        return $this->formatStudentAward($winner);
+    }
+
+    protected function bestSubjectAwards(Collection $students): array
+    {
+        $subjectIds = $students
+            ->flatMap(fn (array $student) => array_keys($student['subject_scores']))
+            ->unique();
+        $awards = [];
+
+        foreach ($subjectIds as $subjectId) {
+            $candidates = $students
+                ->filter(fn (array $student) => array_key_exists($subjectId, $student['subject_scores']));
+            $highestScore = $candidates->max(fn (array $student) => $student['subject_scores'][$subjectId]);
+
+            if ($highestScore < 40) {
+                continue;
+            }
+
+            $winners = $candidates
+                ->filter(fn (array $student) => (float) $student['subject_scores'][$subjectId] === (float) $highestScore)
+                ->sortBy(fn (array $student) => $student['student']->user?->name)
+                ->values();
+            $first = $winners->first();
+            $subject = $first['subjects']->get($subjectId);
+
+            if (!$subject) {
+                continue;
+            }
+
+            $awards[] = [
+                'subject' => ['name' => $subject->name],
+                'student' => $this->formatStudentSummary($first['student'], $first['class_name']),
+                'joint_winners' => $winners
+                    ->skip(1)
+                    ->map(fn (array $student) => $this->formatStudentSummary(
+                        $student['student'],
+                        $student['class_name']
+                    ))
+                    ->all(),
+                'score' => round((float) $highestScore, 2),
+            ];
+        }
+
+        return collect($awards)->sortBy('subject.name')->values()->all();
+    }
+
+    protected function calculateStdDev(array $values): float
     {
         $count = count($values);
-        if ($count === 0) return 0;
+        if ($count === 0) {
+            return 0;
+        }
         
         $mean = array_sum($values) / $count;
         $variance = array_sum(array_map(fn($x) => pow($x - $mean, 2), $values)) / $count;
