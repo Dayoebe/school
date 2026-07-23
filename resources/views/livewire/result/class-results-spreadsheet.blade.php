@@ -51,6 +51,13 @@
                 <p class="text-yellow-800 font-medium">Please select a term to view results</p>
             </div>
         @endif
+
+        @if($statusMessage)
+            <div class="mt-4 bg-yellow-50 border border-yellow-200 rounded-xl p-4 text-center">
+                <i class="fas fa-info-circle text-yellow-600 text-2xl mb-2"></i>
+                <p class="text-yellow-800 font-medium">{{ $statusMessage }}</p>
+            </div>
+        @endif
     </div>
 
     @if(!empty($spreadsheetData))

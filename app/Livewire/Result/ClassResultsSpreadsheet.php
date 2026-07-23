@@ -7,6 +7,7 @@ use Livewire\Attributes\On;
 use App\Exports\ClassResultsExport;
 use App\Models\{MyClass, AcademicYear, Semester, Result, StudentRecord, Subject};
 use App\Traits\RestrictsTeacherResultViewing;
+use App\Support\StudentPeriodActivity;
 use Illuminate\Support\Facades\DB;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Maatwebsite\Excel\Facades\Excel;
@@ -28,6 +29,7 @@ class ClassResultsSpreadsheet extends Component
     public $subjects = [];
     public $students = [];
     public $statistics = [];
+    public $statusMessage;
     
     public function mount()
     {
@@ -95,13 +97,15 @@ class ClassResultsSpreadsheet extends Component
         $this->semesters = $this->academicYearId 
             ? Semester::where('academic_year_id', $this->academicYearId)
                 ->where('school_id', auth()->user()->school_id)
-                ->orderBy('name')
+                ->orderBy('id')
                 ->get() 
             : collect();
     }
 
     public function loadSpreadsheet()
     {
+        $this->statusMessage = null;
+
         if (!$this->selectedClassId || !$this->academicYearId) {
             return;
         }
@@ -142,10 +146,18 @@ class ClassResultsSpreadsheet extends Component
         $studentRecordIds = StudentRecord::activeStudentRecordIdsForSchoolAcademicYear(
             auth()->user()?->school_id,
             $this->academicYearId,
-            (int) $this->selectedClassId
+            (int) $this->selectedClassId,
+            null,
+            true
+        );
+        $studentRecordIds = StudentPeriodActivity::filterIncluded(
+            $studentRecordIds,
+            (int) auth()->user()->school_id,
+            (int) $this->academicYearId,
+            (int) $this->semesterId
         );
 
-        $this->students = StudentRecord::with(['user' => function($q) {
+        $this->students = StudentRecord::withoutGlobalScope('notGraduated')->with(['studentSubjects', 'user' => function($q) {
                 $q->where('school_id', auth()->user()->school_id)
                     ->whereNull('deleted_at');
             }])
@@ -162,8 +174,10 @@ class ClassResultsSpreadsheet extends Component
             ->get();
 
         // Get subjects for this class
-        $this->subjects = Subject::where('my_class_id', $this->selectedClassId)
+        $this->subjects = Subject::query()
             ->where('school_id', auth()->user()->school_id)
+            ->where('is_legacy', false)
+            ->whereHas('classes', fn ($query) => $query->where('my_classes.id', $this->selectedClassId))
             ->orderBy('name')
             ->get();
 
@@ -171,6 +185,7 @@ class ClassResultsSpreadsheet extends Component
         $allResults = Result::whereIn('student_record_id', $studentRecordIds)
             ->where('academic_year_id', $this->academicYearId)
             ->where('semester_id', $this->semesterId)
+            ->whereIn('subject_id', $this->subjects->pluck('id'))
             ->with('subject')
             ->get()
             ->groupBy('student_record_id');
@@ -240,9 +255,18 @@ class ClassResultsSpreadsheet extends Component
     {
         $allSemesters = Semester::where('academic_year_id', $this->academicYearId)
             ->where('school_id', auth()->user()->school_id)
+            ->orderBy('id')
             ->get();
         
-        if ($allSemesters->isEmpty()) {
+        $termNames = $allSemesters->map(fn ($semester) => strtolower(trim($semester->name)));
+        if (
+            $allSemesters->count() !== 3
+            || !$termNames->contains(fn ($name) => str_contains($name, 'first'))
+            || !$termNames->contains(fn ($name) => str_contains($name, 'second'))
+            || !$termNames->contains(fn ($name) => str_contains($name, 'third'))
+        ) {
+            $this->spreadsheetData = [];
+            $this->statusMessage = 'Annual results require exactly First, Second, and Third Term.';
             return;
         }
 
@@ -250,10 +274,17 @@ class ClassResultsSpreadsheet extends Component
         $studentRecordIds = StudentRecord::activeStudentRecordIdsForSchoolAcademicYear(
             auth()->user()?->school_id,
             $this->academicYearId,
-            (int) $this->selectedClassId
+            (int) $this->selectedClassId,
+            null,
+            true
+        );
+        $studentRecordIds = StudentPeriodActivity::filterIncluded(
+            $studentRecordIds,
+            (int) auth()->user()->school_id,
+            (int) $this->academicYearId
         );
 
-        $this->students = StudentRecord::with(['user' => function($q) {
+        $this->students = StudentRecord::withoutGlobalScope('notGraduated')->with(['studentSubjects', 'user' => function($q) {
                 $q->where('school_id', auth()->user()->school_id)
                     ->whereNull('deleted_at');
             }])
@@ -270,8 +301,10 @@ class ClassResultsSpreadsheet extends Component
             ->get();
 
         // Get subjects
-        $this->subjects = Subject::where('my_class_id', $this->selectedClassId)
+        $this->subjects = Subject::query()
             ->where('school_id', auth()->user()->school_id)
+            ->where('is_legacy', false)
+            ->whereHas('classes', fn ($query) => $query->where('my_classes.id', $this->selectedClassId))
             ->orderBy('name')
             ->get();
 
@@ -279,6 +312,7 @@ class ClassResultsSpreadsheet extends Component
         $allResults = Result::whereIn('student_record_id', $studentRecordIds)
             ->where('academic_year_id', $this->academicYearId)
             ->whereIn('semester_id', $allSemesters->pluck('id'))
+            ->whereIn('subject_id', $this->subjects->pluck('id'))
             ->with(['subject', 'semester'])
             ->get()
             ->groupBy('student_record_id');
@@ -288,7 +322,13 @@ class ClassResultsSpreadsheet extends Component
         foreach ($this->students as $student) {
             if (!$student->user) continue;
 
-            $studentResults = $allResults->get($student->id, collect());
+            $studentSubjectIds = $student->studentSubjects
+                ->pluck('id')
+                ->intersect($this->subjects->pluck('id'))
+                ->values();
+            $studentResults = $allResults
+                ->get($student->id, collect())
+                ->whereIn('subject_id', $studentSubjectIds);
             
             $termScores = [];
             $subjectAnnualScores = [];
@@ -304,6 +344,10 @@ class ClassResultsSpreadsheet extends Component
 
             // Calculate per subject (sum across all terms)
             foreach ($this->subjects as $subject) {
+                if (!$studentSubjectIds->contains($subject->id)) {
+                    continue;
+                }
+
                 $subjectResults = $studentResults->where('subject_id', $subject->id);
                 $subjectTotal = $subjectResults->sum('total_score');
                 $subjectAverage = $allSemesters->count() > 0 
@@ -317,7 +361,7 @@ class ClassResultsSpreadsheet extends Component
                 ];
             }
 
-            $maxPossible = $this->subjects->count() * 100 * $allSemesters->count();
+            $maxPossible = $studentSubjectIds->count() * 100 * $allSemesters->count();
             $annualAverage = $maxPossible > 0 ? round(($grandTotal / $maxPossible) * 100, 2) : 0;
 
             $this->spreadsheetData[] = [
@@ -331,21 +375,21 @@ class ClassResultsSpreadsheet extends Component
         }
 
         // Calculate positions
-        usort($this->spreadsheetData, fn($a, $b) => $b['grand_total'] <=> $a['grand_total']);
+        usort($this->spreadsheetData, fn($a, $b) => $b['annual_average'] <=> $a['annual_average']);
         
         $rank = 1;
         $prevScore = null;
         $sameRankCount = 0;
 
         foreach ($this->spreadsheetData as $index => &$data) {
-            if ($prevScore !== null && $data['grand_total'] < $prevScore) {
+            if ($prevScore !== null && $data['annual_average'] < $prevScore) {
                 $rank += $sameRankCount;
                 $sameRankCount = 1;
             } else {
                 $sameRankCount++;
             }
             $data['position'] = $rank;
-            $prevScore = $data['grand_total'];
+            $prevScore = $data['annual_average'];
         }
 
         // Calculate statistics
