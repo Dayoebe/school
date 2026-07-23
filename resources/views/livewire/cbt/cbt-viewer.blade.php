@@ -692,7 +692,6 @@
     <script>
     // Enhanced MathJax configuration for CBT Viewer
     document.addEventListener('livewire:init', function() {
-        console.log('CBT Viewer: Livewire initialized');
         
         // Global MathJax rendering function
         window.renderCbtMath = function() {
@@ -704,7 +703,6 @@
 
             const mathElements = document.querySelectorAll('.math-content');
             if (mathElements.length > 0) {
-                console.log('Rendering', mathElements.length, 'math elements');
                 
                 // Clear previous MathJax rendering
                 MathJax.typesetClear(Array.from(mathElements));
@@ -712,7 +710,6 @@
                 // Render new content
                 MathJax.typesetPromise(Array.from(mathElements))
                     .then(() => {
-                        console.log('MathJax rendering completed');
                     })
                     .catch(err => {
                         console.error('MathJax rendering error:', err);
@@ -734,7 +731,6 @@
 
         // Listen for MathJax loaded event from dashboard
         document.addEventListener('mathjax-loaded', function() {
-            console.log('MathJax loaded event received');
             window.renderCbtMath();
         });
 
@@ -758,7 +754,6 @@
             });
             
             if (hasMathContent) {
-                console.log('Math content detected in DOM changes');
                 setTimeout(window.renderCbtMath, 200);
             }
         });
