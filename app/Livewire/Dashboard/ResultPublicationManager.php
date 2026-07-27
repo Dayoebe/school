@@ -3,9 +3,13 @@
 namespace App\Livewire\Dashboard;
 
 use App\Models\AcademicYear;
+use App\Models\ClassExamParticipation;
+use App\Models\MyClass;
 use App\Models\Result;
 use App\Models\Semester;
+use App\Support\ClassExamActivity;
 use App\Support\ResultPublicationStatus;
+use App\Support\StudentPeriodActivity;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -21,6 +25,12 @@ class ResultPublicationManager extends Component
     public string $statusMessage = '';
     public array $termReadiness = [];
     public array $annualReadiness = [];
+    public ?int $examClassId = null;
+    public string $examParticipationStatus = 'external';
+    public string $externalExaminationName = '';
+    public string $examParticipationReason = '';
+    public string $examParticipationNotes = '';
+    public $examParticipations;
 
     public function mount(): void
     {
@@ -133,6 +143,7 @@ class ResultPublicationManager extends Component
                 'classes' => 0,
                 'reason' => 'Annual publication requires exactly First, Second, and Third Term.',
             ];
+        $this->loadExamParticipations();
     }
 
     protected function validateSelection(bool $requiresSemester): void
@@ -165,6 +176,85 @@ class ResultPublicationManager extends Component
         );
     }
 
+    public function saveExamParticipation(): void
+    {
+        $this->authorizeSuperAdmin();
+        $this->validateSelection(true);
+
+        $validated = $this->validate([
+            'examClassId' => ['required', 'integer'],
+            'examParticipationStatus' => ['required', 'in:external,exempt,postponed,cancelled'],
+            'externalExaminationName' => ['nullable', 'string', 'max:100'],
+            'examParticipationReason' => ['required', 'string', 'max:255'],
+            'examParticipationNotes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $classExists = MyClass::query()
+            ->whereKey($validated['examClassId'])
+            ->whereHas('classGroup', fn ($query) => $query->where('school_id', auth()->user()->school_id))
+            ->exists();
+        abort_unless($classExists, 422, 'Select a valid class.');
+
+        if (
+            $validated['examParticipationStatus'] === 'external'
+            && trim($validated['externalExaminationName'] ?? '') === ''
+        ) {
+            $this->addError('externalExaminationName', 'Enter the external examination name, such as WAEC.');
+            return;
+        }
+
+        ClassExamParticipation::query()->updateOrCreate(
+            [
+                'school_id' => auth()->user()->school_id,
+                'academic_year_id' => $this->academicYearId,
+                'semester_id' => $this->semesterId,
+                'my_class_id' => $validated['examClassId'],
+            ],
+            [
+                'status' => $validated['examParticipationStatus'],
+                'examination_name' => trim($validated['externalExaminationName'] ?? '') ?: null,
+                'reason' => trim($validated['examParticipationReason']),
+                'notes' => trim($validated['examParticipationNotes'] ?? '') ?: null,
+                'recorded_by' => auth()->id(),
+            ]
+        );
+
+        $this->reset([
+            'examClassId',
+            'externalExaminationName',
+            'examParticipationReason',
+            'examParticipationNotes',
+        ]);
+        $this->statusMessage = 'Class examination participation updated. Publication readiness has been recalculated.';
+        $this->refreshStatus(false);
+    }
+
+    public function restoreInternalExamParticipation(int $participationId): void
+    {
+        $this->authorizeSuperAdmin();
+
+        ClassExamParticipation::query()
+            ->where('school_id', auth()->user()->school_id)
+            ->whereKey($participationId)
+            ->delete();
+
+        $this->statusMessage = 'The class is participating in internal results again.';
+        $this->refreshStatus(false);
+    }
+
+    protected function loadExamParticipations(): void
+    {
+        $this->examParticipations = ($this->academicYearId && $this->semesterId)
+            ? ClassExamParticipation::query()
+                ->where('school_id', auth()->user()->school_id)
+                ->where('academic_year_id', $this->academicYearId)
+                ->where('semester_id', $this->semesterId)
+                ->with(['myClass', 'recorder'])
+                ->orderBy('my_class_id')
+                ->get()
+            : collect();
+    }
+
     protected function calculateReadiness(Collection $semesterIds): array
     {
         $schoolId = (int) auth()->user()->school_id;
@@ -182,9 +272,134 @@ class ResultPublicationManager extends Component
             ->get([
                 'placement.student_record_id',
                 'placement.my_class_id',
+                'users.id as user_id',
+                'users.name as student_name',
+                'my_classes.name as class_name',
             ]);
 
+        $expectedKeys = collect();
+        $excludedIds = collect();
+        $annualExcludedIds = $semesterIds->count() > 1
+            ? StudentPeriodActivity::excludedStudentRecordIds($schoolId, $academicYearId)
+            : null;
+        foreach ($semesterIds as $semesterId) {
+            $termExcludedIds = $annualExcludedIds
+                ?? StudentPeriodActivity::excludedStudentRecordIds(
+                    $schoolId,
+                    $academicYearId,
+                    (int) $semesterId
+                );
+            $excludedIds = $excludedIds->merge($termExcludedIds);
+            $termExcludedClassIds = ClassExamActivity::excludedClassIds(
+                $schoolId,
+                $academicYearId,
+                $semesterIds->count() > 1 ? null : (int) $semesterId
+            );
+            $termPlacements = $placements
+                ->whereNotIn('student_record_id', $termExcludedIds)
+                ->whereNotIn('my_class_id', $termExcludedClassIds);
+            $termPairs = $this->expectedPairsForPlacements($termPlacements, $schoolId);
+            $expectedKeys = $expectedKeys->concat(
+                $termPairs->map(
+                    fn ($pair) => $semesterId . ':' . $pair->student_record_id . ':' . $pair->subject_id
+                )
+            );
+        }
+
+        $expectedKeys = $expectedKeys->unique()->values();
+        $expected = $expectedKeys->count();
+
+        if ($expected === 0) {
+            return [
+                'ready' => false,
+                'expected' => 0,
+                'completed' => 0,
+                'missing' => 0,
+                'students' => $placements->pluck('student_record_id')->unique()->count(),
+                'classes' => $placements->pluck('my_class_id')->unique()->count(),
+                'excluded_students' => $excludedIds->unique()->count(),
+                'missing_students' => [],
+                'reason' => 'No enrolled student-subject result entries were found for this period.',
+            ];
+        }
+
+        $resultKeys = Result::query()
+            ->where('academic_year_id', $academicYearId)
+            ->whereIn('semester_id', $semesterIds)
+            ->whereIn('student_record_id', $placements->pluck('student_record_id'))
+            ->get(['semester_id', 'student_record_id', 'subject_id'])
+            ->map(fn (Result $result) => $result->semester_id . ':' . $result->student_record_id . ':' . $result->subject_id)
+            ->unique();
+        $completed = $expectedKeys->intersect($resultKeys)->count();
+        $missingKeys = $expectedKeys->diff($resultKeys)->values();
+        $subjectNames = DB::table('subjects')
+            ->whereIn(
+                'id',
+                $missingKeys->map(fn ($key) => (int) explode(':', $key)[2])->unique()
+            )
+            ->pluck('name', 'id');
+        $placementByStudent = $placements->keyBy('student_record_id');
+        $missingStudents = $missingKeys
+            ->groupBy(fn ($key) => (int) explode(':', $key)[1])
+            ->map(function (Collection $keys, int $studentRecordId) use (
+                $expectedKeys,
+                $resultKeys,
+                $placementByStudent,
+                $subjectNames
+            ) {
+                $placement = $placementByStudent->get($studentRecordId);
+                $studentExpected = $expectedKeys->filter(
+                    fn ($key) => (int) explode(':', $key)[1] === $studentRecordId
+                );
+                $studentCompleted = $studentExpected->intersect($resultKeys)->count();
+                $missingSubjects = $keys
+                    ->map(fn ($key) => $subjectNames[(int) explode(':', $key)[2]] ?? 'Unknown subject')
+                    ->unique()
+                    ->sort()
+                    ->values();
+
+                return [
+                    'student_record_id' => $studentRecordId,
+                    'user_id' => (int) ($placement?->user_id ?? 0),
+                    'name' => $placement?->student_name ?? "Student {$studentRecordId}",
+                    'class_name' => $placement?->class_name ?? 'Unknown class',
+                    'expected' => $studentExpected->count(),
+                    'completed' => $studentCompleted,
+                    'missing' => $keys->count(),
+                    'has_no_results' => $studentCompleted === 0,
+                    'missing_subjects' => $missingSubjects->all(),
+                ];
+            })
+            ->sortBy([
+                ['has_no_results', 'desc'],
+                ['missing', 'desc'],
+                ['name', 'asc'],
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'ready' => $completed === $expected,
+            'expected' => $expected,
+            'completed' => $completed,
+            'missing' => $expected - $completed,
+            'students' => $placements->pluck('student_record_id')->unique()->count(),
+            'classes' => $placements->pluck('my_class_id')->unique()->count(),
+            'excluded_students' => $excludedIds->unique()->count(),
+            'excluded_classes' => ClassExamActivity::excludedClassIds(
+                $schoolId,
+                $academicYearId,
+                $semesterIds->count() > 1 ? null : (int) $semesterIds->first()
+            )->count(),
+            'missing_students' => $missingStudents,
+            'reason' => null,
+        ];
+    }
+
+    protected function expectedPairsForPlacements(Collection $placements, int $schoolId): Collection
+    {
         $expectedPairs = collect();
+
         foreach ($placements->groupBy('my_class_id') as $classId => $classPlacements) {
             $studentIds = $classPlacements->pluck('student_record_id');
             $classSubjects = DB::table('class_subject')
@@ -196,10 +411,7 @@ class ResultPublicationManager extends Component
                 ->whereNull('subjects.deleted_at')
                 ->get(['class_subject.subject_id', 'subjects.is_general']);
             $classSubjectIds = $classSubjects->pluck('subject_id');
-            $generalSubjectIds = $classSubjects
-                ->where('is_general', true)
-                ->pluck('subject_id');
-
+            $generalSubjectIds = $classSubjects->where('is_general', true)->pluck('subject_id');
             $generalPairs = $studentIds->flatMap(
                 fn ($studentId) => $generalSubjectIds->map(
                     fn ($subjectId) => (object) [
@@ -212,52 +424,12 @@ class ResultPublicationManager extends Component
                 ->whereIn('student_record_id', $studentIds)
                 ->whereIn('subject_id', $classSubjectIds)
                 ->get(['student_record_id', 'subject_id']);
-            $expectedPairs = $expectedPairs
-                ->concat($generalPairs)
-                ->concat($electivePairs);
+            $expectedPairs = $expectedPairs->concat($generalPairs)->concat($electivePairs);
         }
 
-        $expectedPairs = $expectedPairs
+        return $expectedPairs
             ->unique(fn ($pair) => $pair->student_record_id . ':' . $pair->subject_id)
             ->values();
-        $expectedPerTerm = $expectedPairs->count();
-        $expected = $expectedPerTerm * $semesterIds->count();
-
-        if ($expected === 0) {
-            return [
-                'ready' => false,
-                'expected' => 0,
-                'completed' => 0,
-                'missing' => 0,
-                'students' => $placements->pluck('student_record_id')->unique()->count(),
-                'classes' => $placements->pluck('my_class_id')->unique()->count(),
-                'reason' => 'No enrolled student-subject result entries were found for this period.',
-            ];
-        }
-
-        $expectedKeys = $semesterIds->flatMap(
-            fn (int $semesterId) => $expectedPairs->map(
-                fn ($pair) => $semesterId . ':' . $pair->student_record_id . ':' . $pair->subject_id
-            )
-        );
-        $resultKeys = Result::query()
-            ->where('academic_year_id', $academicYearId)
-            ->whereIn('semester_id', $semesterIds)
-            ->whereIn('student_record_id', $placements->pluck('student_record_id'))
-            ->get(['semester_id', 'student_record_id', 'subject_id'])
-            ->map(fn (Result $result) => $result->semester_id . ':' . $result->student_record_id . ':' . $result->subject_id)
-            ->unique();
-        $completed = $expectedKeys->intersect($resultKeys)->count();
-
-        return [
-            'ready' => $completed === $expected,
-            'expected' => $expected,
-            'completed' => $completed,
-            'missing' => $expected - $completed,
-            'students' => $placements->pluck('student_record_id')->unique()->count(),
-            'classes' => $placements->pluck('my_class_id')->unique()->count(),
-            'reason' => null,
-        ];
     }
 
     protected function hasCompleteAnnualTerms(Collection $semesters): bool
@@ -300,6 +472,11 @@ class ResultPublicationManager extends Component
                     ->orderBy('id')
                     ->get()
                 : collect(),
+            'classes' => MyClass::query()
+                ->whereHas('classGroup', fn ($query) => $query->where('school_id', $schoolId))
+                ->instructional()
+                ->orderBy('name')
+                ->get(),
         ]);
     }
 }

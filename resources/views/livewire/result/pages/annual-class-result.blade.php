@@ -7,16 +7,28 @@
 
 @section('content')
     <div class=" px-4 py-6" x-data="annualClassResults()">
+        @php
+            $annualTermNames = collect($semesters ?? [])->map(fn ($term) => strtolower(trim($term->name)));
+            $hasCompleteAnnualTerms = $annualTermNames->count() === 3
+                && $annualTermNames->contains(fn ($name) => str_contains($name, 'first'))
+                && $annualTermNames->contains(fn ($name) => str_contains($name, 'second'))
+                && $annualTermNames->contains(fn ($name) => str_contains($name, 'third'));
+        @endphp
+
         <!-- Filter Section -->
         <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-4">
                 <h2 class="text-xl font-bold text-blue-800">Select Class and Academic Year</h2>
 
-                @if (isset($class) && isset($academicYear))
+                @if (isset($class) && isset($academicYear) && $hasCompleteAnnualTerms)
                     <div class="flex flex-wrap gap-2">
                         <a href="{{ route('result.annual.export', ['classId' => $class->id, 'academicYearId' => $academicYear->id]) }}"
                             class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded inline-flex items-center">
-                            <i class="fas fa-file-csv mr-2"></i> Export CSV
+                            <i class="fas fa-file-excel mr-2"></i> Export Excel
+                        </a>
+                        <a href="{{ route('result.annual.export.pdf', ['classId' => $class->id, 'academicYearId' => $academicYear->id]) }}"
+                            class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded inline-flex items-center">
+                            <i class="fas fa-file-pdf mr-2"></i> Export PDF
                         </a>
                         <button @click="window.print()"
                             class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded">
@@ -66,6 +78,16 @@
                     </div>
                 </div>
             </form>
+
+            @if (isset($class) && isset($academicYear))
+                <div class="{{ $hasCompleteAnnualTerms ? 'bg-blue-50 border-blue-200 text-blue-800' : 'bg-red-50 border-red-200 text-red-800' }} border rounded-lg px-4 py-3">
+                    @if ($hasCompleteAnnualTerms)
+                        Annual totals and averages combine First, Second, and Third Term for this academic year.
+                    @else
+                        Annual results and exports require exactly First, Second, and Third Term. Please correct the academic-year term setup.
+                    @endif
+                </div>
+            @endif
 
             @if (isset($class) && isset($academicYear))
                 <!-- Term/Semester Navigation -->
@@ -699,16 +721,6 @@
      <!-- Detailed Annual Results - Enhanced Version -->
 <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
     <h2 class="text-xl font-bold text-blue-800 mb-4">Detailed Annual Results</h2>
-
-    <!-- Export Buttons -->
-    <div class="flex justify-end gap-3 mb-4 no-print">
-        <button onclick="window.print()" class="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm">
-            <i class="fas fa-print"></i> Print Report
-        </button>
-        <button @click="exportToPDF()" class="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg text-sm">
-            <i class="fas fa-file-pdf"></i> Export PDF
-        </button>
-    </div>
 
     <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200">

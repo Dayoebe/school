@@ -8,6 +8,7 @@ use App\Exports\ClassResultsExport;
 use App\Models\{MyClass, AcademicYear, Semester, Result, StudentRecord, Subject};
 use App\Traits\RestrictsTeacherResultViewing;
 use App\Support\StudentPeriodActivity;
+use App\Support\ClassExamActivity;
 use Illuminate\Support\Facades\DB;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Maatwebsite\Excel\Facades\Excel;
@@ -126,6 +127,20 @@ class ClassResultsSpreadsheet extends Component
 
         if (!$this->currentUserCanViewClassTeacherClass($this->selectedClassId)) {
             $this->spreadsheetData = [];
+            return;
+        }
+
+        $excluded = ClassExamActivity::excludedClassIds(
+            (int) auth()->user()->school_id,
+            (int) $this->academicYearId,
+            $this->viewType === 'annual' ? null : (int) $this->semesterId
+        )->contains((int) $this->selectedClassId);
+        if ($excluded) {
+            $this->students = [];
+            $this->spreadsheetData = [];
+            $this->statusMessage = $this->viewType === 'annual'
+                ? 'This class did not complete all internal examinations, so no annual internal result is produced.'
+                : 'This class did not participate in the internal examination for this term.';
             return;
         }
 

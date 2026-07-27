@@ -2,7 +2,14 @@
     'breadcrumbs' => [
         ['href' => route('dashboard'), 'text' => 'Dashboard'],
         ['href' => route('result.annual'), 'text' => 'Annual Results'],
-        ['text' => 'Student Annual Result']
+        [
+            'href' => route('result.student.annual', [
+                'studentId' => $studentRecord->user_id,
+                'academicYearId' => $academicYear->id,
+            ]),
+            'text' => 'Student Annual Result',
+            'active' => true,
+        ]
     ]
 ])
 
@@ -26,10 +33,6 @@
                 <button @click="window.print()" class="btn-primary">
                     <i class="fas fa-print mr-2"></i> Print
                 </button>
-                <a href="{{ route('result.annual.export.pdf', ['classId' => $studentRecord->my_class_id, 'academicYearId' => $academicYear->id]) }}" 
-                   class="btn-secondary">
-                    <i class="fas fa-file-pdf mr-2"></i> Export PDF
-                </a>
             </div>
         </div>
 

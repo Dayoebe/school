@@ -6,6 +6,8 @@ use Livewire\Component;
 use Livewire\Attributes\On;
 use App\Models\{AcademicYear, StudentRecord, Subject, Result, MyClass, Section, Semester};
 use App\Traits\RestrictsTeacherResultUploads;
+use App\Support\StudentPeriodActivity;
+use App\Support\ClassExamActivity;
 use Illuminate\Support\Facades\DB;
 
 class BulkUpload extends Component
@@ -122,6 +124,19 @@ class BulkUpload extends Component
             return;
         }
 
+        $participation = ClassExamActivity::participation(
+            (int) auth()->user()->school_id,
+            (int) $this->academicYearId,
+            (int) $this->semesterId,
+            (int) $this->selectedClass
+        );
+        if ($participation) {
+            $label = $participation->examination_name ?: str_replace('_', ' ', $participation->status);
+            $this->dispatch('error', "Internal result upload is disabled for this class: {$label}. {$participation->reason}");
+            $this->students = collect();
+            return;
+        }
+
         if (!$this->currentUserCanUploadResultSubject($this->selectedSubject, $this->selectedClass, $this->academicYearId)) {
             $this->dispatch('error', 'You can only upload results for subjects assigned to you in this class.');
             $this->students = collect();
@@ -142,7 +157,8 @@ class BulkUpload extends Component
             $this->ensureSubjectAssignmentsForStudentRecords($studentRecordIds);
         }
 
-        $studentsQuery = StudentRecord::whereIn('student_records.id', $studentRecordIds)
+        $studentsQuery = StudentRecord::withoutGlobalScope('notGraduated')
+            ->whereIn('student_records.id', $studentRecordIds)
             ->whereHas('user', fn($q) => $q->where('school_id', auth()->user()->school_id)->whereNull('deleted_at'))
             ->with([
                 'user' => function($query) {
@@ -337,7 +353,8 @@ class BulkUpload extends Component
             $errors = [];
     
             // Validate all students are still enrolled in this subject
-            $enrolledStudentIds = StudentRecord::whereIn('id', array_keys($this->bulkResults))
+            $enrolledStudentIds = StudentRecord::withoutGlobalScope('notGraduated')
+                ->whereIn('id', array_keys($this->bulkResults))
                 ->whereHas('user', fn($q) => $q->where('school_id', auth()->user()->school_id)->whereNull('deleted_at'))
                 ->whereHas('studentSubjects', fn($q) => $q->where('subject_id', $this->selectedSubject))
                 ->pluck('id')
@@ -521,7 +538,14 @@ class BulkUpload extends Component
             auth()->user()?->school_id,
             $this->academicYearId,
             (int) $this->selectedClass,
-            $this->selectedSection ? (int) $this->selectedSection : null
+            $this->selectedSection ? (int) $this->selectedSection : null,
+            true
+        );
+        $mergedStudentRecordIds = StudentPeriodActivity::filterIncluded(
+            $mergedStudentRecordIds,
+            (int) auth()->user()->school_id,
+            (int) $this->academicYearId,
+            $this->semesterId ? (int) $this->semesterId : null
         );
 
         $existingAcademicYearRecordIds = $this->academicYearId
@@ -566,7 +590,7 @@ class BulkUpload extends Component
 
     protected function ensureSubjectAssignmentsForStudentRecords($studentRecordIds): void
     {
-        $students = StudentRecord::whereIn('id', $studentRecordIds)
+        $students = StudentRecord::withoutGlobalScope('notGraduated')->whereIn('id', $studentRecordIds)
             ->whereHas('user', function ($query) {
                 $query->where('school_id', auth()->user()->school_id)
                     ->whereNull('deleted_at');
@@ -599,7 +623,7 @@ class BulkUpload extends Component
             return;
         }
 
-        $sectionByStudent = StudentRecord::whereIn('id', $studentRecordIds)
+        $sectionByStudent = StudentRecord::withoutGlobalScope('notGraduated')->whereIn('id', $studentRecordIds)
             ->whereHas('user', fn($q) => $q->where('school_id', auth()->user()->school_id)->whereNull('deleted_at'))
             ->pluck('section_id', 'id');
 
@@ -648,7 +672,7 @@ class BulkUpload extends Component
 
     protected function getStudentRecordForCurrentSchool($studentId): ?StudentRecord
     {
-        return StudentRecord::whereHas('user', function ($query) {
+        return StudentRecord::withoutGlobalScope('notGraduated')->whereHas('user', function ($query) {
             $query->where('school_id', auth()->user()->school_id)
                 ->whereNull('deleted_at');
         })->find($studentId);

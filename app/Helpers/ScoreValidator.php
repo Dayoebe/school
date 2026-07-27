@@ -7,11 +7,15 @@ class ScoreValidator
     /**
      * Validate and sanitize a CA score (0-10)
      */
-    public static function validateCA($score)
+    public static function validateCA(mixed $score): ?int
     {
         // Handle null/empty
         if ($score === null || $score === '') {
             return null;
+        }
+
+        if (!is_scalar($score)) {
+            throw new \Exception("Score must be a whole number between 0 and 10.");
         }
 
         // Convert to integer (removes decimals)
@@ -35,11 +39,15 @@ class ScoreValidator
     /**
      * Validate and sanitize exam score (0-60)
      */
-    public static function validateExam($score)
+    public static function validateExam(mixed $score): ?int
     {
         // Handle null/empty
         if ($score === null || $score === '') {
             return null;
+        }
+
+        if (!is_scalar($score)) {
+            throw new \Exception("Score must be a whole number between 0 and 60.");
         }
 
         // Convert to integer
@@ -63,7 +71,13 @@ class ScoreValidator
     /**
      * Calculate total score and validate
      */
-    public static function calculateTotal($ca1, $ca2, $ca3, $ca4, $exam)
+    public static function calculateTotal(
+        mixed $ca1,
+        mixed $ca2,
+        mixed $ca3,
+        mixed $ca4,
+        mixed $exam
+    ): int
     {
         $ca1 = self::validateCA($ca1);
         $ca2 = self::validateCA($ca2);

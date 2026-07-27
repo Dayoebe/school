@@ -6,6 +6,8 @@ use Livewire\Component;
 use Livewire\Attributes\On;
 use App\Models\{StudentRecord, MyClass, Section, Result, Subject};
 use App\Traits\ResolvesAccessibleStudentResults;
+use App\Support\StudentPeriodActivity;
+use App\Support\ClassExamActivity;
 class ClassResults extends Component
 {
     use ResolvesAccessibleStudentResults;
@@ -66,6 +68,19 @@ class ClassResults extends Component
             return;
         }
 
+        $participation = ClassExamActivity::participation(
+            (int) auth()->user()->school_id,
+            (int) $this->academicYearId,
+            (int) $this->semesterId,
+            (int) $this->selectedClass
+        );
+        if ($participation) {
+            $label = $participation->examination_name ?: str_replace('_', ' ', $participation->status);
+            $this->classResults = collect();
+            $this->resultPeriodNotice = "No internal result was issued: {$label}. {$participation->reason}";
+            return;
+        }
+
         if ($this->selectedSection) {
             $sectionExists = Section::where('id', $this->selectedSection)
                 ->where('my_class_id', $this->selectedClass)
@@ -84,7 +99,14 @@ class ClassResults extends Component
             auth()->user()?->school_id,
             $this->academicYearId,
             (int) $this->selectedClass,
-            $this->selectedSection ? (int) $this->selectedSection : null
+            $this->selectedSection ? (int) $this->selectedSection : null,
+            true
+        );
+        $studentRecordIds = StudentPeriodActivity::filterIncluded(
+            $studentRecordIds,
+            (int) auth()->user()->school_id,
+            (int) $this->academicYearId,
+            (int) $this->semesterId
         );
     
         if ($studentRecordIds->isEmpty()) {
@@ -97,7 +119,8 @@ class ClassResults extends Component
         // Get subjects for this class
         $this->subjects = $this->classSubjectsQuery((int) $this->selectedClass)->get();
     
-        $students = StudentRecord::whereIn('student_records.id', $studentRecordIds)
+        $students = StudentRecord::withoutGlobalScope('notGraduated')
+            ->whereIn('student_records.id', $studentRecordIds)
             ->with([
                 'user' => function ($query) {
                     $query->whereNull('deleted_at');
@@ -150,20 +173,20 @@ class ClassResults extends Component
         }
     
         // Calculate positions
-        $rankedStudents = $students->sortByDesc('total_score')->values();
+        $rankedStudents = $students->sortByDesc('average_score')->values();
         $rank = 1;
         $prevScore = null;
         $studentsAtRank = 0;
     
         foreach ($rankedStudents as $student) {
-            if ($prevScore !== null && $student->total_score < $prevScore) {
+            if ($prevScore !== null && $student->average_score < $prevScore) {
                 $rank += $studentsAtRank;
                 $studentsAtRank = 1;
             } else {
                 $studentsAtRank++;
             }
             $student->setAttribute('position', $rank);
-            $prevScore = $student->total_score;
+            $prevScore = $student->average_score;
         }
     
         $this->classResults = $students->sortBy('position');
@@ -173,16 +196,9 @@ class ClassResults extends Component
     {
         return Subject::query()
             ->where('subjects.school_id', auth()->user()->school_id)
-            ->where(function ($query) use ($classId) {
-                $query->where('subjects.my_class_id', $classId)
-                    ->orWhereHas('classes', function ($classQuery) use ($classId) {
-                        $classQuery->where('my_classes.id', $classId);
-                    })
-                    ->orWhereIn('subjects.id', function ($subQuery) use ($classId) {
-                        $subQuery->from('student_subject')
-                            ->where('my_class_id', $classId)
-                            ->select('subject_id');
-                    });
+            ->where('subjects.is_legacy', false)
+            ->whereHas('classes', function ($classQuery) use ($classId) {
+                $classQuery->where('my_classes.id', $classId);
             })
             ->orderBy('subjects.name')
             ->distinct();

@@ -6,6 +6,8 @@ use Livewire\Component;
 use Livewire\Attributes\On;
 use App\Models\{AcademicYear, StudentRecord, Subject, Result, TermReport, MyClass, Section, Semester};
 use App\Traits\RestrictsTeacherResultUploads;
+use App\Support\StudentPeriodActivity;
+use App\Support\ClassExamActivity;
 use Illuminate\Support\Facades\DB;
 
 class IndividualUpload extends Component
@@ -115,6 +117,20 @@ class IndividualUpload extends Component
             return;
         }
 
+        if ($this->selectedClass) {
+            $participation = ClassExamActivity::participation(
+                (int) auth()->user()->school_id,
+                (int) $this->academicYearId,
+                (int) $this->semesterId,
+                (int) $this->selectedClass
+            );
+            if ($participation) {
+                $label = $participation->examination_name ?: str_replace('_', ' ', $participation->status);
+                $this->dispatch('error', "Internal result upload is disabled for this class: {$label}. {$participation->reason}");
+                return;
+            }
+        }
+
         try {
             if ($this->selectedClass && !$this->currentUserCanUploadResultClass($this->selectedClass, $this->academicYearId)) {
                 $this->dispatch('error', 'You can only upload results for classes assigned to you.');
@@ -131,7 +147,8 @@ class IndividualUpload extends Component
                 return;
             }
 
-            $this->studentRecord = StudentRecord::with(['user', 'myClass', 'section'])
+            $this->studentRecord = StudentRecord::withoutGlobalScope('notGraduated')
+                ->with(['user', 'myClass', 'section'])
                 ->whereHas('user', function ($query) {
                     $query->where('school_id', auth()->user()->school_id)
                         ->whereNull('deleted_at');
@@ -464,6 +481,9 @@ class IndividualUpload extends Component
             $savedSubjects = 0;
             $errors = [];
             $allowedSubjectIds = $this->accessibleResultUploadSubjectsQuery($classId, $this->academicYearId)
+                // Only IDs are needed here. Remove the subject-name ordering because
+                // MySQL rejects ORDER BY subjects.name with SELECT DISTINCT subjects.id.
+                ->reorder()
                 ->pluck('subjects.id')
                 ->map(fn ($id) => (int) $id)
                 ->all();
@@ -650,7 +670,14 @@ class IndividualUpload extends Component
             auth()->user()?->school_id,
             $this->academicYearId,
             (int) $this->selectedClass,
-            $this->selectedSection ? (int) $this->selectedSection : null
+            $this->selectedSection ? (int) $this->selectedSection : null,
+            true
+        );
+        $studentIds = StudentPeriodActivity::filterIncluded(
+            $studentIds,
+            (int) auth()->user()->school_id,
+            (int) $this->academicYearId,
+            $this->semesterId ? (int) $this->semesterId : null
         );
 
         $existingAcademicYearRecordIds = $this->academicYearId
@@ -678,7 +705,7 @@ class IndividualUpload extends Component
             return;
         }
 
-        $sectionByStudent = StudentRecord::whereIn('id', $studentRecordIds)
+        $sectionByStudent = StudentRecord::withoutGlobalScope('notGraduated')->whereIn('id', $studentRecordIds)
             ->whereHas('user', function ($query) {
                 $query->where('school_id', auth()->user()->school_id)
                     ->whereNull('deleted_at');
@@ -728,7 +755,8 @@ class IndividualUpload extends Component
             $studentIds = $this->resolveSelectedClassStudentRecordIds();
 
             if ($studentIds->isNotEmpty()) {
-                $students = StudentRecord::whereIn('student_records.id', $studentIds)
+                $students = StudentRecord::withoutGlobalScope('notGraduated')
+                    ->whereIn('student_records.id', $studentIds)
                     ->whereHas('user', function ($query) {
                         $query->where('school_id', auth()->user()->school_id)
                             ->whereNull('deleted_at');
