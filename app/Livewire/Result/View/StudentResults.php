@@ -7,6 +7,7 @@ use Livewire\Attributes\On;
 use Livewire\WithPagination;
 use App\Models\{StudentRecord, MyClass, Section, Result, Subject};
 use App\Traits\ResolvesAccessibleStudentResults;
+use App\Support\StudentPeriodActivity;
 use Illuminate\Support\Facades\DB;
 
 class StudentResults extends Component
@@ -29,16 +30,25 @@ class StudentResults extends Component
     public $studentPosition;
     public $totalStudents;
     public $resultPeriodNotice = null;
+    public bool $resultPublished = true;
 
     protected $paginationTheme = 'tailwind';
 
     protected function activeStudentRecordIdsForSelectedClass(?int $classId = null, ?int $sectionId = null)
     {
-        return StudentRecord::activeStudentRecordIdsForSchoolAcademicYear(
+        $studentRecordIds = StudentRecord::activeStudentRecordIdsForSchoolAcademicYear(
             auth()->user()?->school_id,
             $this->academicYearId,
             $classId,
-            $sectionId
+            $sectionId,
+            true
+        );
+
+        return StudentPeriodActivity::filterIncluded(
+            $studentRecordIds,
+            (int) auth()->user()->school_id,
+            (int) $this->academicYearId,
+            $this->semesterId ? (int) $this->semesterId : null
         );
     }
 
@@ -49,6 +59,7 @@ class StudentResults extends Component
         $this->academicYearId = $school?->academic_year_id;
         $this->semesterId = $school?->semester_id;
         $this->resultPeriodNotice = null;
+        $this->resultPublished = $this->familyCanViewTermResult($this->academicYearId, $this->semesterId);
 
         if ($this->isRestrictedTeacherResultViewer() && !$this->currentUserCanAccessClassOnlyResultTools()) {
             abort(403);
@@ -68,6 +79,7 @@ class StudentResults extends Component
 
         $this->academicYearId = $data['academicYearId'];
         $this->semesterId = $data['semesterId'];
+        $this->resultPublished = $this->familyCanViewTermResult($this->academicYearId, $this->semesterId);
 
         $this->reset([
             'selectedClass',
@@ -97,6 +109,18 @@ class StudentResults extends Component
             ->with(['user', 'myClass', 'section'])
             ->findOrFail($studentId);
 
+        if (!$this->familyCanViewTermResult($this->academicYearId, $this->semesterId)) {
+            $this->resultPublished = false;
+            $this->subjects = collect();
+            $this->results = [];
+            $this->studentPosition = null;
+            $this->totalStudents = null;
+            $this->resultPeriodNotice = 'This term result is still being prepared. The school will publish it when computation and review are complete.';
+            $this->viewingStudent = true;
+            return;
+        }
+
+        $this->resultPublished = true;
         $classId = DB::table('academic_year_student_record')
             ->where('student_record_id', $this->studentRecord->id)
             ->where('academic_year_id', $this->academicYearId)
@@ -156,29 +180,42 @@ class StudentResults extends Component
 
         $studentRecordIds = $this->activeStudentRecordIdsForSelectedClass((int) $classId);
 
-        $classStudents = StudentRecord::with(['results' => function ($query) {
+        $classStudents = StudentRecord::withoutGlobalScope('notGraduated')->with([
+            'studentSubjects',
+            'results' => function ($query) {
                 $query->where('academic_year_id', $this->academicYearId)
                     ->where('semester_id', $this->semesterId);
-            }])
+            },
+        ])
             ->whereIn('student_records.id', $studentRecordIds)
             ->whereHas('user', fn($q) => $q->where('school_id', auth()->user()->school_id)->whereNull('deleted_at'))
             ->get();
 
         $this->totalStudents = $classStudents->count();
 
-        $scores = $classStudents->map(function ($record) {
+        $classSubjectIds = DB::table('class_subject')
+            ->where('my_class_id', $classId)
+            ->pluck('subject_id');
+        $scores = $classStudents->map(function ($record) use ($classSubjectIds) {
+            $subjectCount = $record->studentSubjects
+                ->pluck('id')
+                ->intersect($classSubjectIds)
+                ->count();
+
             return [
                 'id' => $record->id,
-                'total_score' => $record->results->sum('total_score'),
+                'average_score' => $subjectCount > 0
+                    ? round($record->results->whereIn('subject_id', $classSubjectIds)->sum('total_score') / $subjectCount, 2)
+                    : 0,
             ];
-        })->sortByDesc('total_score')->values();
+        })->sortByDesc('average_score')->values();
 
         $rank = 1;
         $prevScore = null;
         $studentsAtRank = 0;
 
         foreach ($scores as $data) {
-            if ($prevScore !== null && $data['total_score'] < $prevScore) {
+            if ($prevScore !== null && $data['average_score'] < $prevScore) {
                 $rank += $studentsAtRank;
                 $studentsAtRank = 1;
             } else {
@@ -189,7 +226,7 @@ class StudentResults extends Component
                 $this->studentPosition = $rank;
                 break;
             }
-            $prevScore = $data['total_score'];
+            $prevScore = $data['average_score'];
         }
     }
 
@@ -335,8 +372,12 @@ class StudentResults extends Component
                         $query->where('school_id', auth()->user()->school_id)
                             ->whereNull('deleted_at');
                     }, 'results' => function ($q) {
-                        $q->where('academic_year_id', $this->academicYearId)
-                            ->where('semester_id', $this->semesterId);
+                        if ($this->familyCanViewTermResult($this->academicYearId, $this->semesterId)) {
+                            $q->where('academic_year_id', $this->academicYearId)
+                                ->where('semester_id', $this->semesterId);
+                        } else {
+                            $q->whereRaw('1 = 0');
+                        }
                     }])
                     ->when($this->searchTerm, function ($q) {
                         $q->whereHas('user', function ($query) {

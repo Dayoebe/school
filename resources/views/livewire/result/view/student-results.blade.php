@@ -21,6 +21,12 @@
         </div>
     @endif
 
+    @if(($isStudentResultViewer || $isParentResultViewer) && !$resultPublished && !$resultPeriodNotice)
+        <div class="rounded-[1.75rem] border border-amber-200 bg-amber-50 px-6 py-4 text-sm text-amber-900 shadow-sm">
+            This term result is still being prepared. The school will publish it when computation and review are complete.
+        </div>
+    @endif
+
     @if(!$viewingStudent)
         @if($canBrowseAllStudents)
             <div class="rounded-[1.75rem] border border-orange-200 bg-orange-50 p-6 shadow-sm">
@@ -146,14 +152,16 @@
                                                 class="flex items-center rounded-xl bg-blue-600 px-4 py-2 text-white shadow-sm transition-colors hover:bg-blue-700">
                                                 <i class="fas fa-eye mr-2"></i> View
                                             </button>
-                                            <a href="{{ route('result.print', [
-                                                'student' => $student->id,
-                                                'academicYearId' => $academicYearId,
-                                                'semesterId' => $semesterId,
-                                            ]) }}" target="_blank"
-                                                class="flex items-center rounded-xl bg-emerald-600 px-4 py-2 text-white shadow-sm transition-colors hover:bg-emerald-700">
-                                                <i class="fas fa-print mr-2"></i> Print
-                                            </a>
+                                            @if($resultPublished)
+                                                <a href="{{ route('result.print', [
+                                                    'student' => $student->id,
+                                                    'academicYearId' => $academicYearId,
+                                                    'semesterId' => $semesterId,
+                                                ]) }}" target="_blank"
+                                                    class="flex items-center rounded-xl bg-emerald-600 px-4 py-2 text-white shadow-sm transition-colors hover:bg-emerald-700">
+                                                    <i class="fas fa-print mr-2"></i> Print
+                                                </a>
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>

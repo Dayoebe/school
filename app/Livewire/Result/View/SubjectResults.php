@@ -6,6 +6,8 @@ use Livewire\Component;
 use Livewire\Attributes\On;
 use App\Models\{MyClass, Subject, Result};
 use App\Traits\ResolvesAccessibleStudentResults;
+use App\Support\StudentPeriodActivity;
+use App\Support\ClassExamActivity;
 class SubjectResults extends Component
 {
     use ResolvesAccessibleStudentResults;
@@ -67,6 +69,20 @@ class SubjectResults extends Component
             return;
         }
 
+        $participation = ClassExamActivity::participation(
+            (int) auth()->user()->school_id,
+            (int) $this->academicYearId,
+            (int) $this->semesterId,
+            (int) $this->selectedClass
+        );
+        if ($participation) {
+            $label = $participation->examination_name ?: str_replace('_', ' ', $participation->status);
+            $this->subjectResults = collect();
+            $this->subjectStats = [];
+            $this->resultPeriodNotice = "No internal result was issued: {$label}. {$participation->reason}";
+            return;
+        }
+
         $this->subjects = $this->accessibleSubjectTeacherSubjectsQuery((int) $this->selectedClass)
             ->get();
         $this->reset(['selectedSubject']);
@@ -107,7 +123,15 @@ class SubjectResults extends Component
         $studentRecordIds = \App\Models\StudentRecord::activeStudentRecordIdsForSchoolAcademicYear(
             auth()->user()?->school_id,
             $this->academicYearId,
-            (int) $this->selectedClass
+            (int) $this->selectedClass,
+            null,
+            true
+        );
+        $studentRecordIds = StudentPeriodActivity::filterIncluded(
+            $studentRecordIds,
+            (int) auth()->user()->school_id,
+            (int) $this->academicYearId,
+            (int) $this->semesterId
         );
 
         if ($studentRecordIds->isEmpty()) {

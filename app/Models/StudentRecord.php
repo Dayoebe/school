@@ -40,6 +40,11 @@ class StudentRecord extends Model
         return $this->hasOne(Graduation::class);
     }
 
+    public function periodStatuses(): HasMany
+    {
+        return $this->hasMany(StudentPeriodStatus::class);
+    }
+
     public function baseClass()
     {
         return $this->belongsTo(MyClass::class, 'my_class_id');
@@ -113,7 +118,8 @@ class StudentRecord extends Model
         ?int $schoolId,
         ?int $academicYearId = null,
         ?int $classId = null,
-        ?int $sectionId = null
+        ?int $sectionId = null,
+        bool $includeGraduated = false
     ): Collection {
         if (!$schoolId) {
             return collect();
@@ -136,7 +142,7 @@ class StudentRecord extends Model
             ->join('users as u', 'u.id', '=', 'sr.user_id')
             ->where('u.school_id', $schoolId)
             ->whereNull('u.deleted_at')
-            ->where('sr.is_graduated', false);
+            ->when(!$includeGraduated, fn ($query) => $query->where('sr.is_graduated', false));
 
         if ($academicYearId) {
             $query->leftJoin('academic_year_student_record as aysr', function ($join) use ($academicYearId) {
@@ -463,7 +469,9 @@ class StudentRecord extends Model
         $classId = $record->pivot->my_class_id;
         $sectionId = $record->pivot->section_id;
         
-        $query = Subject::where('my_class_id', $classId);
+        $query = Subject::query()
+            ->where('is_legacy', false)
+            ->whereHas('classes', fn ($query) => $query->where('my_classes.id', $classId));
         
         if ($sectionId) {
             $query->where(function($q) use ($sectionId) {
@@ -501,17 +509,9 @@ class StudentRecord extends Model
 
     public function getFilteredSubjects()
     {
-        if (!$this->section_id) {
-            return Subject::where('my_class_id', $this->my_class_id)->get();
-        }
-
-        return Subject::where('my_class_id', $this->my_class_id)
-            ->where(function($query) {
-                $query->where('is_general', true)
-                      ->orWhereHas('sections', function($q) {
-                          $q->where('sections.id', $this->section_id);
-                      });
-            })
+        return $this->studentSubjects()
+            ->where('subjects.is_legacy', false)
+            ->orderBy('subjects.name')
             ->get();
     }
 

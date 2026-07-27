@@ -5,6 +5,7 @@ namespace App\Livewire\Result;
 use Livewire\Component;
 use Livewire\WithPagination;
 use App\Models\{MyClass, Section, AcademicYear, Result};
+use App\Models\ResultPublication;
 use App\Traits\ResolvesAccessibleStudentResults;
 
 class StudentHistory extends Component
@@ -44,14 +45,25 @@ class StudentHistory extends Component
             ->findOrFail($studentId);
 
         // Get all academic years this student has results for
-        $this->academicYears = AcademicYear::whereHas('semesters.results', function($q) use ($studentId) {
-            $q->where('student_record_id', $studentId);
+        $publishedSemesterIds = $this->isRestrictedToOwnFamilyResults()
+            ? ResultPublication::query()
+                ->where('school_id', auth()->user()->school_id)
+                ->whereNotNull('published_at')
+                ->whereNotNull('semester_id')
+                ->pluck('semester_id')
+                ->map(fn ($id) => (int) $id)
+            : null;
+
+        $this->academicYears = AcademicYear::whereHas('semesters.results', function($q) use ($studentId, $publishedSemesterIds) {
+            $q->where('student_record_id', $studentId)
+                ->when($publishedSemesterIds !== null, fn ($query) => $query->whereIn('semester_id', $publishedSemesterIds));
         })
         ->where('school_id', auth()->user()->school_id)
-        ->with(['semesters' => function($q) use ($studentId) {
-            $q->whereHas('results', function($query) use ($studentId) {
-                $query->where('student_record_id', $studentId);
-            });
+        ->with(['semesters' => function($q) use ($studentId, $publishedSemesterIds) {
+            $q->when($publishedSemesterIds !== null, fn ($query) => $query->whereIn('semesters.id', $publishedSemesterIds))
+                ->whereHas('results', function($query) use ($studentId) {
+                    $query->where('student_record_id', $studentId);
+                });
         }])
         ->orderBy('start_year', 'desc')
         ->get();

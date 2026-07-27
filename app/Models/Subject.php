@@ -201,12 +201,12 @@ class Subject extends Model
     /**
      * Automatically assign this subject to all students in assigned classes
      */
-    public function autoAssignToClassStudents($specificClassId = null)
+    public function autoAssignToClassStudents($specificClassId = null, $academicYearId = null): int
     {
-        $currentAcademicYearId = auth()->user()?->school->academic_year_id;
+        $currentAcademicYearId = $academicYearId ?? auth()->user()?->school?->academic_year_id;
         
         if (!$currentAcademicYearId) {
-            return;
+            return 0;
         }
 
         $classIds = $specificClassId 
@@ -214,24 +214,32 @@ class Subject extends Model
             : $this->classes->pluck('id')->toArray();
 
         if (empty($classIds)) {
-            return;
+            return 0;
         }
 
-        $studentRecordIds = DB::table('academic_year_student_record')
+        $placements = DB::table('academic_year_student_record')
             ->whereIn('my_class_id', $classIds)
             ->where('academic_year_id', $currentAcademicYearId)
-            ->pluck('student_record_id')
-            ->unique();
+            ->get()
+            ->keyBy('student_record_id');
 
-        if ($studentRecordIds->isEmpty()) {
-            return;
+        if ($placements->isEmpty()) {
+            return 0;
         }
 
-        $students = StudentRecord::whereIn('id', $studentRecordIds)->get();
+        $students = StudentRecord::whereIn('id', $placements->keys())->get();
+        $assigned = 0;
 
         foreach ($students as $student) {
-            $this->assignToStudent($student);
+            $placement = $placements->get($student->id);
+            $assigned += $this->assignToStudent(
+                $student,
+                (int) $placement->my_class_id,
+                $placement->section_id ? (int) $placement->section_id : null
+            ) ? 1 : 0;
         }
+
+        return $assigned;
     }
 
     /**
@@ -259,23 +267,24 @@ class Subject extends Model
     /**
      * Assign this subject to a specific student
      */
-    protected function assignToStudent(StudentRecord $student)
+    protected function assignToStudent(
+        StudentRecord $student,
+        ?int $classId = null,
+        ?int $sectionId = null
+    ): bool
     {
-        $exists = DB::table('student_subject')
-            ->where('student_record_id', $student->id)
-            ->where('subject_id', $this->id)
-            ->exists();
-
-        if (!$exists) {
-            DB::table('student_subject')->insert([
+        return DB::table('student_subject')->updateOrInsert(
+            [
                 'student_record_id' => $student->id,
                 'subject_id' => $this->id,
-                'my_class_id' => $student->my_class_id,
-                'section_id' => $student->section_id,
+            ],
+            [
+                'my_class_id' => $classId ?? $student->my_class_id,
+                'section_id' => $sectionId ?? $student->section_id,
                 'created_at' => now(),
                 'updated_at' => now(),
-            ]);
-        }
+            ]
+        );
     }
 
     // Existing relationships
