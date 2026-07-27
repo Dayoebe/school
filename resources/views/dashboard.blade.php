@@ -22,13 +22,17 @@
     <div class="mb-6">
         @livewire('dashboard.dashboard-stats')
     </div>
-  
- 
-
     @php
         $user = auth()->user();
+        $isSuperAdmin = $user->hasAnyRole(['super-admin', 'super_admin']);
         $isStaff = $user->hasAnyRole(['super-admin', 'super_admin', 'principal', 'admin', 'teacher']);
     @endphp
+
+    @if ($isSuperAdmin)
+        <div class="mb-6">
+            @livewire('dashboard.result-publication-manager')
+        </div>
+    @endif
 
     @if ($isStaff || $user->can('read notice'))
         <div class="mb-6">

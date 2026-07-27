@@ -13,6 +13,7 @@ use App\Models\MyClass;
 use App\Models\Section;
 use App\Models\ClassGroup;
 use App\Support\TeacherResponsibilityBuilder;
+use App\Support\ResultPublicationStatus;
 use App\Traits\RestrictsTeacherPortalAccess;
 use App\Traits\RestrictsTeacherResultViewing;
 use Livewire\Component;
@@ -165,7 +166,14 @@ class DashboardStats extends Component
                 ->count();
 
             if ($user->school?->academic_year_id && $user->school?->semester_id) {
-                $termResults = $activeStudentRecordIds->isEmpty()
+                $familyResultIsPublished = !($this->isStudent || $this->isParent)
+                    || ResultPublicationStatus::termIsPublished(
+                        (int) $schoolId,
+                        (int) $user->school->academic_year_id,
+                        (int) $user->school->semester_id
+                    );
+
+                $termResults = !$familyResultIsPublished || $activeStudentRecordIds->isEmpty()
                     ? 0
                     : Result::query()
                         ->where('academic_year_id', $user->school->academic_year_id)
@@ -575,6 +583,17 @@ class DashboardStats extends Component
             $resultQuery->where('semester_id', $currentSemesterId);
         }
 
+        $resultPublished = (bool) ($user->school_id && $currentAcademicYearId && $currentSemesterId)
+            && ResultPublicationStatus::termIsPublished(
+                (int) $user->school_id,
+                (int) $currentAcademicYearId,
+                (int) $currentSemesterId
+            );
+
+        if (!$resultPublished) {
+            $resultQuery->whereRaw('1 = 0');
+        }
+
         $className = $studentRecord->academicYearClass?->name ?? $studentRecord->myClass?->name ?? 'Not assigned';
         $sectionName = $studentRecord->academicYearSection?->name ?? $studentRecord->section?->name ?? 'Not assigned';
 
@@ -586,6 +605,7 @@ class DashboardStats extends Component
             'result_count' => (clone $resultQuery)->count(),
             'approved_result_count' => (clone $resultQuery)->where('approved', true)->count(),
             'average_score' => number_format((float) ((clone $resultQuery)->avg('total_score') ?? 0), 1),
+            'result_published' => $resultPublished,
         ];
     }
 

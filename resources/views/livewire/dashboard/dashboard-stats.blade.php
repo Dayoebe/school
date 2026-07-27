@@ -594,6 +594,12 @@
                             </span>
                         </div>
 
+                        @if(!($studentPanel['result_published'] ?? false))
+                            <div class="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
+                                Your current term result is still being prepared. Scores will appear here after the school publishes the result.
+                            </div>
+                        @endif
+
                         <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
                             @foreach ($studentHighlights as $highlight)
                                 @php($studentTone = $studentHighlightTones[$loop->index % count($studentHighlightTones)])
