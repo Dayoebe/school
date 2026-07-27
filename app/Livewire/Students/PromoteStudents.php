@@ -338,10 +338,16 @@ class PromoteStudents extends Component
 
     public function promoteStudents()
     {
+        abort_unless(
+            auth()->user()?->can('promote student')
+                || auth()->user()?->hasAnyRole(['super-admin', 'super_admin']),
+            403
+        );
+
         $this->validate();
 
         if (empty($this->selectedStudents)) {
-            session()->flash('error', 'Please select at least one student to promote.');
+            session()->flash('error', 'Please select at least one student to move.');
             return;
         }
 
@@ -378,12 +384,13 @@ class PromoteStudents extends Component
         }
 
         if ($toYear->start_year <= $fromYear->start_year) {
-            session()->flash('error', 'Cannot promote to a past or same academic year.');
+            session()->flash('error', 'Student promotion or demotion must target a later academic year.');
             return;
         }
 
         $successCount = 0;
         $promotedStudents = [];
+        $studentSnapshots = [];
         $allowedStudentIds = collect($this->students)
             ->where('already_promoted', false)
             ->pluck('id')
@@ -396,7 +403,14 @@ class PromoteStudents extends Component
             return;
         }
 
-        DB::transaction(function () use ($fromYear, $toYear, $selectedStudents, &$successCount, &$promotedStudents) {
+        DB::transaction(function () use (
+            $fromYear,
+            $toYear,
+            $selectedStudents,
+            &$successCount,
+            &$promotedStudents,
+            &$studentSnapshots
+        ) {
             $students = $this->studentUsersQuery()
                 ->whereIn('id', $selectedStudents)
                 ->get()
@@ -407,15 +421,38 @@ class PromoteStudents extends Component
                 if (!$student || !$student->studentRecord) continue;
 
                 $studentRecord = $student->studentRecord;
+                $sourceRecord = DB::table('academic_year_student_record')
+                    ->where('student_record_id', $studentRecord->id)
+                    ->where('academic_year_id', $fromYear->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$sourceRecord || (int) $sourceRecord->my_class_id !== (int) $this->oldClass) {
+                    continue;
+                }
 
                 $existingInToYear = DB::table('academic_year_student_record')
                     ->where('student_record_id', $studentRecord->id)
                     ->where('academic_year_id', $toYear->id)
+                    ->lockForUpdate()
                     ->first();
 
                 if ($existingInToYear && $existingInToYear->my_class_id == $this->newClass) {
                     continue;
                 }
+
+                $studentSnapshots[(string) $student->id] = [
+                    'student_record_id' => (int) $studentRecord->id,
+                    'source_class_id' => (int) $sourceRecord->my_class_id,
+                    'source_section_id' => $sourceRecord->section_id ? (int) $sourceRecord->section_id : null,
+                    'target_existed' => $existingInToYear !== null,
+                    'previous_target_class_id' => $existingInToYear?->my_class_id
+                        ? (int) $existingInToYear->my_class_id
+                        : null,
+                    'previous_target_section_id' => $existingInToYear?->section_id
+                        ? (int) $existingInToYear->section_id
+                        : null,
+                ];
 
                 $pivotData = [
                     'my_class_id' => $this->newClass,
@@ -453,6 +490,9 @@ class PromoteStudents extends Component
                 'old_section_id' => ($this->oldSection && $this->oldSection !== 'all') ? $this->oldSection : null,
                 'new_section_id' => ($this->newSection && $this->newSection !== 'none') ? $this->newSection : null,
                 'students' => $promotedStudents,
+                'student_snapshots' => $studentSnapshots,
+                'from_academic_year_id' => $fromYear->id,
+                'movement_type' => $this->movementType($this->oldClass, $this->newClass),
                 'academic_year_id' => $toYear->id,
                 'school_id' => auth()->user()->school_id,
             ]);
@@ -463,28 +503,45 @@ class PromoteStudents extends Component
         $this->selectAll = false;
         $this->loadPromotions();
 
-        session()->flash('success', "{$successCount} student(s) promoted successfully!");
+        $movementLabel = str_replace('_', ' ', $this->movementType($this->oldClass, $this->newClass));
+        session()->flash('success', "{$successCount} student(s) moved successfully ({$movementLabel}).");
     }
 
     public function loadPromotions()
     {
         $this->promotions = Promotion::query()
             ->where('school_id', auth()->user()->school_id)
-            ->with(['oldClass', 'newClass', 'oldSection', 'newSection', 'academicYear'])
+            ->with(['oldClass', 'newClass', 'oldSection', 'newSection', 'fromAcademicYear', 'academicYear'])
             ->latest()
             ->get();
     }
 
     public function resetPromotion($promotionId)
     {
+        abort_unless(
+            auth()->user()?->can('reset promotion')
+                || auth()->user()?->hasAnyRole(['super-admin', 'super_admin']),
+            403
+        );
+
         $promotion = Promotion::query()
             ->where('school_id', auth()->user()->school_id)
             ->findOrFail($promotionId);
 
         $currentAcademicYearId = auth()->user()->school->academic_year_id;
+        $resetCount = 0;
+        $skippedCount = 0;
+        $resetUserIds = [];
 
-        DB::transaction(function () use ($promotion, $currentAcademicYearId) {
+        DB::transaction(function () use (
+            $promotion,
+            $currentAcademicYearId,
+            &$resetCount,
+            &$skippedCount,
+            &$resetUserIds
+        ) {
             $studentIds = is_array($promotion->students) ? $promotion->students : json_decode($promotion->students, true);
+            $snapshots = is_array($promotion->student_snapshots) ? $promotion->student_snapshots : [];
 
             if (!is_array($studentIds)) {
                 throw new \Exception('Invalid promotion data.');
@@ -497,51 +554,127 @@ class PromoteStudents extends Component
 
             foreach ($studentIds as $userId) {
                 $student = $students->get($userId);
-                if (!$student || !$student->studentRecord) continue;
+                if (!$student || !$student->studentRecord) {
+                    $skippedCount++;
+                    continue;
+                }
 
                 $studentRecord = $student->studentRecord;
+                $snapshot = $snapshots[(string) $userId] ?? null;
+                if (!is_array($snapshot)) {
+                    $skippedCount++;
+                    continue;
+                }
 
-                DB::table('academic_year_student_record')
+                $currentTarget = DB::table('academic_year_student_record')
                     ->where('student_record_id', $studentRecord->id)
                     ->where('academic_year_id', $promotion->academic_year_id)
-                    ->where('my_class_id', $promotion->new_class_id)
-                    ->delete();
+                    ->first();
 
-                DB::table('academic_year_student_record')->updateOrInsert(
-                    [
-                        'student_record_id' => $studentRecord->id,
-                        'academic_year_id' => $promotion->academic_year_id,
-                    ],
-                    [
-                        'my_class_id' => $promotion->old_class_id,
-                        'section_id' => $promotion->old_section_id,
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]
-                );
+                $expectedSectionId = $promotion->new_section_id ? (int) $promotion->new_section_id : null;
+                if (
+                    !$currentTarget
+                    || (int) $currentTarget->my_class_id !== (int) $promotion->new_class_id
+                    || ($currentTarget->section_id ? (int) $currentTarget->section_id : null) !== $expectedSectionId
+                ) {
+                    $skippedCount++;
+                    continue;
+                }
+
+                $targetExisted = (bool) ($snapshot['target_existed'] ?? false);
+                $restoreClassId = $targetExisted
+                    ? ($snapshot['previous_target_class_id'] ?? null)
+                    : ($snapshot['source_class_id'] ?? null);
+                $restoreSectionId = $targetExisted
+                    ? ($snapshot['previous_target_section_id'] ?? null)
+                    : ($snapshot['source_section_id'] ?? null);
+
+                if (!$restoreClassId || !$this->classBelongsToCurrentSchool($restoreClassId)) {
+                    $skippedCount++;
+                    continue;
+                }
+
+                if (
+                    $restoreSectionId
+                    && !$this->sectionBelongsToClassInCurrentSchool($restoreSectionId, $restoreClassId)
+                ) {
+                    $restoreSectionId = null;
+                }
+
+                if ($targetExisted) {
+                    DB::table('academic_year_student_record')
+                        ->where('id', $currentTarget->id)
+                        ->update([
+                            'my_class_id' => $restoreClassId,
+                            'section_id' => $restoreSectionId,
+                            'updated_at' => now(),
+                        ]);
+                } else {
+                    DB::table('academic_year_student_record')
+                        ->where('id', $currentTarget->id)
+                        ->delete();
+                }
 
                 if ($promotion->academic_year_id == $currentAcademicYearId) {
                     $studentRecord->update([
-                        'my_class_id' => $promotion->old_class_id,
-                        'section_id' => $promotion->old_section_id,
+                        'my_class_id' => $restoreClassId,
+                        'section_id' => $restoreSectionId,
                     ]);
                 }
+
+                $resetCount++;
+                $resetUserIds[] = (int) $userId;
             }
 
-            $promotion->delete();
+            if ($resetCount > 0 && $skippedCount === 0) {
+                $promotion->delete();
+            } elseif ($resetCount > 0) {
+                $remainingStudentIds = collect($studentIds)
+                    ->map(fn ($id) => (int) $id)
+                    ->reject(fn ($id) => in_array($id, $resetUserIds, true))
+                    ->values()
+                    ->all();
+                $remainingSnapshots = collect($snapshots)
+                    ->reject(fn ($snapshot, $userId) => in_array((int) $userId, $resetUserIds, true))
+                    ->all();
+
+                $promotion->update([
+                    'students' => $remainingStudentIds,
+                    'student_snapshots' => $remainingSnapshots,
+                ]);
+            }
         });
 
         $this->loadPromotions();
         $this->loadStudents();
 
-        session()->flash('success', 'Promotion reset successfully.');
+        if ($resetCount === 0) {
+            session()->flash(
+                'error',
+                'Nothing was changed. These students have moved again, or the original class is no longer available.'
+            );
+            return;
+        }
+
+        $message = "{$resetCount} student movement(s) reversed successfully.";
+        if ($skippedCount > 0) {
+            $message .= " {$skippedCount} later movement(s) were protected and left unchanged.";
+        }
+        session()->flash('success', $message);
     }
 
     public function viewPromotion($promotionId)
     {
+        abort_unless(
+            auth()->user()?->can('read promotion')
+                || auth()->user()?->can('promote student')
+                || auth()->user()?->hasAnyRole(['super-admin', 'super_admin']),
+            403
+        );
+
         $this->selectedPromotion = Promotion::query()
             ->where('school_id', auth()->user()->school_id)
-            ->with(['oldClass', 'newClass', 'oldSection', 'newSection', 'academicYear'])
+            ->with(['oldClass', 'newClass', 'oldSection', 'newSection', 'fromAcademicYear', 'academicYear'])
             ->findOrFail($promotionId);
 
         $studentIds = is_array($this->selectedPromotion->students)
@@ -599,6 +732,38 @@ class PromoteStudents extends Component
             ->exists();
     }
 
+    protected function movementType($oldClassId, $newClassId): string
+    {
+        $classes = MyClass::withTrashed()
+            ->whereIn('id', [$oldClassId, $newClassId])
+            ->pluck('name', 'id');
+        $oldRank = $this->classRank($classes[$oldClassId] ?? null);
+        $newRank = $this->classRank($classes[$newClassId] ?? null);
+
+        if ($oldRank !== null && $newRank !== null) {
+            return $newRank > $oldRank ? 'promotion' : ($newRank < $oldRank ? 'demotion' : 'repeat');
+        }
+
+        return 'movement';
+    }
+
+    protected function classRank(?string $name): ?int
+    {
+        $normalized = strtoupper(str_replace(' ', '', (string) $name));
+
+        return [
+            'JSS1' => 1,
+            'JSS2' => 2,
+            'JSS3' => 3,
+            'SS1' => 4,
+            'SSS1' => 4,
+            'SS2' => 5,
+            'SSS2' => 5,
+            'SS3' => 6,
+            'SSS3' => 6,
+        ][$normalized] ?? null;
+    }
+
     public function backToHistory()
     {
         $this->selectedPromotion = null;
@@ -609,18 +774,21 @@ class PromoteStudents extends Component
     public function render()
     {
         $filteredStudents = $this->getFilteredStudents();
+        $canResetPromotions = auth()->user()?->can('reset promotion')
+            || auth()->user()?->hasAnyRole(['super-admin', 'super_admin']);
 
         return view('livewire.students.promote-students', [
             'students' => $filteredStudents,
+            'canResetPromotions' => $canResetPromotions,
         ])
             ->layout('layouts.dashboard', [
                 'breadcrumbs' => [
                     ['href' => route('dashboard'), 'text' => 'Dashboard'],
                     ['href' => route('students.index'), 'text' => 'Students'],
-                    ['href' => route('students.promote'), 'text' => 'Promote Students', 'active' => true],
+                    ['href' => route('students.promote'), 'text' => 'Promotion & Demotion', 'active' => true],
                 ],
-                'page_heading' => 'Promote Students'
+                'page_heading' => 'Promotion & Demotion'
             ])
-            ->title('Promote Students');
+            ->title('Promotion & Demotion');
     }
 }

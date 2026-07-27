@@ -3,10 +3,10 @@
         <!-- Page Title -->
         <div class="mb-8 text-center">
             <h1 class="text-4xl font-extrabold text-gray-900 dark:text-white">
-                <i class="fas fa-user-graduate mr-3"></i>Promote Students
+                <i class="fas fa-user-graduate mr-3"></i>Promotion & Demotion
             </h1>
             <p class="mt-3 text-lg text-gray-600 dark:text-gray-400">
-                Move students to the next academic year while preserving records
+                Promote, demote, or repeat students in the next academic year while preserving their records
             </p>
         </div>
 
@@ -43,10 +43,10 @@
         <div class="flex justify-center mb-8">
             <div class="inline-flex rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm">
                 <button wire:click="switchView('promote')" class="{{ $currentView === 'promote' ? 'bg-indigo-600 text-white' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100' }} px-8 py-3 font-medium rounded-l-lg transition-colors">
-                    <i class="fas fa-arrow-up mr-2"></i>Promote Students
+                    <i class="fas fa-exchange-alt mr-2"></i>Move Students
                 </button>
                 <button wire:click="switchView('history')" class="{{ $currentView === 'history' || $currentView === 'view' ? 'bg-indigo-600 text-white' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100' }} px-8 py-3 font-medium rounded-r-lg transition-colors">
-                    <i class="fas fa-history mr-2"></i>Promotion History
+                    <i class="fas fa-history mr-2"></i>Movement History
                 </button>
             </div>
         </div>
@@ -127,7 +127,7 @@
                         <div class="bg-green-50 dark:bg-green-900/20 rounded-xl p-6">
                             <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-5 flex items-center gap-3">
                                 <span class="w-10 h-10 bg-green-600 text-white rounded-full flex items-center justify-center font-bold">2</span>
-                                Promote To
+                                Move To
                             </h3>
                             <div class="space-y-4">
                                 <div>
@@ -174,7 +174,7 @@
                                 <h3 class="text-2xl font-semibold text-gray-900 dark:text-white">
                                     Students ({{ count($students) }})
                                 </h3>
-                                <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">Select students to promote</p>
+                                <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">Select students to promote, demote, or repeat</p>
                             </div>
 
                             <div class="flex items-center gap-4">
@@ -195,8 +195,8 @@
                                    class="px-4 py-2 border-2 border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-indigo-500 dark:bg-gray-700">
                             <select wire:model.live="filterStatus" class="px-4 py-2 border-2 border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-indigo-500 dark:bg-gray-700">
                                 <option value="all">All Students</option>
-                                <option value="ready">Ready to Promote</option>
-                                <option value="promoted">Already Promoted</option>
+                                <option value="ready">Ready to Move</option>
+                                <option value="promoted">Already in Target Class</option>
                             </select>
                         </div>
                     </div>
@@ -239,7 +239,7 @@
                                                 <div class="flex items-center gap-2">
                                                     <i class="fas fa-check-circle text-orange-600"></i>
                                                     <div>
-                                                        <span class="block text-sm font-bold text-orange-800">Already Promoted</span>
+                                                        <span class="block text-sm font-bold text-orange-800">Already in Target Class</span>
                                                         <span class="block text-xs text-orange-600">
                                                             → {{ $student['promoted_class'] }}
                                                             @if($student['promoted_section'])({{ $student['promoted_section'] }})@endif
@@ -267,11 +267,11 @@
                         <button wire:click="promoteStudents" wire:loading.attr="disabled" 
                                 {{ empty($selectedStudents) ? 'disabled' : '' }}
                                 class="inline-flex items-center gap-3 px-10 py-4 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-400 text-white font-semibold rounded-xl shadow-lg transition-all disabled:cursor-not-allowed">
-                            <i class="fas fa-arrow-up"></i>
+                            <i class="fas fa-exchange-alt"></i>
                             <span wire:loading.remove wire:target="promoteStudents">
-                                Promote {{ count($selectedStudents) }} Student{{ count($selectedStudents) !== 1 ? 's' : '' }}
+                                Move {{ count($selectedStudents) }} Student{{ count($selectedStudents) !== 1 ? 's' : '' }}
                             </span>
-                            <span wire:loading wire:target="promoteStudents">Promoting...</span>
+                            <span wire:loading wire:target="promoteStudents">Moving...</span>
                         </button>
                     </div>
                 </div>
@@ -283,8 +283,8 @@
             <div class="space-y-6">
                 <div class="flex justify-between items-center mb-8">
                     <div>
-                        <h2 class="text-3xl font-bold text-gray-900 dark:text-white">Promotion History</h2>
-                        <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">{{ $promotions->count() }} promotion record(s)</p>
+                        <h2 class="text-3xl font-bold text-gray-900 dark:text-white">Movement History</h2>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">{{ $promotions->count() }} movement record(s)</p>
                     </div>
                 </div>
 
@@ -295,21 +295,28 @@
                                 <div class="flex-1">
                                     <div class="flex items-center gap-6 mb-4">
                                         <div class="text-center">
-                                            <div class="text-2xl font-bold text-red-600">{{ $promotion->oldClass->name }}</div>
+                                            <div class="text-2xl font-bold text-red-600">{{ $promotion->oldClass?->name ?? 'Class unavailable' }}</div>
                                             <div class="text-sm text-gray-500">From</div>
                                         </div>
                                         <i class="fas fa-arrow-right text-3xl text-gray-400"></i>
                                         <div class="text-center">
-                                            <div class="text-2xl font-bold text-green-600">{{ $promotion->newClass->name }}</div>
+                                            <div class="text-2xl font-bold text-green-600">{{ $promotion->newClass?->name ?? 'Class unavailable' }}</div>
                                             <div class="text-sm text-gray-500">To</div>
                                         </div>
                                     </div>
                                     <div class="flex flex-wrap gap-4 text-sm text-gray-600 dark:text-gray-400">
                                         <span><i class="fas fa-users mr-1"></i>{{ count($promotion->students) }} students</span>
                                         <span>•</span>
+                                        <span class="font-semibold uppercase tracking-wide text-indigo-700">{{ $promotion->movement_type ?? 'movement' }}</span>
+                                        <span>•</span>
                                         <span>{{ $promotion->oldSection?->name ?? 'All sections' }} → {{ $promotion->newSection?->name ?? 'No section' }}</span>
                                         <span>•</span>
-                                        <span><i class="fas fa-calendar mr-1"></i>{{ $promotion->academicYear->name }}</span>
+                                        <span>
+                                            <i class="fas fa-calendar mr-1"></i>
+                                            {{ $promotion->fromAcademicYear?->name ?? 'Earlier session' }}
+                                            →
+                                            {{ $promotion->academicYear?->name ?? 'Session unavailable' }}
+                                        </span>
                                         <span>•</span>
                                         <span>{{ $promotion->created_at->format('M d, Y') }}</span>
                                     </div>
@@ -318,9 +325,11 @@
                                     <button wire:click="viewPromotion({{ $promotion->id }})" class="px-5 py-2.5 bg-indigo-100 hover:bg-indigo-200 text-indigo-700 rounded-lg font-medium transition">
                                         <i class="fas fa-eye mr-2"></i>View
                                     </button>
-                                    <button wire:click="resetPromotion({{ $promotion->id }})" onclick="return confirm('Undo this promotion?')" class="px-5 py-2.5 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg font-medium transition">
-                                        <i class="fas fa-undo mr-2"></i>Undo
-                                    </button>
+                                    @if($canResetPromotions)
+                                        <button wire:click="resetPromotion({{ $promotion->id }})" onclick="return confirm('Undo this student movement? Later movements will be protected.')" class="px-5 py-2.5 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg font-medium transition">
+                                            <i class="fas fa-undo mr-2"></i>Undo
+                                        </button>
+                                    @endif
                                 </div>
                             </div>
                         </div>
@@ -328,8 +337,8 @@
                 @else
                     <div class="text-center py-20 bg-white dark:bg-gray-800 rounded-2xl shadow">
                         <i class="fas fa-clipboard-list text-gray-300 text-6xl mb-4"></i>
-                        <h3 class="text-2xl font-semibold text-gray-700 dark:text-gray-300 mb-3">No Promotion History</h3>
-                        <p class="text-lg text-gray-500 dark:text-gray-400">Promotions will appear here once students are promoted.</p>
+                        <h3 class="text-2xl font-semibold text-gray-700 dark:text-gray-300 mb-3">No Movement History</h3>
+                        <p class="text-lg text-gray-500 dark:text-gray-400">Promotions, demotions, and repeats will appear here.</p>
                     </div>
                 @endif
             </div>
@@ -339,7 +348,7 @@
         @if($currentView === 'view' && $selectedPromotion)
             <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700">
                 <div class="px-8 py-6 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-t-2xl flex justify-between items-center">
-                    <h2 class="text-2xl font-bold"><i class="fas fa-info-circle mr-2"></i>Promotion Details</h2>
+                    <h2 class="text-2xl font-bold"><i class="fas fa-info-circle mr-2"></i>Movement Details</h2>
                     <button wire:click="backToHistory" class="px-4 py-2 bg-white/20 hover:bg-white/30 backdrop-blur-sm rounded-lg font-medium">
                         <i class="fas fa-arrow-left mr-2"></i>Back
                     </button>
@@ -348,7 +357,10 @@
                 <div class="p-8">
                     <div class="text-center mb-8">
                         <span class="inline-flex items-center gap-2 px-6 py-3 bg-indigo-100 text-indigo-800 rounded-full font-semibold">
-                            <i class="fas fa-calendar"></i>{{ $selectedPromotion->academicYear->name }}
+                            <i class="fas fa-calendar"></i>
+                            {{ $selectedPromotion->fromAcademicYear?->name ?? 'Earlier session' }}
+                            →
+                            {{ $selectedPromotion->academicYear?->name ?? 'Session unavailable' }}
                         </span>
                         <p class="mt-2 text-sm text-gray-600">{{ $selectedPromotion->created_at->format('l, F j, Y \a\t g:i A') }}</p>
                     </div>
@@ -359,7 +371,7 @@
                                 <i class="fas fa-school text-red-700 text-2xl"></i>
                             </div>
                             <p class="text-sm text-gray-600 mb-2 font-medium uppercase">From</p>
-                            <p class="text-3xl font-bold text-red-700 mb-2">{{ $selectedPromotion->oldClass->name }}</p>
+                            <p class="text-3xl font-bold text-red-700 mb-2">{{ $selectedPromotion->oldClass?->name ?? 'Class unavailable' }}</p>
                             <p class="text-lg text-gray-700">{{ $selectedPromotion->oldSection?->name ?? 'All Sections' }}</p>
                         </div>
 
@@ -368,14 +380,14 @@
                                 <i class="fas fa-graduation-cap text-green-700 text-2xl"></i>
                             </div>
                             <p class="text-sm text-gray-600 mb-2 font-medium uppercase">To</p>
-                            <p class="text-3xl font-bold text-green-700 mb-2">{{ $selectedPromotion->newClass->name }}</p>
+                            <p class="text-3xl font-bold text-green-700 mb-2">{{ $selectedPromotion->newClass?->name ?? 'Class unavailable' }}</p>
                             <p class="text-lg text-gray-700">{{ $selectedPromotion->newSection?->name ?? 'No Section' }}</p>
                         </div>
                     </div>
 
                     <div class="bg-gray-50 rounded-xl p-6 mb-8">
                         <h3 class="text-xl font-semibold mb-4 text-center flex items-center justify-center gap-2">
-                            <i class="fas fa-users text-indigo-600"></i>Promoted Students
+                            <i class="fas fa-users text-indigo-600"></i>Moved Students
                             <span class="ml-2 px-3 py-1 bg-indigo-100 text-indigo-800 rounded-full text-sm font-bold">
                                 {{ $promotionStudents->count() }}
                             </span>

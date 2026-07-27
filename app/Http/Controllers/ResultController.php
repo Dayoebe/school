@@ -11,9 +11,14 @@ use App\Models\TermReport;
 use App\Models\Result;
 use App\Models\MyClass;
 use App\Models\TermSettings;
+use App\Exports\ClassResultsExport;
 use App\Traits\ResolvesAccessibleStudentResults;
+use App\Support\StudentPeriodActivity;
+use App\Support\ClassExamActivity;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\DB; // Import DB facade
+use Illuminate\Support\Str;
+use Maatwebsite\Excel\Facades\Excel;
 
 class ResultController extends Controller
 {
@@ -87,7 +92,9 @@ class ResultController extends Controller
                 $selectedSubject = $this->subjectsForCurrentSchool()->find($subjectId);
                 $studentRecordIds = $this->studentRecordIdsForAcademicYearClass(
                     $academicYear->id,
-                    $class->id
+                    $class->id,
+                    null,
+                    (int) $semesterId
                 );
 
                 $subjectResults = Result::with(['student.user', 'subject'])
@@ -120,7 +127,9 @@ class ResultController extends Controller
                 // CLASS VIEW MODE
                 $studentRecordIds = $this->studentRecordIdsForAcademicYearClass(
                     $academicYear->id,
-                    $class->id
+                    $class->id,
+                    null,
+                    (int) $semesterId
                 );
 
                 $students = $this->studentRecordsForCurrentSchool()->with([
@@ -158,15 +167,19 @@ class ResultController extends Controller
                     ->groupBy(['student_record_id', 'subject_id']);
 
                 // Process each student's results
-                $students->each(function ($student) use ($allResults) {
+                $classSubjectIds = $subjects->pluck('id');
+                $students->each(function ($student) use ($allResults, $classSubjectIds) {
                     $studentResults = collect($allResults->get($student->id, []))
                         ->map->first()
                         ->filter();
 
                     $totalScore = $studentResults->sum('total_score');
-                    $subjectsTakenCount = $studentResults->count();
+                    $subjectsTakenCount = $student->studentSubjects
+                        ->pluck('id')
+                        ->intersect($classSubjectIds)
+                        ->count();
                     $averageScore = $subjectsTakenCount > 0
-                        ? round(($totalScore / ($subjectsTakenCount * 100)) * 100, 2)
+                        ? round($totalScore / $subjectsTakenCount, 2)
                         : 0;
 
                     $student->setAttribute('results', $studentResults);
@@ -176,14 +189,14 @@ class ResultController extends Controller
                 });
 
                 // Calculate positions
-                $rankedStudents = $students->sortByDesc('total_score')->values();
+                $rankedStudents = $students->sortByDesc('average_score')->values();
 
                 $rank = 1;
                 $prevScore = null;
                 $studentsAtRank = 0;
 
                 foreach ($rankedStudents as $index => $student) {
-                    if ($prevScore !== null && $student->total_score < $prevScore) {
+                    if ($prevScore !== null && $student->average_score < $prevScore) {
                         $rank += $studentsAtRank;
                         $studentsAtRank = 1;
                     } else {
@@ -191,7 +204,7 @@ class ResultController extends Controller
                     }
 
                     $student->setAttribute('position', $rank);
-                    $prevScore = $student->total_score;
+                    $prevScore = $student->average_score;
                 }
 
                 $classResults = $students->sortBy('position');
@@ -266,11 +279,14 @@ class ResultController extends Controller
             abort(400, 'Academic year and semester are required. Please ensure your school has an active academic year and semester.');
         }
 
+        $this->ensureFamilyCanViewTermResult($academicYearId, $semesterId);
+
         
         $studentRecord = $this->accessibleStudentRecordsQuery()->with([
             'user',
             'myClass',
             'section',
+            'studentSubjects',
             'results' => function ($query) use ($academicYearId, $semesterId) {
                 $query->where('academic_year_id', $academicYearId)
                     ->where('semester_id', $semesterId)
@@ -296,7 +312,12 @@ class ResultController extends Controller
 
         abort_unless($this->currentUserCanViewClassTeacherClass($classId), 403);
 
-        $studentRecordIds = $this->studentRecordIdsForAcademicYearClass($academicYearId, $classId);
+        $studentRecordIds = $this->studentRecordIdsForAcademicYearClass(
+            $academicYearId,
+            $classId,
+            null,
+            $semesterId
+        );
 
         // Fetch all students for the class with their related data in one go
         $students = $this->studentRecordsForCurrentSchool()->with([
@@ -312,7 +333,6 @@ class ResultController extends Controller
             }
         ])
             ->whereIn('student_records.id', $studentRecordIds)
-            ->where('is_graduated', false) // Exclude graduated students
             ->whereHas('user', function ($q) { // Ensure user is not soft-deleted
                 $q->whereNull('deleted_at')
                     ->where('school_id', $this->currentSchoolId());
@@ -346,12 +366,22 @@ class ResultController extends Controller
             ->keyBy('student_record_id');
 
         // Calculate positions once for all students for the current semester
-        $studentTotalScores = $students->mapWithKeys(function ($student) use ($academicYearId, $semesterId) {
-            // Sum total scores from the already loaded results relationship, filtered by semester
+        $classSubjectIds = $allSubjects->pluck('id');
+        $studentAverageScores = $students->mapWithKeys(function ($student) use (
+            $academicYearId,
+            $semesterId,
+            $classSubjectIds
+        ) {
             $totalScore = $student->results->where('academic_year_id', $academicYearId)
                 ->where('semester_id', $semesterId)
+                ->whereIn('subject_id', $classSubjectIds)
                 ->sum('total_score');
-            return [$student->id => $totalScore];
+            $subjectCount = $student->studentSubjects
+                ->pluck('id')
+                ->intersect($classSubjectIds)
+                ->count();
+
+            return [$student->id => $subjectCount > 0 ? round($totalScore / $subjectCount, 2) : 0];
         })->sortDesc();
 
         $classPositions = [];
@@ -359,7 +389,7 @@ class ResultController extends Controller
         $prevScore = null;
         $studentsAtRank = 0;
 
-        foreach ($studentTotalScores as $studentId => $score) {
+        foreach ($studentAverageScores as $studentId => $score) {
             if ($prevScore !== null && $score < $prevScore) {
                 $rank += $studentsAtRank;
                 $studentsAtRank = 1;
@@ -423,54 +453,86 @@ class ResultController extends Controller
             ->whereIn('student_records.id', $studentRecordIds)
             ->get(['id', 'user_id']);
 
-        $rankings = Result::whereIn('student_record_id', $studentRecords->pluck('id'))
-            ->where('academic_year_id', $academicYearId)
-            ->selectRaw('student_record_id, SUM(total_score) as total')
-            ->groupBy('student_record_id')
-            ->orderByDesc('total')
-            ->get()
-            ->pluck('student_record_id')
-            ->toArray();
-
         $studentRecord = $studentRecords->firstWhere('user_id', $studentId);
         if (!$studentRecord) {
             return 'N/A';
         }
 
-        $position = array_search($studentRecord->id, $rankings, true);
-        $totalStudents = count($rankings);
-        $rank = $position === false ? 'N/A' : ($position + 1);
+        $semesterIds = $this->semestersForCurrentSchool()
+            ->where('academic_year_id', $academicYearId)
+            ->pluck('id');
+        $subjectIds = $this->classSubjectsForCurrentSchool($classId)->pluck('id');
+        $subjectCounts = DB::table('student_subject')
+            ->whereIn('student_record_id', $studentRecords->pluck('id'))
+            ->whereIn('subject_id', $subjectIds)
+            ->selectRaw('student_record_id, COUNT(DISTINCT subject_id) as subject_count')
+            ->groupBy('student_record_id')
+            ->pluck('subject_count', 'student_record_id');
+        $totals = Result::whereIn('student_record_id', $studentRecords->pluck('id'))
+            ->where('academic_year_id', $academicYearId)
+            ->whereIn('semester_id', $semesterIds)
+            ->whereIn('subject_id', $subjectIds)
+            ->selectRaw('student_record_id, SUM(total_score) as total')
+            ->groupBy('student_record_id')
+            ->pluck('total', 'student_record_id');
 
-        return $rank . '/' . $totalStudents;
+        $studentTotal = (float) ($totals[$studentRecord->id] ?? 0);
+        $studentMaximum = (int) ($subjectCounts[$studentRecord->id] ?? 0) * 100 * $semesterIds->count();
+        $studentAverage = $studentMaximum > 0 ? $studentTotal / $studentMaximum * 100 : 0;
+        $rank = 1 + $studentRecords->filter(
+            function ($record) use ($totals, $subjectCounts, $semesterIds, $studentAverage) {
+                $maximum = (int) ($subjectCounts[$record->id] ?? 0) * 100 * $semesterIds->count();
+                $average = $maximum > 0
+                    ? (float) ($totals[$record->id] ?? 0) / $maximum * 100
+                    : 0;
+
+                return $average > $studentAverage;
+            }
+        )->count();
+
+        return $rank . '/' . $studentRecords->count();
     }
 
     // New method for semester-specific position calculation
     private function calculateSemesterStudentPosition($studentId, $academicYearId, $semesterId, $myClassId)
     {
-        $studentRecordIds = $this->studentRecordIdsForAcademicYearClass($academicYearId, $myClassId);
+        $studentRecordIds = $this->studentRecordIdsForAcademicYearClass(
+            $academicYearId,
+            $myClassId,
+            null,
+            $semesterId
+        );
 
         // Fetch all students in the class for the given academic year and semester
         $classStudents = $this->studentRecordsForCurrentSchool()->with([
             'user',
+            'studentSubjects',
             'results' => function ($query) use ($academicYearId, $semesterId) {
                 $query->where('academic_year_id', $academicYearId)
                     ->where('semester_id', $semesterId);
             }
         ])
             ->whereIn('student_records.id', $studentRecordIds)
-            ->where('is_graduated', false)
             ->whereHas('user', function ($q) {
                 $q->whereNull('deleted_at')
                     ->where('school_id', $this->currentSchoolId());
             })
             ->get();
 
-        $scores = $classStudents->map(function ($record) {
+        $classSubjectIds = $this->classSubjectsForCurrentSchool($myClassId)->pluck('id');
+        $scores = $classStudents->map(function ($record) use ($classSubjectIds) {
+            $subjectCount = $record->studentSubjects
+                ->pluck('id')
+                ->intersect($classSubjectIds)
+                ->count();
+
             return [
                 'id' => $record->id,
-                'total_score' => (int) $record->results->sum('total_score'), // Ensure integer
+                'average_score' => $subjectCount > 0
+                    ? round($record->results->whereIn('subject_id', $classSubjectIds)->sum('total_score') / $subjectCount, 2)
+                    : 0,
             ];
-        })->sortByDesc('total_score')->values();
+        })->sortByDesc('average_score')->values();
 
         $rank = 1;
         $prevScore = null;
@@ -478,7 +540,7 @@ class ResultController extends Controller
         $studentPosition = 'N/A';
 
         foreach ($scores as $data) {
-            if ($prevScore !== null && $data['total_score'] < $prevScore) {
+            if ($prevScore !== null && $data['average_score'] < $prevScore) {
                 $rank += $studentsAtRank;
                 $studentsAtRank = 1;
             } else {
@@ -489,7 +551,7 @@ class ResultController extends Controller
                 $studentPosition = $rank;
                 break;
             }
-            $prevScore = $data['total_score'];
+            $prevScore = $data['average_score'];
         }
 
         return $studentPosition;
@@ -548,7 +610,12 @@ class ResultController extends Controller
     
         // Determine subject stats if not pre-calculated (i.e., for single print)
         if (empty($subjectOverallStats)) {
-            $classStudentRecordIds = $this->studentRecordIdsForAcademicYearClass($academicYearId, $classIdForPeriod);
+            $classStudentRecordIds = $this->studentRecordIdsForAcademicYearClass(
+                $academicYearId,
+                $classIdForPeriod,
+                null,
+                $semesterId
+            );
 
             $allClassResultsForStats = Result::with('subject')
                 ->where('academic_year_id', $academicYearId)
@@ -612,17 +679,22 @@ class ResultController extends Controller
     
         // Determine total students and class position if not pre-calculated (i.e., for single print)
         if ($totalStudents === 0 || $classPosition === 'N/A') {
-            $classStudentRecordIds = $this->studentRecordIdsForAcademicYearClass($academicYearId, $classIdForPeriod);
+            $classStudentRecordIds = $this->studentRecordIdsForAcademicYearClass(
+                $academicYearId,
+                $classIdForPeriod,
+                null,
+                $semesterId
+            );
 
             $classStudents = $this->studentRecordsForCurrentSchool()->with([
                 'user',
+                'studentSubjects',
                 'results' => function ($query) use ($academicYearId, $semesterId) {
                     $query->where('academic_year_id', $academicYearId)
                         ->where('semester_id', $semesterId);
                 }
             ])
                 ->whereIn('student_records.id', $classStudentRecordIds)
-                ->where('is_graduated', false)
                 ->whereHas('user', function ($q) {
                     $q->whereNull('deleted_at')
                         ->where('school_id', $this->currentSchoolId());
@@ -631,19 +703,27 @@ class ResultController extends Controller
     
             $totalStudents = $classStudents->count();
     
-            $scores = $classStudents->map(function ($record) {
+            $classSubjectIds = $this->classSubjectsForCurrentSchool($classIdForPeriod)->pluck('id');
+            $scores = $classStudents->map(function ($record) use ($classSubjectIds) {
+                $subjectCount = $record->studentSubjects
+                    ->pluck('id')
+                    ->intersect($classSubjectIds)
+                    ->count();
+
                 return [
                     'id' => $record->id,
-                    'total_score' => $record->results->sum('total_score'),
+                    'average_score' => $subjectCount > 0
+                        ? round($record->results->whereIn('subject_id', $classSubjectIds)->sum('total_score') / $subjectCount, 2)
+                        : 0,
                 ];
-            })->sortByDesc('total_score')->values();
+            })->sortByDesc('average_score')->values();
     
             $rank = 1;
             $prevScore = null;
             $studentsAtRank = 0;
     
             foreach ($scores as $index => $data) {
-                if ($prevScore !== null && $data['total_score'] < $prevScore) {
+                if ($prevScore !== null && $data['average_score'] < $prevScore) {
                     $rank += $studentsAtRank;
                     $studentsAtRank = 1;
                 } else {
@@ -655,7 +735,7 @@ class ResultController extends Controller
                     // No need to continue loop once position is found for this student
                     break;
                 }
-                $prevScore = $data['total_score'];
+                $prevScore = $data['average_score'];
             }
         }
     
@@ -815,6 +895,7 @@ class ResultController extends Controller
 
         $semesters = $this->semestersForCurrentSchool()
             ->where('academic_year_id', $academicYear->id)
+            ->orderBy('id')
             ->get();
         // Get students who were in this class during this academic year
         $studentRecordIds = $this->studentRecordIdsForAcademicYearClass($academicYear->id, $class->id);
@@ -869,6 +950,7 @@ class ResultController extends Controller
         $allResults = Result::whereIn('student_record_id', $students->pluck('id'))
             ->where('academic_year_id', $academicYear->id)
             ->whereIn('semester_id', $semesters->pluck('id'))
+            ->whereIn('subject_id', $subjects->pluck('id'))
             ->with('subject')
             ->get()
             ->groupBy(['student_record_id', 'semester_id']);
@@ -880,8 +962,14 @@ class ResultController extends Controller
                 if (!$student->user) {
                     continue;
                 }
+                $studentSubjectIds = $student->studentSubjects
+                    ->pluck('id')
+                    ->intersect($subjects->pluck('id'))
+                    ->values();
                 $semesterResults = $allResults[$student->id][$semester->id] ?? collect();
-                $results = $semesterResults->keyBy('subject_id');
+                $results = $semesterResults
+                    ->whereIn('subject_id', $studentSubjectIds)
+                    ->keyBy('subject_id');
                 $formattedResults = [];
                 foreach ($results as $subjectId => $result) {
                     $testScore = ($result->ca1_score ?? 0) +
@@ -901,24 +989,32 @@ class ResultController extends Controller
                     ];
                 }
                 $totalScore = $results->sum('total_score');
-                $percentage = $stats['subjects_count'] > 0
-                    ? round(($totalScore / ($stats['subjects_count'] * 100)) * 100, 2)
+                $percentage = $studentSubjectIds->isNotEmpty()
+                    ? round(($totalScore / ($studentSubjectIds->count() * 100)) * 100, 2)
                     : 0;
                 $termReports[$semester->id][] = [
                     'student' => $student,
                     'results' => $formattedResults,
                     'total_score' => $totalScore,
                     'percentage' => $percentage,
+                    'subject_count' => $studentSubjectIds->count(),
                     'rank' => 0
                 ];
                 $termTotals[$student->id] = $totalScore;
             }
             usort($termReports[$semester->id], function ($a, $b) {
-                return $b['total_score'] <=> $a['total_score'];
+                return $b['percentage'] <=> $a['percentage'];
             });
+            $rank = 1;
+            $previousPercentage = null;
             foreach ($termReports[$semester->id] as $index => &$report) {
-                $report['rank'] = $index + 1;
+                if ($previousPercentage !== null && $report['percentage'] < $previousPercentage) {
+                    $rank = $index + 1;
+                }
+                $report['rank'] = $rank;
+                $previousPercentage = $report['percentage'];
             }
+            unset($report);
             if (!empty($termReports[$semester->id])) {
                 $termStats[$semester->id] = [
                     'average_percentage' => collect($termReports[$semester->id])->avg('percentage'),
@@ -939,6 +1035,10 @@ class ResultController extends Controller
                 'grand_total' => 0,
                 'average_percentage' => 0,
             ];
+            $studentSubjectIds = $student->studentSubjects
+                ->pluck('id')
+                ->intersect($subjects->pluck('id'))
+                ->values();
             foreach ($semesters as $semester) {
                 $termTotal = collect($termReports[$semester->id])
                     ->firstWhere('student.id', $student->id)['total_score'] ?? 0;
@@ -946,6 +1046,10 @@ class ResultController extends Controller
                 $annualResult['grand_total'] += $termTotal;
             }
             foreach ($subjects as $subject) {
+                if (!$studentSubjectIds->contains($subject->id)) {
+                    continue;
+                }
+
                 $subjectTotal = 0;
                 foreach ($semesters as $semester) {
                     $termReport = collect($termReports[$semester->id])
@@ -960,18 +1064,26 @@ class ResultController extends Controller
                     'average' => $semesters->count() > 0 ? round($subjectTotal / $semesters->count(), 2) : 0
                 ];
             }
-            $annualResult['average_percentage'] = $stats['max_total_score'] > 0
-                ? round(($annualResult['grand_total'] / $stats['max_total_score']) * 100, 2)
+            $annualResult['maximum_total'] = $studentSubjectIds->count() * 100 * $semesters->count();
+            $annualResult['average_percentage'] = $annualResult['maximum_total'] > 0
+                ? round(($annualResult['grand_total'] / $annualResult['maximum_total']) * 100, 2)
                 : 0;
             $annualReports[] = $annualResult;
         }
         usort($annualReports, function ($a, $b) {
-            return $b['grand_total'] <=> $a['grand_total'];
+            return $b['average_percentage'] <=> $a['average_percentage'];
         });
+        $rank = 1;
+        $previousAverage = null;
         foreach ($annualReports as $index => &$report) {
-            $report['rank'] = $index + 1;
+            if ($previousAverage !== null && $report['average_percentage'] < $previousAverage) {
+                $rank = $index + 1;
+            }
+            $report['rank'] = $rank;
+            $previousAverage = $report['average_percentage'];
         }
-        $topSubject = collect($subjects)->map(function ($subject) use ($termReports, $semesters) {
+        unset($report);
+        $topSubject = collect($subjects)->map(function ($subject) use ($termReports) {
             $scores = [];
             foreach ($termReports as $semesterId => $reports) {
                 foreach ($reports as $report) {
@@ -1021,6 +1133,8 @@ class ResultController extends Controller
 
     public function showStudentAnnualResult($studentId, $academicYearId)
     {
+        $this->ensureFamilyCanViewAnnualResult($academicYearId);
+
         $studentRecord = $this->accessibleStudentRecordsQuery()
             ->with(['user', 'myClass'])
             ->where('user_id', $studentId)
@@ -1032,18 +1146,23 @@ class ResultController extends Controller
 
         $semesters = $this->semestersForCurrentSchool()
             ->where('academic_year_id', $academicYear->id)
+            ->orderBy('id')
             ->get();
         $classIdForYear = $this->classIdForStudentInAcademicYear($studentRecord, $academicYear->id)
             ?? $studentRecord->my_class_id;
 
-        $subjects = $this->classSubjectsForCurrentSchool($classIdForYear)->get();
+        $enrolledSubjectIds = $studentRecord->studentSubjects()->pluck('subjects.id');
+        $subjects = $this->classSubjectsForCurrentSchool($classIdForYear)
+            ->whereIn('subjects.id', $enrolledSubjectIds)
+            ->get();
         $results = Result::with('subject')
             ->where('student_record_id', $studentRecord->id)
             ->where('academic_year_id', $academicYear->id)
             ->whereIn('semester_id', $semesters->pluck('id'))
+            ->whereIn('subject_id', $subjects->pluck('id'))
             ->get()
             ->groupBy('subject_id');
-        $annualResults = [];
+        $annualResults = collect();
         $grandTotal = 0;
         $maxPossibleTotal = $subjects->count() * 100 * $semesters->count();
         foreach ($subjects as $subject) {
@@ -1073,30 +1192,108 @@ class ResultController extends Controller
         ]);
     }
     public function exportAnnualResult(Request $request)
-{
-    abort_if($this->isRestrictedToOwnFamilyResults(), 403);
+    {
+        $data = $this->annualExportData($request);
+        $export = ClassResultsExport::forAnnual(
+            $data['spreadsheetData'],
+            $data['subjects'],
+            $data['semesters'],
+            $data['class']->name,
+            $data['academicYear']->name
+        );
 
-    $classId = $request->input('classId');
-    $academicYearId = $request->input('academicYearId');
+        return Excel::download(
+            $export,
+            $this->annualExportFilename($data['class'], $data['academicYear'], 'xlsx')
+        );
+    }
 
-    abort_unless($this->currentUserCanViewClassTeacherClass($classId), 403);
-    
-    // Your export logic here
-    // Return CSV file
-}
+    public function exportAnnualPdf(Request $request)
+    {
+        $data = $this->annualExportData($request);
+        $data['viewType'] = 'annual';
 
-public function exportAnnualPdf(Request $request)
-{
-    abort_if($this->isRestrictedToOwnFamilyResults(), 403);
+        return Pdf::loadView('livewire.result.pages.class-spreadsheet-pdf', $data)
+            ->setPaper('A4', 'landscape')
+            ->download($this->annualExportFilename($data['class'], $data['academicYear'], 'pdf'));
+    }
 
-    $classId = $request->input('classId');
-    $academicYearId = $request->input('academicYearId');
+    private function annualExportData(Request $request): array
+    {
+        abort_if($this->isRestrictedToOwnFamilyResults(), 403);
 
-    abort_unless($this->currentUserCanViewClassTeacherClass($classId), 403);
-    
-    // Your PDF export logic here
-    // Return PDF file
-}
+        $classId = (int) $request->input('classId');
+        $academicYearId = (int) $request->input('academicYearId');
+        abort_if(!$classId || !$academicYearId, 422, 'Select a class and academic year first.');
+        abort_unless($this->currentUserCanViewClassTeacherClass($classId), 403);
+
+        $view = $this->annualClassResult(new Request([
+            'classId' => $classId,
+            'academicYearId' => $academicYearId,
+        ]));
+        $pageData = $view->getData();
+        $semesters = collect($pageData['semesters']);
+
+        abort_unless(
+            $this->hasCompleteAnnualTerms($semesters),
+            422,
+            'Annual results require exactly First, Second, and Third Term.'
+        );
+
+        $spreadsheetData = collect($pageData['annualReports'])
+            ->map(function (array $report) {
+                $subjectScores = collect($report['subject_totals'])
+                    ->map(function (array $subjectData) {
+                        $average = (float) $subjectData['average'];
+
+                        return [
+                            'total' => $subjectData['total'],
+                            'average' => $average,
+                            'grade' => $this->calculateGrade($average),
+                        ];
+                    })
+                    ->all();
+
+                return [
+                    'student' => $report['student'],
+                    'term_scores' => $report['term_totals'],
+                    'subject_scores' => $subjectScores,
+                    'grand_total' => $report['grand_total'],
+                    'annual_average' => $report['average_percentage'],
+                    'position' => $report['rank'],
+                ];
+            })
+            ->all();
+
+        return [
+            'class' => $pageData['class'],
+            'academicYear' => $pageData['academicYear'],
+            'subjects' => $pageData['subjects'],
+            'semesters' => $semesters,
+            'spreadsheetData' => $spreadsheetData,
+        ];
+    }
+
+    private function annualExportFilename(MyClass $class, AcademicYear $academicYear, string $extension): string
+    {
+        return str_replace(
+            ' ',
+            '_',
+            "{$class->name}_Annual_{$academicYear->name}.{$extension}"
+        );
+    }
+
+    private function hasCompleteAnnualTerms($semesters): bool
+    {
+        $termNames = collect($semesters)
+            ->map(fn ($semester) => Str::lower(trim($semester->name)))
+            ->values();
+
+        return $termNames->count() === 3
+            && $termNames->contains(fn ($name) => Str::contains($name, 'first'))
+            && $termNames->contains(fn ($name) => Str::contains($name, 'second'))
+            && $termNames->contains(fn ($name) => Str::contains($name, 'third'));
+    }
 
     protected function currentSchoolId(): ?int
     {
@@ -1126,16 +1323,9 @@ public function exportAnnualPdf(Request $request)
     protected function classSubjectsForCurrentSchool($classId)
     {
         return $this->subjectsForCurrentSchool()
-            ->where(function ($query) use ($classId) {
-                $query->where('subjects.my_class_id', $classId)
-                    ->orWhereHas('classes', function ($classQuery) use ($classId) {
-                        $classQuery->where('my_classes.id', $classId);
-                    })
-                    ->orWhereIn('subjects.id', function ($subQuery) use ($classId) {
-                        $subQuery->from('student_subject')
-                            ->where('my_class_id', $classId)
-                            ->select('subject_id');
-                    });
+            ->where('subjects.is_legacy', false)
+            ->whereHas('classes', function ($classQuery) use ($classId) {
+                $classQuery->where('my_classes.id', $classId);
             })
             ->orderBy('subjects.name')
             ->distinct();
@@ -1149,19 +1339,40 @@ public function exportAnnualPdf(Request $request)
 
     protected function studentRecordsForCurrentSchool()
     {
-        return StudentRecord::query()
+        return StudentRecord::withoutGlobalScope('notGraduated')
             ->whereHas('user', function ($query) {
                 $query->where('school_id', $this->currentSchoolId());
             });
     }
 
-    protected function studentRecordIdsForAcademicYearClass($academicYearId, $classId, $sectionId = null)
+    protected function studentRecordIdsForAcademicYearClass(
+        $academicYearId,
+        $classId,
+        $sectionId = null,
+        $semesterId = null
+    )
     {
-        return StudentRecord::activeStudentRecordIdsForSchoolAcademicYear(
+        if (ClassExamActivity::excludedClassIds(
+            $this->currentSchoolId(),
+            (int) $academicYearId,
+            $semesterId ? (int) $semesterId : null
+        )->contains((int) $classId)) {
+            return collect();
+        }
+
+        $studentRecordIds = StudentRecord::activeStudentRecordIdsForSchoolAcademicYear(
             $this->currentSchoolId(),
             (int) $academicYearId,
             (int) $classId,
-            $sectionId ? (int) $sectionId : null
+            $sectionId ? (int) $sectionId : null,
+            true
+        );
+
+        return StudentPeriodActivity::filterIncluded(
+            $studentRecordIds,
+            $this->currentSchoolId(),
+            (int) $academicYearId,
+            $semesterId ? (int) $semesterId : null
         );
     }
 

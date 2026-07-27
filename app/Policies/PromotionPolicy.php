@@ -13,40 +13,32 @@ class PromotionPolicy
     /**
      * Determine if the given user can view the promotion.
      */
-    public function viewAny(User $user)
+    public function viewAny(User $user): bool
     {
-        if ($user->can('read promotion')) {
-            return true;
-        }
+        return $user->can('read promotion');
     }
 
     /**
      * Determine if the given user can create promotions.
      */
-    public function promote(User $user)
+    public function promote(User $user): bool
     {
-        if ($user->can('promote student')) {
-            return true;
-        }
+        return $user->can('promote student');
     }
 
     /**
      * Determine if the given user can reset promotion.
      */
-    public function reset(User $user)
+    public function reset(User $user): bool
     {
-        if ($user->can('reset promotion')) {
-            return true;
-        }
+        return $user->can('reset promotion');
     }
 
     /**
      * Determine if the given user can view the promotion.
      */
-    public function view(User $user, Promotion $promotion)
+    public function view(User $user, Promotion $promotion): bool
     {
-        if ($user->can('read promotion') && $promotion->school_id == auth()->user()->school_id) {
-            return true;
-        }
+        return $user->can('read promotion') && $promotion->school_id === $user->school_id;
     }
 }

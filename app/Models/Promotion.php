@@ -18,27 +18,39 @@ class Promotion extends Model
         'old_section_id',
         'new_section_id',
         'academic_year_id',
+        'from_academic_year_id',
+        'movement_type',
         'students',
+        'student_snapshots',
         'school_id',
     ];
 
     protected $casts = [
         'students' => 'array',
+        'student_snapshots' => 'array',
     ];
 
     public function getLabelAttribute()
     {
-        return "{$this->oldClass->name} - {$this->oldSection->name} to {$this->newClass->name} - {$this->newSection->name} year: {$this->academicYear->start_year} - {$this->academicYear->stop_year}";
+        $oldClass = $this->oldClass?->name ?? 'Class unavailable';
+        $oldSection = $this->oldSection?->name ?? 'No section';
+        $newClass = $this->newClass?->name ?? 'Class unavailable';
+        $newSection = $this->newSection?->name ?? 'No section';
+        $academicYear = $this->academicYear
+            ? "{$this->academicYear->start_year} - {$this->academicYear->stop_year}"
+            : 'Academic year unavailable';
+
+        return "{$oldClass} - {$oldSection} to {$newClass} - {$newSection} year: {$academicYear}";
     }
 
     public function oldClass(): BelongsTo
     {
-        return $this->belongsTo(MyClass::class, 'old_class_id');
+        return $this->belongsTo(MyClass::class, 'old_class_id')->withTrashed();
     }
 
     public function newClass(): BelongsTo
     {
-        return $this->belongsTo(MyClass::class, 'new_class_id');
+        return $this->belongsTo(MyClass::class, 'new_class_id')->withTrashed();
     }
 
     public function oldSection(): BelongsTo
@@ -54,5 +66,10 @@ class Promotion extends Model
     public function academicYear(): BelongsTo
     {
         return $this->belongsTo(AcademicYear::class, 'academic_year_id');
+    }
+
+    public function fromAcademicYear(): BelongsTo
+    {
+        return $this->belongsTo(AcademicYear::class, 'from_academic_year_id');
     }
 }

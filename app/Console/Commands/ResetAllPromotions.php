@@ -35,12 +35,10 @@ class ResetAllPromotions extends Command
         if ($inputSchoolId) {
             $school = $schools->firstWhere('id', $inputSchoolId);
         } else {
-            $defaultIndex = $schools->first()->id;
-;
             $selectedId = $this->choice(
                 'Which school do you want to reset promotions for?',
                 $choices,
-                $defaultIndex
+                0
             );
             // Extract actual ID from selected string like "Elite International College (ID: 1)"
             preg_match('/\(ID: (\d+)\)/', $selectedId, $matches);
@@ -79,25 +77,34 @@ class ResetAllPromotions extends Command
         $this->info('Starting full reset...');
 
         DB::transaction(function () use ($school, $year) {
+            $schoolStudentRecordIds = DB::table('student_records')
+                ->join('users', 'users.id', '=', 'student_records.user_id')
+                ->where('users.school_id', $school->id)
+                ->pluck('student_records.id');
+
             $this->line('<fg=yellow>Deleting all promotion records...</>');
             Promotion::where('school_id', $school->id)->delete();
 
             $this->line('<fg=yellow>Removing old academic year records...</>');
             DB::table('academic_year_student_record')
+                ->whereIn('student_record_id', $schoolStudentRecordIds)
                 ->where('academic_year_id', '!=', $year->id)
                 ->delete();
 
             $this->line('<fg=yellow>Clearing current year records (prevent duplicates)...</>');
             DB::table('academic_year_student_record')
+                ->whereIn('student_record_id', $schoolStudentRecordIds)
                 ->where('academic_year_id', $year->id)
                 ->delete();
 
             $this->line('<fg=yellow>Rebuilding current academic year from student_records...</>');
             $count = 0;
 
-            StudentRecord::whereHas('user', function ($q) use ($school) {
+            StudentRecord::withoutGlobalScope('notGraduated')
+                ->whereHas('user', function ($q) use ($school) {
                 $q->where('school_id', $school->id);
-            })->chunkById(200, function ($records) use ($year, &$count) {
+                })
+                ->chunkById(200, function ($records) use ($year, &$count) {
                 foreach ($records as $record) {
                     $record->academicYears()->syncWithoutDetaching([
                         $year->id => [
@@ -107,7 +114,7 @@ class ResetAllPromotions extends Command
                     ]);
                     $count++;
                 }
-            });
+                });
 
             $this->info("Successfully rebuilt $count students in {$year->name}");
         });
