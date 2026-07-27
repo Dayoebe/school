@@ -6,6 +6,8 @@ use Livewire\Component;
 use Livewire\Attributes\On;
 use App\Models\{Result, MyClass, StudentRecord, Semester};
 use App\Traits\RestrictsTeacherResultViewing;
+use App\Support\StudentPeriodActivity;
+use App\Support\ClassExamActivity;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -115,6 +117,18 @@ class AwardsManager extends Component
                 $this->statusMessage = 'The selected class is unavailable or outside your access.';
                 return;
             }
+
+            $excludedForAwards = ClassExamActivity::excludedClassIds(
+                (int) auth()->user()->school_id,
+                (int) $this->academicYearId,
+                $this->viewType === 'annual' ? null : (int) $this->semesterId
+            );
+            if ($excludedForAwards->contains((int) $this->selectedClassId)) {
+                $this->statusMessage = $this->viewType === 'annual'
+                    ? 'This class did not complete all internal examinations and is excluded from annual awards.'
+                    : 'This class did not participate in the internal examination for this term, so no internal awards are calculated.';
+                return;
+            }
         }
 
         $studentRecordIds = StudentRecord::activeStudentRecordIdsForSchoolAcademicYear(
@@ -124,6 +138,24 @@ class AwardsManager extends Component
             null,
             true
         );
+        $studentRecordIds = StudentPeriodActivity::filterIncluded(
+            $studentRecordIds,
+            (int) auth()->user()->school_id,
+            (int) $this->academicYearId,
+            $this->viewType === 'annual' ? null : (int) $this->semesterId
+        );
+        $excludedClassIds = ClassExamActivity::excludedClassIds(
+            (int) auth()->user()->school_id,
+            (int) $this->academicYearId,
+            $this->viewType === 'annual' ? null : (int) $this->semesterId
+        );
+        if ($excludedClassIds->isNotEmpty()) {
+            $excludedStudentIds = DB::table('academic_year_student_record')
+                ->where('academic_year_id', $this->academicYearId)
+                ->whereIn('my_class_id', $excludedClassIds)
+                ->pluck('student_record_id');
+            $studentRecordIds = $studentRecordIds->diff($excludedStudentIds)->values();
+        }
 
         if ($studentRecordIds->isEmpty()) {
             $this->statusMessage = 'No active students were found for the selected class and academic year.';
