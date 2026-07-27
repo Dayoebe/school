@@ -50,6 +50,10 @@ class Index extends Component
             return $tabs;
         }
 
+        if (auth()->user()?->hasAnyRole(['super-admin', 'super_admin'])) {
+            $tabs[] = 'release-control';
+        }
+
         if ($this->availableViewTabs() !== []) {
             $tabs[] = 'view';
         }
@@ -78,6 +82,7 @@ class Index extends Component
         $availableTabs = $this->availableResultTabs();
         $canManageTermSettings = $this->currentUserCanManageTermResultSettings();
         $canAccessClassOnlyTools = $this->currentUserCanAccessClassOnlyResultTools();
+        $canManageResultRelease = auth()->user()?->hasAnyRole(['super-admin', 'super_admin']) === true;
 
         if (!in_array($this->activeTab, $availableTabs, true)) {
             $this->activeTab = $availableTabs[0] ?? 'dashboard';
@@ -90,6 +95,7 @@ class Index extends Component
             'availableViewTabs' => $availableViewTabs,
             'canManageTermSettings' => $canManageTermSettings,
             'canAccessClassOnlyTools' => $canAccessClassOnlyTools,
+            'canManageResultRelease' => $canManageResultRelease,
         ])->layout('layouts.result', [
             'title' => 'Results Management',
             'page_heading' => 'Results Management System'

@@ -203,6 +203,120 @@
                             </div>
                         </div>
                     @endif
+
+                    @if(auth()->user()->hasAnyRole(['super-admin', 'super_admin']))
+                        <div class="mt-6 rounded-2xl border border-amber-200 bg-white p-6 shadow-sm">
+                            <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                                <div>
+                                    <p class="text-xs font-bold uppercase tracking-[0.2em] text-amber-700">Class Activity Status</p>
+                                    <h4 class="mt-1 text-lg font-bold text-gray-900">Exclude a student without changing class history</h4>
+                                    <p class="mt-1 max-w-3xl text-sm leading-6 text-gray-600">
+                                        Use this only after confirming the student transferred, withdrew, became inactive, or was suspended.
+                                        Earlier results and class placement remain unchanged. The student is excluded from the selected term onward.
+                                    </p>
+                                </div>
+                                <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">Super admin only</span>
+                            </div>
+
+                            @if(session()->has('success'))
+                                <div class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+                                    {{ session('success') }}
+                                </div>
+                            @endif
+
+                            <form wire:submit="savePeriodStatus" class="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                                <label class="block">
+                                    <span class="mb-1 block text-sm font-semibold text-gray-700">Academic year</span>
+                                    <select wire:model.live="statusAcademicYearId" class="w-full rounded-xl border-gray-300 px-3 py-2.5 text-sm">
+                                        <option value="">Select year</option>
+                                        @foreach($statusAcademicYears as $year)
+                                            <option value="{{ $year->id }}">{{ $year->name }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('statusAcademicYearId') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+                                </label>
+
+                                <label class="block">
+                                    <span class="mb-1 block text-sm font-semibold text-gray-700">Effective from</span>
+                                    <select wire:model="statusSemesterId" class="w-full rounded-xl border-gray-300 px-3 py-2.5 text-sm">
+                                        <option value="">Beginning of academic year</option>
+                                        @foreach($statusSemesters as $semester)
+                                            <option value="{{ $semester->id }}">{{ trim($semester->name) }}</option>
+                                        @endforeach
+                                    </select>
+                                </label>
+
+                                <label class="block">
+                                    <span class="mb-1 block text-sm font-semibold text-gray-700">Status</span>
+                                    <select wire:model="enrollmentStatus" class="w-full rounded-xl border-gray-300 px-3 py-2.5 text-sm">
+                                        <option value="withdrawn">Withdrawn</option>
+                                        <option value="transferred">Transferred to another school</option>
+                                        <option value="inactive">Inactive</option>
+                                        <option value="suspended">Suspended</option>
+                                    </select>
+                                </label>
+
+                                <label class="block">
+                                    <span class="mb-1 block text-sm font-semibold text-gray-700">Reason</span>
+                                    <input wire:model="statusReason" type="text" maxlength="100"
+                                        placeholder="e.g. Parent confirmed transfer"
+                                        class="w-full rounded-xl border-gray-300 px-3 py-2.5 text-sm">
+                                    @error('statusReason') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+                                </label>
+
+                                <label class="block md:col-span-2 xl:col-span-3">
+                                    <span class="mb-1 block text-sm font-semibold text-gray-700">Internal note <span class="font-normal text-gray-500">(optional)</span></span>
+                                    <textarea wire:model="statusNotes" rows="2" maxlength="1000"
+                                        placeholder="Add confirmation details for the school record"
+                                        class="w-full rounded-xl border-gray-300 px-3 py-2.5 text-sm"></textarea>
+                                </label>
+
+                                <div class="flex items-end">
+                                    <button type="submit" wire:confirm="Confirm this student should be excluded from class activities from the selected period onward?"
+                                        class="inline-flex w-full items-center justify-center rounded-xl bg-amber-600 px-5 py-3 text-sm font-bold text-white hover:bg-amber-700">
+                                        <i class="fas fa-user-slash mr-2"></i>Save activity status
+                                    </button>
+                                </div>
+                            </form>
+
+                            @if($statusHistory->isNotEmpty())
+                                <div class="mt-6 overflow-x-auto">
+                                    <table class="min-w-full text-left text-sm">
+                                        <thead class="border-b bg-gray-50 text-xs uppercase tracking-wider text-gray-600">
+                                            <tr>
+                                                <th class="px-4 py-3">Year</th>
+                                                <th class="px-4 py-3">Effective from</th>
+                                                <th class="px-4 py-3">Status</th>
+                                                <th class="px-4 py-3">Reason</th>
+                                                <th class="px-4 py-3 text-right">Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y">
+                                            @foreach($statusHistory as $periodStatus)
+                                                <tr>
+                                                    <td class="px-4 py-3 font-semibold">{{ $periodStatus->academicYear?->name }}</td>
+                                                    <td class="px-4 py-3">{{ trim($periodStatus->semester?->name ?? 'Beginning of year') }}</td>
+                                                    <td class="px-4 py-3">
+                                                        <span class="rounded-full bg-rose-100 px-2.5 py-1 text-xs font-bold capitalize text-rose-800">
+                                                            {{ $periodStatus->status }}
+                                                        </span>
+                                                    </td>
+                                                    <td class="px-4 py-3 text-gray-600">{{ $periodStatus->reason }}</td>
+                                                    <td class="px-4 py-3 text-right">
+                                                        <button type="button" wire:click="restorePeriodActivity({{ $periodStatus->id }})"
+                                                            wire:confirm="Restore this student to class activities for this academic year?"
+                                                            class="font-semibold text-emerald-700 hover:text-emerald-900">
+                                                            Restore activity
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            @endif
+                        </div>
+                    @endif
                 </div>
             </div>
 

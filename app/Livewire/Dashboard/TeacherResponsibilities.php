@@ -5,6 +5,7 @@ namespace App\Livewire\Dashboard;
 use App\Models\Result;
 use App\Models\User;
 use App\Support\TeacherResponsibilityBuilder;
+use App\Support\ResultPublicationStatus;
 use App\Traits\RestrictsTeacherResultViewing;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
@@ -125,6 +126,17 @@ class TeacherResponsibilities extends Component
             $resultQuery->where('semester_id', $currentSemesterId);
         }
 
+        $resultPublished = (bool) ($user->school_id && $currentAcademicYearId && $currentSemesterId)
+            && ResultPublicationStatus::termIsPublished(
+                (int) $user->school_id,
+                (int) $currentAcademicYearId,
+                (int) $currentSemesterId
+            );
+
+        if (!$resultPublished) {
+            $resultQuery->whereRaw('1 = 0');
+        }
+
         $subjects = $studentRecord->studentSubjects()
             ->orderBy('subjects.name')
             ->get(['subjects.id', 'subjects.name', 'subjects.short_name'])
@@ -145,6 +157,7 @@ class TeacherResponsibilities extends Component
             'approved_result_count' => (clone $resultQuery)->where('approved', true)->count(),
             'average_score' => number_format((float) ((clone $resultQuery)->avg('total_score') ?? 0), 1),
             'subjects' => $subjects,
+            'result_published' => $resultPublished,
         ];
     }
 

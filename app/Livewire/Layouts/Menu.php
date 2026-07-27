@@ -561,20 +561,6 @@ class Menu extends Component
                         'route' => 'result.annual',
                         'permissions' => ['view result'],
                     ] : null,
-                    $canAccessClassOnlyResultTools ? [
-                        'type' => 'menu-item',
-                        'icon' => 'fas fa-file-excel',
-                        'text' => 'Annual Export (Excel)',
-                        'route' => 'result.annual.export',
-                        'permissions' => ['view result'],
-                    ] : null,
-                    $canAccessClassOnlyResultTools ? [
-                        'type' => 'menu-item',
-                        'icon' => 'fas fa-file-pdf',
-                        'text' => 'Annual Export (PDF)',
-                        'route' => 'result.annual.export.pdf',
-                        'permissions' => ['view result'],
-                    ] : null,
                 ])),
             ],
             [

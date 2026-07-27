@@ -334,6 +334,12 @@
                 </div>
             </div>
 
+            @if(!($studentPanel['result_published'] ?? false))
+                <div class="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
+                    Your current term result is still being prepared. Scores will appear after the school publishes the result.
+                </div>
+            @endif
+
             <div class="mt-5 grid gap-4 xl:grid-cols-[0.8fr,1.2fr]">
                 <div class="rounded-[1.5rem] border border-sky-100 bg-white p-5 shadow-sm">
                     <p class="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Student Record</p>

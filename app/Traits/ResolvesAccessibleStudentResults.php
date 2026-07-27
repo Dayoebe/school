@@ -3,6 +3,7 @@
 namespace App\Traits;
 
 use App\Models\StudentRecord;
+use App\Support\ResultPublicationStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -43,6 +44,58 @@ trait ResolvesAccessibleStudentResults
     protected function isRestrictedToOwnFamilyResults(): bool
     {
         return $this->isStudentResultViewer() || $this->isParentResultViewer();
+    }
+
+    protected function familyCanViewTermResult(
+        int|string|null $academicYearId,
+        int|string|null $semesterId
+    ): bool {
+        if (!$this->isRestrictedToOwnFamilyResults()) {
+            return true;
+        }
+
+        $schoolId = auth()->user()?->school_id;
+
+        return $schoolId && $academicYearId && $semesterId
+            ? ResultPublicationStatus::termIsPublished(
+                (int) $schoolId,
+                (int) $academicYearId,
+                (int) $semesterId
+            )
+            : false;
+    }
+
+    protected function familyCanViewAnnualResult(int|string|null $academicYearId): bool
+    {
+        if (!$this->isRestrictedToOwnFamilyResults()) {
+            return true;
+        }
+
+        $schoolId = auth()->user()?->school_id;
+
+        return $schoolId && $academicYearId
+            ? ResultPublicationStatus::annualIsPublished((int) $schoolId, (int) $academicYearId)
+            : false;
+    }
+
+    protected function ensureFamilyCanViewTermResult(
+        int|string|null $academicYearId,
+        int|string|null $semesterId
+    ): void {
+        abort_unless(
+            $this->familyCanViewTermResult($academicYearId, $semesterId),
+            403,
+            'This term result has not been published yet.'
+        );
+    }
+
+    protected function ensureFamilyCanViewAnnualResult(int|string|null $academicYearId): void
+    {
+        abort_unless(
+            $this->familyCanViewAnnualResult($academicYearId),
+            403,
+            'This annual result has not been published yet.'
+        );
     }
 
     protected function accessibleStudentUserIds(): Collection

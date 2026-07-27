@@ -6,6 +6,7 @@ use Livewire\Component;
 use Livewire\Attributes\On;
 use App\Models\{StudentRecord, Result, MyClass, Subject, Semester};
 use App\Traits\RestrictsTeacherResultViewing;
+use App\Support\StudentPeriodActivity;
 use Illuminate\Support\Facades\DB;
 
 class PerformanceAnalytics extends Component
@@ -90,10 +91,18 @@ class PerformanceAnalytics extends Component
         $studentRecordIds = StudentRecord::activeStudentRecordIdsForSchoolAcademicYear(
             auth()->user()?->school_id,
             $this->academicYearId,
-            (int) $this->selectedClassId
+            (int) $this->selectedClassId,
+            null,
+            true
+        );
+        $studentRecordIds = StudentPeriodActivity::filterIncluded(
+            $studentRecordIds,
+            (int) auth()->user()->school_id,
+            (int) $this->academicYearId,
+            $this->semesterId ? (int) $this->semesterId : null
         );
 
-        $this->students = StudentRecord::with(['user' => function($q) {
+        $this->students = StudentRecord::withoutGlobalScope('notGraduated')->with(['user' => function($q) {
                 $q->where('school_id', auth()->user()->school_id)
                     ->whereNull('deleted_at');
             }])
@@ -130,10 +139,18 @@ class PerformanceAnalytics extends Component
         $studentRecordIds = StudentRecord::activeStudentRecordIdsForSchoolAcademicYear(
             auth()->user()?->school_id,
             $this->academicYearId,
-            (int) $this->selectedClassId
+            (int) $this->selectedClassId,
+            null,
+            true
+        );
+        $studentRecordIds = StudentPeriodActivity::filterIncluded(
+            $studentRecordIds,
+            (int) auth()->user()->school_id,
+            (int) $this->academicYearId,
+            $this->semesterId ? (int) $this->semesterId : null
         );
 
-        $student = StudentRecord::where('id', $this->selectedStudentId)
+        $student = StudentRecord::withoutGlobalScope('notGraduated')->where('id', $this->selectedStudentId)
             ->whereIn('student_records.id', $studentRecordIds)
             ->whereHas('user', function ($query) {
                 $query->where('school_id', auth()->user()->school_id)
@@ -180,11 +197,21 @@ class PerformanceAnalytics extends Component
         $studentRecordIds = StudentRecord::activeStudentRecordIdsForSchoolAcademicYear(
             auth()->user()?->school_id,
             $this->academicYearId,
-            (int) $this->selectedClassId
+            (int) $this->selectedClassId,
+            null,
+            true
+        );
+        $studentRecordIds = StudentPeriodActivity::filterIncluded(
+            $studentRecordIds,
+            (int) auth()->user()->school_id,
+            (int) $this->academicYearId,
+            $this->semesterId ? (int) $this->semesterId : null
         );
 
-        $this->subjects = Subject::where('my_class_id', $this->selectedClassId)
+        $this->subjects = Subject::query()
             ->where('school_id', auth()->user()->school_id)
+            ->where('is_legacy', false)
+            ->whereHas('classes', fn ($query) => $query->where('my_classes.id', $this->selectedClassId))
             ->orderBy('name')
             ->get();
 
@@ -192,6 +219,7 @@ class PerformanceAnalytics extends Component
         $results = Result::whereIn('student_record_id', $studentRecordIds)
             ->where('academic_year_id', $this->academicYearId)
             ->when($this->semesterId, fn($q) => $q->where('semester_id', $this->semesterId))
+            ->whereIn('subject_id', $this->subjects->pluck('id'))
             ->with(['studentRecord.user', 'subject'])
             ->get();
 
@@ -218,11 +246,21 @@ class PerformanceAnalytics extends Component
         $studentRecordIds = StudentRecord::activeStudentRecordIdsForSchoolAcademicYear(
             auth()->user()?->school_id,
             $this->academicYearId,
-            (int) $this->selectedClassId
+            (int) $this->selectedClassId,
+            null,
+            true
+        );
+        $studentRecordIds = StudentPeriodActivity::filterIncluded(
+            $studentRecordIds,
+            (int) auth()->user()->school_id,
+            (int) $this->academicYearId,
+            $this->semesterId ? (int) $this->semesterId : null
         );
 
-        $this->subjects = Subject::where('my_class_id', $this->selectedClassId)
+        $this->subjects = Subject::query()
             ->where('school_id', auth()->user()->school_id)
+            ->where('is_legacy', false)
+            ->whereHas('classes', fn ($query) => $query->where('my_classes.id', $this->selectedClassId))
             ->orderBy('name')
             ->get();
 
@@ -232,6 +270,7 @@ class PerformanceAnalytics extends Component
 
         $results = Result::whereIn('student_record_id', $studentRecordIds)
             ->where('academic_year_id', $this->academicYearId)
+            ->whereIn('subject_id', $this->subjects->pluck('id'))
             ->with(['subject', 'semester', 'studentRecord.user'])
             ->get();
 
@@ -301,7 +340,15 @@ class PerformanceAnalytics extends Component
         $classmates = StudentRecord::activeStudentRecordIdsForSchoolAcademicYear(
             auth()->user()?->school_id,
             $this->academicYearId,
-            (int) $this->selectedClassId
+            (int) $this->selectedClassId,
+            null,
+            true
+        );
+        $classmates = StudentPeriodActivity::filterIncluded(
+            $classmates,
+            (int) auth()->user()->school_id,
+            (int) $this->academicYearId,
+            $this->semesterId ? (int) $this->semesterId : null
         );
 
         $classResults = Result::whereIn('student_record_id', $classmates)
@@ -371,7 +418,7 @@ class PerformanceAnalytics extends Component
             $failingSubjects = $studentResults->where('total_score', '<', 40)->count();
 
             if ($average < 50 || $failingSubjects >= 3) {
-                $student = StudentRecord::with('user')->find($studentId);
+                $student = StudentRecord::withoutGlobalScope('notGraduated')->with('user')->find($studentId);
                 if (!$student || !$student->user || $student->user->school_id !== auth()->user()->school_id) {
                     continue;
                 }

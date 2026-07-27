@@ -429,7 +429,7 @@ Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Midd
     // Promotion routes
     Route::get('/students/promotions/manage', PromoteStudents::class)
         ->name('students.promote')
-        ->middleware('permission:promote student');
+        ->middleware('permission:promote student|read promotion');
 });
 
 /*

@@ -36,6 +36,14 @@
                     <i class="fas fa-users-cog mr-2"></i> Bulk Upload
                 </button>
 
+                @if($canManageResultRelease && in_array('release-control', $availableTabs, true))
+                    <button @click="activeTab = 'release-control'"
+                        :class="activeTab === 'release-control' ? 'border-indigo-500 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                        class="py-4 px-6 border-b-2 font-medium text-sm transition-colors">
+                        <i class="fas fa-paper-plane mr-2"></i> Result Release Control
+                    </button>
+                @endif
+
                 @if(in_array('view', $availableTabs, true))
                     <button @click="activeTab = 'view'"
                         :class="activeTab === 'view' ? 'border-indigo-500 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
@@ -95,6 +103,12 @@
             <div x-show="activeTab === 'bulk'" x-transition>
                 <livewire:result.upload.bulk-upload />
             </div>
+
+            @if($canManageResultRelease && in_array('release-control', $availableTabs, true))
+                <div x-show="activeTab === 'release-control'" x-transition>
+                    <livewire:dashboard.result-publication-manager />
+                </div>
+            @endif
 
             @if(in_array('view', $availableTabs, true))
                 <div x-show="activeTab === 'view'" x-transition>
