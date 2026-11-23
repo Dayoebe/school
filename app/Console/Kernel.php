@@ -18,6 +18,11 @@ class Kernel extends ConsoleKernel
         $schedule->command('results:cleanup')
         ->weeklyOn(0, '3:00')
         ->onOneServer(); // If using multiple servers
+
+        $schedule->command('interventions:generate')
+            ->dailyAt('06:30')
+            ->withoutOverlapping()
+            ->onOneServer();
     }
 
     /**
