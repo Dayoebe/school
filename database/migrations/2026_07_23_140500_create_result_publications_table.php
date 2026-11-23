@@ -8,6 +8,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasTable('result_publications')) {
+            return;
+        }
+
         Schema::create('result_publications', function (Blueprint $table) {
             $table->id();
             $table->foreignId('school_id')->constrained()->cascadeOnDelete();
@@ -27,4 +31,5 @@ return new class extends Migration
     {
         Schema::dropIfExists('result_publications');
     }
+
 };
