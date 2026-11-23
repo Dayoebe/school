@@ -12,8 +12,14 @@ class Syllabus extends Model
     use HasFactory;
 
     protected $fillable = [
-        'name', 'description', 'file', 'subject_id', 'semester_id',
+        'name', 'description', 'file', 'subject_id', 'semester_id', 'academic_year_id',
+        'my_class_id', 'teacher_id', 'overview', 'aims', 'learning_outcomes',
+        'scope_and_sequence', 'prerequisites', 'teaching_methodology', 'assessment_plan',
+        'learning_resources', 'differentiation', 'cross_curricular_links', 'homework_policy',
+        'references', 'is_published', 'published_at',
     ];
+
+    protected $casts = ['is_published' => 'boolean', 'published_at' => 'datetime'];
 
     /**
      * Get the subject that owns the Syllabus.
@@ -24,6 +30,11 @@ class Syllabus extends Model
     {
         return $this->belongsTo(Subject::class);
     }
+
+    public function schoolClass(): BelongsTo { return $this->belongsTo(MyClass::class, 'my_class_id'); }
+    public function academicYear(): BelongsTo { return $this->belongsTo(AcademicYear::class); }
+    public function semester(): BelongsTo { return $this->belongsTo(Semester::class); }
+    public function teacher(): BelongsTo { return $this->belongsTo(User::class, 'teacher_id'); }
 
     public function scopeForSchool(Builder $query, ?int $schoolId): Builder
     {
@@ -51,13 +62,14 @@ class Syllabus extends Model
             return $query;
         }
 
-        return $query->whereHas('subject', function (Builder $subjectQuery) use ($classId) {
-            $subjectQuery->where(function (Builder $classQuery) use ($classId) {
-                $classQuery->where('my_class_id', $classId)
-                    ->orWhereHas('classes', function (Builder $assignedClassQuery) use ($classId) {
-                        $assignedClassQuery->where('my_classes.id', $classId);
+        return $query->where(function (Builder $syllabusQuery) use ($classId) {
+            $syllabusQuery->where('my_class_id', $classId)
+                ->orWhere(function (Builder $legacyQuery) use ($classId) {
+                    $legacyQuery->whereNull('my_class_id')->whereHas('subject', function (Builder $subjectQuery) use ($classId) {
+                        $subjectQuery->where('my_class_id', $classId)
+                            ->orWhereHas('classes', fn (Builder $assignedClassQuery) => $assignedClassQuery->where('my_classes.id', $classId));
                     });
-            });
+                });
         });
     }
 }

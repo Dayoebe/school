@@ -360,6 +360,20 @@ class Menu extends Component
             ],
             [
                 'type' => 'menu-item',
+                'text' => 'Schemes of Work',
+                'icon' => 'fas fa-book-open-reader',
+                'route' => 'schemes.index',
+                'permissions' => ['view schemes of work'],
+            ],
+            [
+                'type' => 'menu-item',
+                'text' => 'ClassPilot AI',
+                'icon' => 'fas fa-wand-magic-sparkles',
+                'route' => 'class-pilot.workspace',
+                'permissions' => ['access classpilot'],
+            ],
+            [
+                'type' => 'menu-item',
                 'text' => 'Timetables',
                 'icon' => 'fas fa-clock',
                 'permissions' => ['read timetable', 'read custom timetable item'],
@@ -415,6 +429,41 @@ class Menu extends Component
                         'permissions' => ['read own child attendance', 'read own child discipline'],
                     ],
                 ],
+            ],
+            [
+                'type' => 'menu-item',
+                'text' => 'Smart Intervention Alerts',
+                'icon' => 'fas fa-hands-helping',
+                'route' => 'interventions.index',
+                'permissions' => ['access intervention alerts'],
+            ],
+            [
+                'type' => 'menu-item',
+                'text' => 'Behaviour Reports',
+                'icon' => 'fas fa-comments',
+                'route' => 'behaviour-reports.index',
+                'permissions' => ['access behavioural reports'],
+            ],
+            [
+                'type' => 'menu-item',
+                'text' => 'Student Support',
+                'icon' => 'fas fa-hands-holding-child',
+                'route' => 'student-support.index',
+                'permissions' => ['access student support'],
+            ],
+            [
+                'type' => 'menu-item',
+                'text' => 'Growth Timeline',
+                'icon' => 'fas fa-chart-line',
+                'route' => 'students.growth-timeline',
+                'permissions' => ['view student growth timeline', 'view own growth timeline', 'view child growth timeline'],
+            ],
+            [
+                'type' => 'menu-item',
+                'text' => 'Student Portfolio',
+                'icon' => 'fas fa-folder-open',
+                'route' => 'students.portfolio',
+                'permissions' => ['manage student portfolio', 'view own portfolio', 'view child portfolio'],
             ],
         ];
     }

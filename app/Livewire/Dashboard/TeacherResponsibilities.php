@@ -249,6 +249,16 @@ class TeacherResponsibilities extends Component
                 'requires_teaching_assignments' => true,
             ],
             [
+                'title' => 'Schemes of Work',
+                'description' => 'Plan and publish weekly teaching topics for assigned classes and subjects.',
+                'icon' => 'fas fa-book-open-reader',
+                'route' => 'schemes.index',
+                'roles' => ['teacher'],
+                'permissions' => ['view schemes of work'],
+                'tone' => 'bg-indigo-700 text-white',
+                'requires_teaching_assignments' => true,
+            ],
+            [
                 'title' => 'Timetable',
                 'description' => 'View the timetable for your classes and teaching schedule.',
                 'icon' => 'fas fa-clock',
