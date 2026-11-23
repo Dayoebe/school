@@ -37,6 +37,13 @@ use App\Livewire\Contacts\ManageContactMessages;
 use App\Livewire\Dashboard\TeacherResponsibilities;
 use App\Livewire\Gallery\ManageGallery;
 use App\Livewire\Syllabi\ManageSyllabi;
+use App\Livewire\Schemes\SchemeOfWorkHub;
+use App\Livewire\Behaviour\BehaviourReportHub;
+use App\Livewire\Support\StudentSupportHub;
+use App\Livewire\Students\GrowthTimeline;
+use App\Livewire\Students\PortfolioHub;
+use App\Livewire\ClassPilot\Workspace as ClassPilotWorkspace;
+use App\Livewire\OpenLearning\Workspace as OpenLearningWorkspace;
 
 // Controllers 
 use App\Http\Controllers\{
@@ -119,6 +126,9 @@ Route::get('/why-elites', [PageController::class, 'whyElites'])->name('why-elite
 Route::get('/contact', [PageController::class, 'contact'])->name('contact');
 Route::get('/admission', [PageController::class, 'admission'])->name('admission');
 Route::get('/gallery', [PageController::class, 'gallery'])->name('gallery');
+Route::get('/open-learning', OpenLearningWorkspace::class)
+    ->middleware('throttle:120,1')
+    ->name('open-learning');
 
 /*
 |--------------------------------------------------------------------------
@@ -185,6 +195,10 @@ Route::middleware(['auth', 'restrict.teacher.portal', 'App\Http\Middleware\Ensur
         ->middleware('permission:view dashboard')
         ->name('dashboard.responsibilities');
 
+    Route::get('/dashboard/class-pilot', ClassPilotWorkspace::class)
+        ->middleware('permission:access classpilot')
+        ->name('class-pilot.workspace');
+
     Route::get('/dashboard/analytics', \App\Livewire\Dashboard\AnalyticsDashboard::class)
         ->middleware('permission:read analytics dashboard')
         ->name('analytics.index');
@@ -208,6 +222,22 @@ Route::middleware(['auth', 'restrict.teacher.portal', 'App\Http\Middleware\Ensur
     Route::get('/dashboard/parent/student-welfare', \App\Livewire\Attendance\ParentStudentWelfare::class)
         ->middleware('permission:read own child attendance|read own child discipline')
         ->name('parent.student-welfare');
+
+    Route::get('/dashboard/behaviour-reports', BehaviourReportHub::class)
+        ->middleware('permission:access behavioural reports')
+        ->name('behaviour-reports.index');
+
+    Route::get('/dashboard/student-support', StudentSupportHub::class)
+        ->middleware('permission:access student support')
+        ->name('student-support.index');
+
+    Route::get('/students/growth-timeline', GrowthTimeline::class)
+        ->middleware('permission:view student growth timeline|view own growth timeline|view child growth timeline')
+        ->name('students.growth-timeline');
+
+    Route::get('/students/portfolio', PortfolioHub::class)
+        ->middleware('permission:manage student portfolio|view own portfolio|view child portfolio')
+        ->name('students.portfolio');
 
     // Profile Management
     Route::get('/profile', [ProfileController::class, 'edit'])
@@ -625,6 +655,10 @@ Route::middleware($adminMiddleware)->prefix('dashboard')->group(function () {
             ->middleware('permission:read discipline incident')
             ->name('discipline.index');
 
+        Route::get('intervention-alerts', \App\Livewire\Interventions\SmartInterventionHub::class)
+            ->middleware('permission:access intervention alerts')
+            ->name('interventions.index');
+
         // Broadcast Messaging
         Route::get('broadcasts', \App\Livewire\Broadcasts\ManageBroadcastMessages::class)
             ->middleware('permission:read broadcast message')
@@ -656,6 +690,10 @@ Route::middleware($adminMiddleware)->prefix('dashboard')->group(function () {
                 Route::get('syllabi/{syllabus}', ManageSyllabi::class)
                     ->middleware('permission:read syllabus')
                     ->name('syllabi.show');
+
+                Route::get('schemes-of-work', SchemeOfWorkHub::class)
+                    ->middleware('permission:view schemes of work')
+                    ->name('schemes.index');
 
    
                 
