@@ -72,7 +72,7 @@ class StudentActivityRecordService
 
     private function eligibility(array $data): array
     {
-        return collect(['timeline', 'portfolio', 'celebration', 'digest', 'display', 'house_points', 'memory_book'])
+        return collect(['timeline', 'portfolio', 'celebration', 'digest', 'display', 'memory_book'])
             ->mapWithKeys(fn ($flag) => ['eligible_'.$flag => (bool) ($data['eligible_'.$flag] ?? false)])->all();
     }
 
