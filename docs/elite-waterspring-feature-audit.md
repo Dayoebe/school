@@ -73,7 +73,7 @@ Status definitions: **Present** means an Elite route/component/model was found; 
 | Content review / approval | Missing | review records and approval service | Reuse for public media, events, recognition and memory books |
 | Audit history | Partial | Elite has an `AuditTrail` service; WaterSpring has queryable immutable `audit_events` UI | Port an additive audit event table and redact sensitive metadata |
 | Transport / pickup | Missing | routes, stops, assignments, events, notifications and authorized pickup guardians | Later safety-critical phase; requires detailed authorization testing |
-| Operations health | Missing | health/readiness routes, scheduler heartbeat, health centre and action records | Port secret-safe health endpoints before deployment automation |
+| Operations health | Partial | liveness/readiness, scheduler heartbeat and CLI checks now exist; dashboard/action history remain | Add UI only after its referenced modules exist |
 | Backups | Partial | Elite controller exists; WaterSpring has encrypted backup/create/verify commands and pruning | Add encrypted service without replacing existing recovery artifacts |
 | Account security | Partial | WaterSpring adds pending-account control, no-cache and security-header middleware | Port in isolation and verify login, reset, sessions and proxy HTTPS |
 | Queue / scheduled tasks | Partial | WaterSpring database queue and reminders/backups/pruning schedule | Add infrastructure before enabling mail-heavy features |

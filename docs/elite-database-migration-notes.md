@@ -58,4 +58,12 @@ Never apply WaterSpring's `2026_11_05_000000_change_result_assessment_structure.
 7. Apply only the reviewed batch with `--force --no-interaction`.
 8. Re-run integrity checks, record counts, application smoke tests and representative CA1-CA4 result calculations.
 
-No migrations were created or applied during the audit/current four-CA code-only slice.
+## Created but not applied
+
+`2026_12_03_150000_create_queue_jobs_table.php` is pending on the operational database. It:
+
+- creates Laravel's `jobs` table only when absent;
+- creates `failed_jobs` only when absent, preserving Elite's existing failed-job table;
+- drops only `jobs` on rollback so failure history is not destroyed.
+
+The migration passed against the isolated `testing` database. It has **not** been applied to `elites`. Create and verify a fresh operational backup before applying it.

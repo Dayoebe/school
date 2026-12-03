@@ -37,6 +37,29 @@ These features were already present at baseline commit `e1173f2`; they were insp
 - WaterSpring Git status remained clean.
 - No operational migrations or data writes were performed.
 
+## Operations foundation completed
+
+- Added dependency-free `GET /health` liveness and coarse, secret-safe `GET /health/ready` readiness endpoints.
+- Added database, scheduler-heartbeat and database-queue threshold checks plus the `ops:health` operator command.
+- Added a one-minute scheduler heartbeat without enabling any unfinished reminder, payment or notification schedules.
+- Added global CSP, clickjacking, MIME-sniffing, referrer and permissions headers.
+- Added no-store browser caching controls for authenticated and authentication-related responses.
+- Added an incremental, data-preserving migration for the `jobs` table; it also supplies `failed_jobs` only where that table is absent.
+- Kept `QUEUE_CONNECTION=sync` as the default. Database queue execution requires an explicitly deployed worker and environment change.
+- Deliberately deferred forced HTTPS until the production proxy/trust boundary can be verified.
+- Deliberately deferred the WaterSpring operations dashboard because it references assignments, events, birthdays, staff and memory-book modules not yet present in Elite.
+
+Current operational status is honestly **not ready** until the pending queue migration is backed up/reviewed/applied and the scheduler is running. Liveness remains healthy because it intentionally proves only that the PHP application can answer.
+
+Operations-foundation verification:
+
+- Full available suite: **9 passed, 62 assertions** against `DB_DATABASE=testing`.
+- Healthy readiness, stale scheduler, failed queue job, secret-safe JSON and authentication cache-control paths are covered.
+- New PHP/config/migration files pass Laravel Pint and syntax checks.
+- Route enumeration, Blade compilation, schedule listing and `git diff --check` pass.
+- The operational `ops:health` command currently exits non-zero with database OK, scheduler stale and queue storage missing, matching the unapplied migration/deployment state.
+- WaterSpring remains clean and untouched.
+
 ## Remaining roadmap
 
 | Phase | Scope | State |

@@ -2,8 +2,10 @@
 
 namespace App\Console;
 
+use App\Services\OperationalHealthService;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
+use Illuminate\Support\Facades\Cache;
 
 class Kernel extends ConsoleKernel
 {
@@ -15,6 +17,10 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
+        $schedule->call(function (): void {
+            Cache::put(OperationalHealthService::SCHEDULER_HEARTBEAT_KEY, now()->timestamp, 300);
+        })->name('operations:scheduler-heartbeat')->everyMinute()->onOneServer();
+
         $schedule->command('results:cleanup')
         ->weeklyOn(0, '3:00')
         ->onOneServer(); // If using multiple servers

@@ -44,6 +44,8 @@ use App\Livewire\Students\GrowthTimeline;
 use App\Livewire\Students\PortfolioHub;
 use App\Livewire\ClassPilot\Workspace as ClassPilotWorkspace;
 use App\Livewire\OpenLearning\Workspace as OpenLearningWorkspace;
+use App\Http\Controllers\OperationalHealthController;
+use App\Http\Controllers\OperationalReadinessController;
 
 // Controllers 
 use App\Http\Controllers\{
@@ -108,6 +110,15 @@ $statelessPublicFileMiddleware = [
     \Illuminate\View\Middleware\ShareErrorsFromSession::class,
     \App\Http\Middleware\VerifyCsrfToken::class,
 ];
+
+Route::get('/health', OperationalHealthController::class)
+    ->withoutMiddleware($statelessPublicFileMiddleware)
+    ->name('health');
+
+Route::get('/health/ready', OperationalReadinessController::class)
+    ->middleware('throttle:60,1')
+    ->withoutMiddleware($statelessPublicFileMiddleware)
+    ->name('health.ready');
 
 Route::get('/manifest.webmanifest', [PwaController::class, 'manifest'])->name('pwa.manifest')->withoutMiddleware($statelessPublicFileMiddleware);
 Route::get('/service-worker.js', [PwaController::class, 'serviceWorker'])->name('pwa.service-worker')->withoutMiddleware($statelessPublicFileMiddleware);

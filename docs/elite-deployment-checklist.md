@@ -23,6 +23,10 @@ This checklist describes release gates. Completing local code work does not prov
 - [ ] Confirm database, session, cache and queue drivers.
 - [ ] When queue features land, provision a supervised worker and failed-job monitoring before enabling reminders.
 - [ ] Provision the scheduler and verify its heartbeat/overlap locks.
+- [ ] Apply the reviewed queue migration after a fresh backup; then set `QUEUE_CONNECTION=database` only when a supervised worker is running.
+- [ ] Configure monitoring to use `/health` for liveness and `/health/ready` for dependency alerts.
+- [ ] Expect readiness to return HTTP 503 until the scheduler heartbeat is current and queue storage is healthy.
+- [ ] Run `php artisan ops:health`, `php artisan schedule:list`, and `php artisan queue:failed` during release verification.
 - [ ] Keep ClassPilot disabled until Elite-owned provider configuration is present.
 - [ ] Keep Paystack/Flutterwave disabled until Elite-owned keys, webhook secrets and callback URLs are configured.
 - [ ] Never expose secrets in health endpoints, logs, UI or diagnostics.
