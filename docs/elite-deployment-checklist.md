@@ -25,6 +25,7 @@ This checklist describes release gates. Completing local code work does not prov
 - [ ] Provision the scheduler and verify its heartbeat/overlap locks.
 - [ ] Apply the reviewed queue migration after a fresh backup; then set `QUEUE_CONNECTION=database` only when a supervised worker is running.
 - [ ] Apply the reviewed assignments migration after the same verified backup and run the permission-matrix sync before granting access.
+- [ ] Review and apply the admissions pipeline migration; confirm the legacy admission/document reference remains readable before accepting new applications.
 - [ ] Configure monitoring to use `/health` for liveness and `/health/ready` for dependency alerts.
 - [ ] Expect readiness to return HTTP 503 until the scheduler heartbeat is current and queue storage is healthy.
 - [ ] Run `php artisan ops:health`, `php artisan schedule:list`, and `php artisan queue:failed` during release verification.
@@ -40,6 +41,8 @@ This checklist describes release gates. Completing local code work does not prov
 - [ ] CA1, CA2, CA3 and CA4 each enforce 0-10; exam enforces 0-60; total is correct.
 - [ ] Individual/bulk entry, imports/exports, analytics, history, publication and print/PDF retain four CAs.
 - [ ] Admissions, academic setup, teacher assignment, promotion and parent-child scoping pass representative flows.
+- [ ] Admissions review, interview, offer acceptance, fee confirmation and one-time credential handoff pass with test applicants before public use.
+- [ ] Invalid/expired offer tokens reveal no applicant information; private admission documents reject users from other schools.
 - [ ] New module permissions deny unauthorized roles and constrain records to the correct school.
 - [ ] Teacher assignment publishing is limited to assigned classes/subjects; student submissions, grading and parent linked-child visibility pass representative flows.
 - [ ] Assignment and submission attachments remain private and downloads reject unrelated users.
@@ -60,4 +63,4 @@ This checklist describes release gates. Completing local code work does not prov
 
 ## Current release status
 
-The parity branch is not deployed, merged, pushed or production-certified. The queue and assignments migrations are unapplied. Assignment reminders/mail, payment providers, real AI-provider acceptance, queue workers, remote CI and full browser/accessibility acceptance remain unverified.
+The parity branch is not deployed, merged, pushed or production-certified. The queue, assignments and admissions migrations are unapplied. Admissions/assignment mail, payment providers, real AI-provider acceptance, queue workers, remote CI and full browser/accessibility acceptance remain unverified.

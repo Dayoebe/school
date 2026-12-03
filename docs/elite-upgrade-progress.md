@@ -73,10 +73,28 @@ Operations-foundation verification:
 
 Focused teaching verification:
 
-- Current complete automated suite: **17 passed, 95 assertions** against `DB_DATABASE=testing`.
+- Current complete automated suite: **25 passed, 132 assertions** against `DB_DATABASE=testing`.
 - Assignment workflow suite: **8 passed, 33 assertions**.
 - Coverage includes schema availability, objective marking, authorized publishing, denied out-of-scope or tampered publishing, student isolation, automatic marking, essay grading, dedicated parent permission and linked-child-only parent visibility.
 - The new migrations have been exercised only in the isolated testing database; they have not been applied to operational `elites`.
+
+## Admissions lifecycle completed
+
+- Expanded the existing admission record without replacing applications, status history, classes or student data.
+- Added private supporting documents with school-scoped authorized downloads; new public-form uploads no longer use the public disk.
+- Added append-only internal review notes and scheduled/completed interview records.
+- Added a staged status lifecycle: pending, reviewed, interview scheduled, interviewed, offered, accepted, declined and enrolled.
+- Added 64-character offer tokens stored only as SHA-256 hashes, constant-time token checks, expiry, throttled public acceptance and applicant-data protection for invalid links.
+- Added immutable admission-fee confirmation before enrolment.
+- Replaced the previous immediate approval and shared `12345678` password with random one-time student/parent credentials shown only to the authorized operator.
+- Reused an existing same-school guardian account where appropriate, rejected cross-school/inactive-account collisions, and linked the guardian without overwriting an existing relationship.
+- Kept automatic admission email disabled until database queue, worker and Elite mail acceptance are complete; the authorized dashboard exposes the secure offer link for approved manual delivery.
+
+Focused admissions verification:
+
+- Admissions workflow suite: **8 tests** covering **37 assertions** against `DB_DATABASE=testing`.
+- Coverage includes additive schema, full review/interview/offer/acceptance/fee/enrolment flow, hashed-token privacy, random credentials, cross-school denial, append-only notes, school-scoped workspace results, private document authorization and private public-form uploads.
+- The admissions migration has not been applied to operational `elites`.
 
 ## Remaining roadmap
 
@@ -84,7 +102,7 @@ Focused teaching verification:
 |---|---|---|
 | Foundation | Queue/jobs, health/readiness, security headers, no-cache controls | Code complete; migration/runtime deployment pending |
 | Teaching | Assignments, structured questions, submissions, grading, reminders | Core complete; reminders/mail and deployment pending |
-| Admissions | Documents, interviews, notes, offers, fee confirmation | Pending |
+| Admissions | Documents, interviews, notes, offers, fee confirmation | Core complete; mail and deployment pending |
 | Community | Staff, resources, calendar/events, content review | Pending |
 | Family | Multi-guardian model, appointments, alerts, weekly digest | Pending |
 | Finance | Approval, ledger, reconciliation, receipts, then disabled-by-default providers | Pending |

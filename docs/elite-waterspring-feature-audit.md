@@ -43,7 +43,7 @@ Status definitions: **Present** means an Elite route/component/model was found; 
 | Timetables | Present / Partial | structured time-slot fields, seeded weekdays, family visibility, dashboard widget | Add nullable columns incrementally; never overwrite existing timetables |
 | Syllabi / schemes | Present | already adapted from WaterSpring | Retain Elite implementation and test school scope |
 | Curriculum / Open Learning | Present | already adapted | Populate only from Elite-published curriculum |
-| Admissions | Partial | document entities, interviews, internal notes, fee confirmation, offer token/acceptance pipeline | High-priority port; preserve current application and enrollment records |
+| Admissions | Present / deployment pending | private document entities, interviews, append-only notes, hashed offer acceptance, fee confirmation and guarded student/parent enrolment are adapted | Apply the additive migration after backup; deliver offer links manually until queue/mail acceptance |
 | Student profiles / progression / promotion / graduation | Present | credential-readiness workflow and username support | Port readiness as additive fields and checks |
 | Activity timeline / portfolio | Present | already adapted; WaterSpring also connects recognitions, events, clubs, house points, memory book | Keep privacy gates; extend only as source modules land |
 | Recognition / Face of the Week | Missing | governed recognition records, public cards and semester scope | Port with policy, approval, publication, and privacy controls |

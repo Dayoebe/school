@@ -76,3 +76,12 @@ The migration passed against the isolated `testing` database. It has **not** bee
 - `assignment_notification_deliveries` for future idempotent delivery tracking.
 
 It does not alter results, academic records, parent links or existing teaching data. Notifications default to disabled, attachments use private storage paths, and the teacher foreign key restricts deletion. The migration and complete assignment workflow passed in the isolated `testing` database; nothing was applied to operational `elites`.
+
+`2026_12_03_170000_expand_admission_pipeline.php` is pending on the operational database. It:
+
+- adds nullable offer, acceptance and enrolled-parent references to existing `admission_registrations`;
+- creates private document, interview, append-only internal-note and immutable fee-confirmation tables;
+- registers any existing legacy `document_path` as a legacy public document without moving, deleting or rewriting the original file or columns;
+- leaves all existing admission statuses and records unchanged.
+
+New submissions use private local storage. The migration and lifecycle tests passed only against the isolated `testing` database. Review the one existing operational admission and create a fresh verified backup before applying it.

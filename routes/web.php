@@ -70,7 +70,9 @@ use App\Http\Controllers\{
     GradeSystemController,
     LockUserAccountController,
     ExamPaperController,
-    ExamPaperPortalController
+    ExamPaperPortalController,
+    AdmissionDocumentController,
+    AdmissionOfferController
 };
 
 /*
@@ -139,6 +141,10 @@ Route::get('/academics', [PageController::class, 'academics'])->name('academics'
 Route::get('/why-elites', [PageController::class, 'whyElites'])->name('why-elites');
 Route::get('/contact', [PageController::class, 'contact'])->name('contact');
 Route::get('/admission', [PageController::class, 'admission'])->name('admission');
+Route::get('/admission/offer/{reference}/{token}', [AdmissionOfferController::class, 'show'])
+    ->middleware('throttle:30,1')->name('admission.offer.show');
+Route::post('/admission/offer/{reference}/{token}', [AdmissionOfferController::class, 'accept'])
+    ->middleware('throttle:10,1')->name('admission.offer.accept');
 Route::get('/gallery', [PageController::class, 'gallery'])->name('gallery');
 Route::get('/open-learning', OpenLearningWorkspace::class)
     ->middleware('throttle:120,1')
@@ -460,6 +466,9 @@ Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Midd
     Route::get('/admissions/registrations', ManageAdmissionRegistrations::class)
         ->name('admissions.registrations.index')
         ->middleware('permission:read admission registration');
+    Route::get('/admissions/documents/{document}', AdmissionDocumentController::class)
+        ->middleware('permission:read admission registration')
+        ->name('admissions.documents.download');
 
     Route::get('/contacts/messages', ManageContactMessages::class)
         ->name('contacts.messages.index')
