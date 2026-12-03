@@ -60,12 +60,30 @@ Operations-foundation verification:
 - The operational `ops:health` command currently exits non-zero with database OK, scheduler stale and queue storage missing, matching the unapplied migration/deployment state.
 - WaterSpring remains clean and untouched.
 
+## Teaching assignments core completed
+
+- Added an additive, school/year/semester-scoped assignment schema for recipients, structured questions, submissions, answers and future delivery deduplication.
+- Added a responsive Livewire assignment workspace for authorized teachers, students, parents and administrators.
+- Restricted teacher publishing to assigned classes/subjects and assigned only current-year, eligible student records.
+- Added multiple choice, multiple answer, true/false, fill-in, short-answer and essay questions, with automatic marking where an answer key is present and explicit teacher review otherwise.
+- Stored assignment and submission files on Laravel's private local disk and checked record authorization before downloads.
+- Added student submission, teacher feedback/grading, parent child-only visibility and recoverable soft archival.
+- Registered assignment permissions in the central role matrix and replaced the old coming-soon menu entry.
+- Kept assignment notifications disabled by default. Reminder scheduling and outbound mail remain gated on the pending database queue, supervised worker and mail acceptance.
+
+Focused teaching verification:
+
+- Current complete automated suite: **17 passed, 95 assertions** against `DB_DATABASE=testing`.
+- Assignment workflow suite: **8 passed, 33 assertions**.
+- Coverage includes schema availability, objective marking, authorized publishing, denied out-of-scope or tampered publishing, student isolation, automatic marking, essay grading, dedicated parent permission and linked-child-only parent visibility.
+- The new migrations have been exercised only in the isolated testing database; they have not been applied to operational `elites`.
+
 ## Remaining roadmap
 
 | Phase | Scope | State |
 |---|---|---|
-| Foundation | Queue/jobs, health/readiness, security headers, no-cache controls | Pending |
-| Teaching | Assignments, structured questions, submissions, grading, reminders | Pending |
+| Foundation | Queue/jobs, health/readiness, security headers, no-cache controls | Code complete; migration/runtime deployment pending |
+| Teaching | Assignments, structured questions, submissions, grading, reminders | Core complete; reminders/mail and deployment pending |
 | Admissions | Documents, interviews, notes, offers, fee confirmation | Pending |
 | Community | Staff, resources, calendar/events, content review | Pending |
 | Family | Multi-guardian model, appointments, alerts, weekly digest | Pending |

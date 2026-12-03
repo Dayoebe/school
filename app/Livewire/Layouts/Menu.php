@@ -64,6 +64,13 @@ class Menu extends Component
             ['header' => 'Learning'],
             [
                 'type' => 'menu-item',
+                'text' => 'Assignments',
+                'icon' => 'fas fa-clipboard-list',
+                'route' => 'assignments.index',
+                'permissions' => ['view assignment'],
+            ],
+            [
+                'type' => 'menu-item',
                 'text' => 'My Learning',
                 'icon' => 'fas fa-graduation-cap',
                 'submenu' => [
@@ -725,7 +732,6 @@ class Menu extends Component
                 'icon' => 'fas fa-book-reader',
                 'permissions' => ['view dashboard'],
                 'submenu' => [
-                    ['type' => 'menu-item', 'text' => 'Assignments', 'coming_soon' => true],
                     ['type' => 'menu-item', 'text' => 'Lesson Plans', 'coming_soon' => true],
                     ['type' => 'menu-item', 'text' => 'Digital Library', 'coming_soon' => true],
                 ],

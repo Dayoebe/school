@@ -44,6 +44,9 @@ use App\Livewire\Students\GrowthTimeline;
 use App\Livewire\Students\PortfolioHub;
 use App\Livewire\ClassPilot\Workspace as ClassPilotWorkspace;
 use App\Livewire\OpenLearning\Workspace as OpenLearningWorkspace;
+use App\Livewire\Assignments\AssignmentHub;
+use App\Http\Middleware\EnsureAcademicYearIsSet;
+use App\Http\Middleware\EnsureSemesterIsSet;
 use App\Http\Controllers\OperationalHealthController;
 use App\Http\Controllers\OperationalReadinessController;
 
@@ -209,6 +212,14 @@ Route::middleware(['auth', 'restrict.teacher.portal', 'App\Http\Middleware\Ensur
     Route::get('/dashboard/class-pilot', ClassPilotWorkspace::class)
         ->middleware('permission:access classpilot')
         ->name('class-pilot.workspace');
+
+    Route::get('/dashboard/assignments', AssignmentHub::class)
+        ->middleware([
+            'permission:view assignment',
+            EnsureAcademicYearIsSet::class,
+            EnsureSemesterIsSet::class,
+        ])
+        ->name('assignments.index');
 
     Route::get('/dashboard/analytics', \App\Livewire\Dashboard\AnalyticsDashboard::class)
         ->middleware('permission:read analytics dashboard')

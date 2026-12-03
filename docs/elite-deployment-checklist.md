@@ -24,6 +24,7 @@ This checklist describes release gates. Completing local code work does not prov
 - [ ] When queue features land, provision a supervised worker and failed-job monitoring before enabling reminders.
 - [ ] Provision the scheduler and verify its heartbeat/overlap locks.
 - [ ] Apply the reviewed queue migration after a fresh backup; then set `QUEUE_CONNECTION=database` only when a supervised worker is running.
+- [ ] Apply the reviewed assignments migration after the same verified backup and run the permission-matrix sync before granting access.
 - [ ] Configure monitoring to use `/health` for liveness and `/health/ready` for dependency alerts.
 - [ ] Expect readiness to return HTTP 503 until the scheduler heartbeat is current and queue storage is healthy.
 - [ ] Run `php artisan ops:health`, `php artisan schedule:list`, and `php artisan queue:failed` during release verification.
@@ -40,6 +41,8 @@ This checklist describes release gates. Completing local code work does not prov
 - [ ] Individual/bulk entry, imports/exports, analytics, history, publication and print/PDF retain four CAs.
 - [ ] Admissions, academic setup, teacher assignment, promotion and parent-child scoping pass representative flows.
 - [ ] New module permissions deny unauthorized roles and constrain records to the correct school.
+- [ ] Teacher assignment publishing is limited to assigned classes/subjects; student submissions, grading and parent linked-child visibility pass representative flows.
+- [ ] Assignment and submission attachments remain private and downloads reject unrelated users.
 - [ ] Private media/documents cannot be fetched by guessed IDs or stale URLs.
 - [ ] PWA/service worker does not cache authenticated/private HTML.
 - [ ] Mail/notifications use test recipients before real delivery is enabled.
@@ -57,4 +60,4 @@ This checklist describes release gates. Completing local code work does not prov
 
 ## Current release status
 
-The parity branch is not deployed, merged, pushed or production-certified. Payment providers, real AI-provider acceptance, queue workers, remote CI and full browser/accessibility acceptance remain unverified.
+The parity branch is not deployed, merged, pushed or production-certified. The queue and assignments migrations are unapplied. Assignment reminders/mail, payment providers, real AI-provider acceptance, queue workers, remote CI and full browser/accessibility acceptance remain unverified.

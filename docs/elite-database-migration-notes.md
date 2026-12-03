@@ -67,3 +67,12 @@ Never apply WaterSpring's `2026_11_05_000000_change_result_assessment_structure.
 - drops only `jobs` on rollback so failure history is not destroyed.
 
 The migration passed against the isolated `testing` database. It has **not** been applied to `elites`. Create and verify a fresh operational backup before applying it.
+
+`2026_12_03_160000_create_assignments_and_structured_questions.php` is also pending on the operational database. It creates only new tables:
+
+- `assignments` and `assignment_recipients`;
+- `assignment_questions`;
+- `assignment_submissions` and `assignment_answers`;
+- `assignment_notification_deliveries` for future idempotent delivery tracking.
+
+It does not alter results, academic records, parent links or existing teaching data. Notifications default to disabled, attachments use private storage paths, and the teacher foreign key restricts deletion. The migration and complete assignment workflow passed in the isolated `testing` database; nothing was applied to operational `elites`.

@@ -48,7 +48,7 @@ Status definitions: **Present** means an Elite route/component/model was found; 
 | Activity timeline / portfolio | Present | already adapted; WaterSpring also connects recognitions, events, clubs, house points, memory book | Keep privacy gates; extend only as source modules land |
 | Recognition / Face of the Week | Missing | governed recognition records, public cards and semester scope | Port with policy, approval, publication, and privacy controls |
 | Birthdays | Missing | privacy settings, directory, greetings, delivery tracking, queued mail | Port after queue infrastructure; default private/disabled |
-| Assignments | Missing | assignment publishing, structured questions, submissions, grading, reminders and mail | Highest-value teaching port; adapt class/subject/teacher relationships |
+| Assignments | Partial | school-scoped publishing, structured questions, private submissions, auto/manual grading and family visibility are now adapted; reminders/mail remain disabled | Deploy the additive schema and permission sync first; enable outbound delivery only after worker/mail acceptance |
 | ClassPilot | Present / Partial | core already adapted | Preserve disabled-by-default provider behavior; correct all four-CA context |
 | CBT | Present / Partial | import service and attempt-integrity hardening | Port integrity changes first; adapt importer to Elite assessment rules |
 | Clubs / extracurricular | Missing | club activities, plans, weekly agendas | Port independently; do not invent club data |
