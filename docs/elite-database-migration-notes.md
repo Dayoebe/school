@@ -1,0 +1,61 @@
+# Elite Database Migration Notes
+
+Last updated: 2026-12-03
+
+## Current verified baseline
+
+- Connection driver: MySQL/MariaDB.
+- All migrations in the Elite repository report `Ran`.
+- Operational counts observed read-only: 365 users, 230 student records, 4,407 results, 186 term reports, 22 parent records, 3 fee invoices and one admission registration.
+- The existing pre-migration recovery artifact from the earlier delivery is `storage/app/database-backups/elites-before-migrate-20261123-145414.sql`. It is historical evidence, not a substitute for a new backup before future migrations.
+
+## Assessment schema invariant
+
+The `results` table must retain:
+
+- `ca1_score` — maximum 10
+- `ca2_score` — maximum 10
+- `ca3_score` — maximum 10
+- `ca4_score` — maximum 10
+- `exam_score` — maximum 60
+- `total_score` — maximum 100
+
+Never apply WaterSpring's `2026_11_05_000000_change_result_assessment_structure.php` to Elite. Never rename, merge, drop or reinterpret CA3/CA4. Existing results and historical reports must remain numerically unchanged.
+
+## Migration design rules
+
+1. Use new Elite-specific incremental migrations; never replay WaterSpring history.
+2. Inspect `Schema::hasTable` / `hasColumn` where deployments may have drifted.
+3. Prefer nullable or safe-default additions, backfill in bounded batches, then enforce constraints in a later release.
+4. Scope all new domain records to a school directly or through a non-ambiguous foreign key.
+5. Define indexes for school/status/date lookup paths and idempotency keys for deliveries/webhooks.
+6. Preserve existing foreign keys and soft-delete behavior.
+7. Make rollback non-destructive where possible. A rollback must not delete pre-existing school data.
+8. Never run `migrate:fresh`, `db:wipe`, `RefreshDatabase`, destructive seeders or unrestricted drops against `elites`.
+
+## Planned migration groups
+
+| Group | Additive schema | Data treatment |
+|---|---|---|
+| Foundation | jobs, health actions, audit events, optional middleware support fields | No business-data backfill required |
+| Assignments | assignments, questions, submissions, answers, delivery tracking | Starts empty; links existing classes/subjects/users |
+| Admissions | documents, interviews, internal notes, offer/fee confirmation | Preserve and link existing `admission_registrations` |
+| Community | staff departments/profiles, resources/loans, events/responses, content reviews | Starts empty; no WaterSpring rows copied |
+| Family | expanded guardian relation metadata, appointments, digest settings/deliveries | Migrate existing 22 parent records without breaking links |
+| Finance | fee approval fields, payment attempts/transactions/reconciliation | Existing invoices remain valid; no synthetic payments |
+| Recognition | recognitions, birthday settings/deliveries | Defaults private/disabled where consent is absent |
+| Memory book | consent, editions, entries | Requires explicit authority; no implicit consent backfill |
+| Transport | routes, stops, assignments, pickup guardians, events/deliveries | Starts empty and disabled |
+
+## Pre-migration procedure
+
+1. Confirm the process/database target and Git commit.
+2. Put the application into a controlled maintenance window if required.
+3. Create a fresh independent SQL backup and record its size and SHA-256.
+4. Verify the backup can be parsed/listed and preserve it outside the active database directory.
+5. Run `artisan migrate:status` with `/usr/bin/php8.4`.
+6. Review generated SQL/foreign-key effects and run migration tests against an isolated `_testing` database.
+7. Apply only the reviewed batch with `--force --no-interaction`.
+8. Re-run integrity checks, record counts, application smoke tests and representative CA1-CA4 result calculations.
+
+No migrations were created or applied during the audit/current four-CA code-only slice.

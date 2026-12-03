@@ -1,0 +1,60 @@
+# Elite Upgrade Progress
+
+Last updated: 2026-12-03  
+Branch: `feature/waterspring-feature-parity`
+
+## Completed before this parity branch
+
+- Structured syllabi and schemes of work.
+- Behaviour reporting, student support and intervention alerts.
+- Student growth timeline and private portfolio.
+- Role-scoped ClassPilot and public Open Learning.
+- School-scoped routes, policies, permission-matrix integration and supporting migrations.
+- Focused teaching/learning regression suite.
+
+These features were already present at baseline commit `e1173f2`; they were inspected, not re-copied.
+
+## Completed in the current phase
+
+- Confirmed both local project roots and preserved WaterSpring as read-only.
+- Recorded Laravel, Livewire, PHP, Composer, npm, migration, route, schema and module differences.
+- Confirmed all Elite migrations are applied and recorded read-only operational counts.
+- Confirmed Elite's 10/10/10/10/60 assessment structure in schema and score-validation paths.
+- Created the required audit, migration, deployment and progress documentation.
+- Corrected ClassPilot's parent-facing published-result context, which previously omitted CA3 and CA4.
+- Centralized Elite's ordered CA field list on the `Result` model and retained legitimate zero scores.
+- Added regression coverage for the exact CA1-CA4 field order and 10/10/10/10/60 total calculation.
+
+## Verification for the current implementation slice
+
+- Full available automated suite: **4 passed, 22 assertions** using `DB_DATABASE=testing`.
+- PHP syntax checks: passed for all changed PHP files.
+- Laravel Pint check: passed for all changed PHP files.
+- `git diff --check`: passed.
+- Route enumeration: passed.
+- Blade view cache compilation: passed.
+- Vite production build: passed; it emitted only a stale Browserslist-data advisory.
+- WaterSpring Git status remained clean.
+- No operational migrations or data writes were performed.
+
+## Remaining roadmap
+
+| Phase | Scope | State |
+|---|---|---|
+| Foundation | Queue/jobs, health/readiness, security headers, no-cache controls | Pending |
+| Teaching | Assignments, structured questions, submissions, grading, reminders | Pending |
+| Admissions | Documents, interviews, notes, offers, fee confirmation | Pending |
+| Community | Staff, resources, calendar/events, content review | Pending |
+| Family | Multi-guardian model, appointments, alerts, weekly digest | Pending |
+| Finance | Approval, ledger, reconciliation, receipts, then disabled-by-default providers | Pending |
+| Student development | Recognition, birthdays, consent-driven memory books | Pending |
+| Safety critical | Transport and authorized pickup | Pending |
+| Platform | Laravel 12/package/bootstrap upgrade | Blocked pending regression coverage and package upgrades |
+
+## Explicit exclusions and gates
+
+- School House remains excluded because it was deliberately removed from Elite in the prior delivery. Reintroducing it requires explicit approval.
+- Payment providers remain disabled until Elite-owned credentials and webhook URLs are configured and verified.
+- No production database migration will be run without a fresh backup and a reviewed migration set.
+- No push, merge, deployment or provider call is authorized by this work.
+- Empty curriculum/AI states remain honest; no WaterSpring school data or generated placeholders will be imported.
