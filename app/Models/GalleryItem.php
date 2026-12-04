@@ -6,11 +6,14 @@ use App\Traits\InSchool;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class GalleryItem extends Model
 {
     use HasFactory;
     use InSchool;
+    use SoftDeletes;
 
     protected $fillable = [
         'school_id',
@@ -21,6 +24,7 @@ class GalleryItem extends Model
         'taken_on',
         'is_featured',
         'is_active',
+        'review_status',
         'sort_order',
         'uploaded_by',
     ];
@@ -47,16 +51,21 @@ class GalleryItem extends Model
         return $this->belongsTo(User::class, 'uploaded_by');
     }
 
+    public function reviews(): MorphMany
+    {
+        return $this->morphMany(ContentReview::class, 'subject');
+    }
+
     public static function transformUrl(?string $url, string $transformation = 'f_auto,q_auto'): ?string
     {
-        if (!$url || !str_contains($url, 'res.cloudinary.com')) {
+        if (! $url || ! str_contains($url, 'res.cloudinary.com')) {
             return $url;
         }
 
-        if (str_contains($url, '/upload/' . $transformation . '/')) {
+        if (str_contains($url, '/upload/'.$transformation.'/')) {
             return $url;
         }
 
-        return str_replace('/upload/', '/upload/' . $transformation . '/', $url);
+        return str_replace('/upload/', '/upload/'.$transformation.'/', $url);
     }
 }

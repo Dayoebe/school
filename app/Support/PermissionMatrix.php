@@ -171,6 +171,7 @@ class PermissionMatrix
             'read contact message',
             'reply contact message',
             'manage gallery',
+            'moderate community content',
 
             'take cbt exam',
             'view cbt result',
@@ -502,6 +503,7 @@ class PermissionMatrix
             'read contact message',
             'reply contact message',
             'manage gallery',
+            'moderate community content',
 
             'take cbt exam',
             'view cbt result',

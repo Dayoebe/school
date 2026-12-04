@@ -4,7 +4,9 @@ namespace App\Livewire\Gallery;
 
 use App\Models\GalleryCategory;
 use App\Models\GalleryItem;
+use App\Models\ContentReview;
 use App\Models\School;
+use App\Services\ContentApprovalService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Http;
@@ -41,6 +43,7 @@ class ManageGallery extends Component
     public int $itemSortOrder = 0;
     public bool $itemIsFeatured = false;
     public bool $itemIsActive = true;
+    public string $decisionNote = '';
 
     protected $queryString = [
         'activeTab' => ['except' => 'items'],
@@ -216,17 +219,22 @@ class ManageGallery extends Component
             'sort_order' => (int) $validated['itemSortOrder'],
             'is_featured' => (bool) $validated['itemIsFeatured'],
             'is_active' => (bool) $validated['itemIsActive'],
+            'review_status' => 'draft',
         ];
 
         if ($this->itemId) {
             $item = $this->itemsQuery()->findOrFail($this->itemId);
+            if ($item->review_status === 'pending') {
+                $this->addError('itemTitle', 'This item is awaiting review and cannot be edited.');
+                return;
+            }
             $item->update($payload);
-            session()->flash('success', 'Gallery item updated.');
+            session()->flash('success', 'Gallery item updated as a draft. Submit it for review before publication.');
         } else {
             $payload['school_id'] = $schoolId;
             $payload['uploaded_by'] = auth()->id();
             GalleryItem::create($payload);
-            session()->flash('success', 'Gallery item added.');
+            session()->flash('success', 'Gallery item saved as a draft. Submit it for review before publication.');
         }
 
         $this->resetItemForm();
@@ -253,6 +261,10 @@ class ManageGallery extends Component
     public function deleteItem(int $itemId): void
     {
         $item = $this->itemsQuery()->findOrFail($itemId);
+        if ($item->review_status === 'pending') {
+            $this->addError('review', 'An item awaiting review cannot be archived.');
+            return;
+        }
         $item->delete();
 
         if ($this->itemId === $itemId) {
@@ -260,6 +272,27 @@ class ManageGallery extends Component
         }
 
         session()->flash('success', 'Gallery item deleted.');
+    }
+
+    public function submitItem(int $itemId, ContentApprovalService $approvals): void
+    {
+        $item = $this->itemsQuery()->findOrFail($itemId);
+        if (!in_array($item->review_status, ['draft', 'rejected', 'changes_requested'], true)) {
+            $this->addError('review', 'Only a draft or returned item can be submitted.');
+            return;
+        }
+        $approvals->submit($item, auth()->user(), 'public_gallery', $item->only([
+            'title', 'caption', 'media_url', 'gallery_category_id', 'taken_on', 'is_featured', 'is_active', 'sort_order',
+        ]));
+        session()->flash('success', 'Gallery item submitted for independent review.');
+    }
+
+    public function decideReview(int $reviewId, string $decision, ContentApprovalService $approvals): void
+    {
+        $review = ContentReview::query()->forSchool((int) $this->activeSchoolId())->pending()->findOrFail($reviewId);
+        $approvals->decide($review, auth()->user(), $decision, $this->decisionNote);
+        $this->decisionNote = '';
+        session()->flash('success', 'Content review decision recorded.');
     }
 
     public function resetItemForm(): void
@@ -325,6 +358,7 @@ class ManageGallery extends Component
             ->with([
                 'category:id,name,color',
                 'uploader:id,name',
+                'reviews' => fn ($query) => $query->latest('submission_version'),
             ]);
     }
 
@@ -427,6 +461,7 @@ class ManageGallery extends Component
 
         $categories = collect();
         $items = $this->emptyPaginator();
+        $pendingReviews = collect();
         $stats = [
             'categories' => 0,
             'items' => 0,
@@ -454,6 +489,11 @@ class ManageGallery extends Component
 
             $items = $itemsQuery->paginate($this->perPage);
 
+            if (auth()->user()->can('moderate community content')) {
+                $pendingReviews = ContentReview::query()->forSchool($schoolId)->pending()
+                    ->where('workflow', 'public_gallery')->with(['subject', 'submitter:id,name'])->oldest('submitted_at')->get();
+            }
+
             $statsBase = $this->itemsQuery()->getQuery();
             $stats = [
                 'categories' => $categories->count(),
@@ -467,6 +507,7 @@ class ManageGallery extends Component
             'school' => $school,
             'categories' => $categories,
             'items' => $items,
+            'pendingReviews' => $pendingReviews,
             'stats' => $stats,
         ])->layout('layouts.dashboard', [
             'breadcrumbs' => [

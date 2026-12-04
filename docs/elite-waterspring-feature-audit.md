@@ -70,8 +70,8 @@ Status definitions: **Present** means an Elite route/component/model was found; 
 | Resources / library / assets | Present / deployment pending | school-scoped stock, atomic loans/returns and recoverable archival are adapted | Apply the additive migration after backup; create only verified inventory records |
 | Calendar / events / RSVP | Core present / deployment pending | school-scoped event lifecycle, class targeting, explicit guardian consent, RSVP history and attendance are adapted | Apply the additive migration after backup; reminders remain disabled pending worker/mail acceptance |
 | Notices / broadcasts | Present | WaterSpring uses queued broadcast delivery and richer event reminders | Preserve current notices; add retry/idempotency around new deliveries |
-| Gallery / media library | Present / Partial | governed media access and content reviews | Port governance columns and review service before public expansion |
-| Content review / approval | Missing | review records and approval service | Reuse for public media, events, recognition and memory books |
+| Gallery / media library | Governed core present / deployment pending | public gallery now requires independent review and exposes persisted approved items only | Extend the generic workflow to later public modules as they are adapted |
+| Content review / approval | Core present / deployment pending | immutable versioned reviews, tenant scope, independent decisions and required rejection notes | Reuse for recognition and memory books when those modules land |
 | Audit history | Partial | Elite has an `AuditTrail` service; WaterSpring has queryable immutable `audit_events` UI | Port an additive audit event table and redact sensitive metadata |
 | Transport / pickup | Missing | routes, stops, assignments, events, notifications and authorized pickup guardians | Later safety-critical phase; requires detailed authorization testing |
 | Operations health | Partial | liveness/readiness, scheduler heartbeat and CLI checks now exist; dashboard/action history remain | Add UI only after its referenced modules exist |

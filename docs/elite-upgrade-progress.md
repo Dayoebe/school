@@ -145,6 +145,21 @@ Focused event verification:
 - Coverage includes additive schema, targeted publication, cross-school isolation, guardian authority, consent delegation, emergency contacts, capacity waitlisting, traceable changes, cancellation retention, attendance timing and permission-scoped workspaces.
 - Current complete automated suite: **45 tests, 233 assertions** against `DB_DATABASE=testing`.
 
+## Public content governance completed
+
+- Added school-scoped, versioned content-review records with immutable decided history and retained submission snapshots.
+- New and edited gallery items are drafts until submitted and approved by a different authorized user; pending items cannot be edited or archived.
+- Cross-school decisions and self-approval are rejected. Rejection and change requests require a decision note.
+- Existing active gallery rows remain approved during migration, preserving current public content.
+- Public gallery queries now include only active, approved persisted items. Removed fabricated fallback school events and images so an empty gallery is honest.
+- Added soft archival for gallery items so review history does not point at permanently deleted public content.
+
+Focused content-governance verification:
+
+- Content governance suite: **6 tests, 24 assertions** against `DB_DATABASE=testing`.
+- Coverage includes migration compatibility, draft visibility, idempotent/versioned submission, independent approval, immutable decisions, tenant denial, required notes, edit-to-draft and pending-archive protection.
+- Current complete automated suite: **51 tests, 257 assertions** against `DB_DATABASE=testing`.
+
 ## Remaining roadmap
 
 | Phase | Scope | State |
@@ -152,7 +167,7 @@ Focused event verification:
 | Foundation | Queue/jobs, health/readiness, security headers, no-cache controls | Code complete; migration/runtime deployment pending |
 | Teaching | Assignments, structured questions, submissions, grading, reminders | Core complete; reminders/mail and deployment pending |
 | Admissions | Documents, interviews, notes, offers, fee confirmation | Core complete; mail and deployment pending |
-| Community | Staff, resources, calendar/events, content review | Staff, resources and queue-free event core complete; content review and reminders pending |
+| Community | Staff, resources, calendar/events, content review | Queue-free core complete; reminder delivery and deployment pending |
 | Family | Multi-guardian model, appointments, alerts, weekly digest | Pending |
 | Finance | Approval, ledger, reconciliation, receipts, then disabled-by-default providers | Pending |
 | Student development | Recognition, birthdays, consent-driven memory books | Pending |

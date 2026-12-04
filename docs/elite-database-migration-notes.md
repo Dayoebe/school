@@ -115,3 +115,12 @@ The stock, issue, return, school-scope and archival paths passed against the iso
 - retains responses and cancellation reasons through the application lifecycle; rollback removes the new module tables and consent metadata, so prefer retaining collected data over rolling back after use.
 
 The event lifecycle passed against the isolated `testing` database. Before operational application, create a verified backup, review guardian consent delegates, sync permissions, and publish only reviewed Elite events.
+
+`2026_12_04_130000_create_content_reviews_and_govern_gallery.php` is pending on the operational database. It:
+
+- creates school-scoped, polymorphic, versioned content-review records;
+- adds gallery review status and soft archival;
+- preserves existing gallery visibility by marking existing/default rows approved, while the application explicitly creates all new or edited items as drafts;
+- does not fabricate, import, approve or publish new gallery content.
+
+Before applying it operationally, back up the database, review current active gallery rows, sync the `moderate community content` permission, and assign at least two separate authorized users where gallery submissions require independent decisions.

@@ -37,6 +37,7 @@
             {{ session('error') }}
         </div>
     @endif
+    @error('review')<div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{{ $message }}</div>@enderror
 
     @if (!$school)
         <div class="rounded-2xl border border-amber-200 bg-amber-50 p-6">
@@ -242,11 +243,13 @@
                                     </span>
                                     <h4 class="line-clamp-1 text-sm font-black text-slate-900">{{ $item->title }}</h4>
                                     <p class="line-clamp-2 text-xs text-slate-600">{{ $item->caption ?: 'No caption provided.' }}</p>
+                                    <p class="text-xs font-bold uppercase tracking-wide {{ $item->review_status === 'approved' ? 'text-emerald-700' : ($item->review_status === 'pending' ? 'text-amber-700' : 'text-slate-600') }}">Review: {{ str_replace('_', ' ', $item->review_status) }}</p>
                                     <div class="flex flex-wrap gap-2 pt-2">
                                         <button wire:click="editItem({{ $item->id }})"
                                             class="rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200">Edit</button>
                                         <button wire:click="deleteItem({{ $item->id }})"
                                             class="rounded-lg bg-rose-100 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-200">Delete</button>
+                                        @if(in_array($item->review_status, ['draft','rejected','changes_requested'], true))<button wire:click="submitItem({{ $item->id }})" wire:confirm="Submit this exact item for independent public-content review?" class="rounded-lg bg-sky-700 px-2.5 py-1.5 text-xs font-semibold text-white">Submit for review</button>@endif
                                     </div>
                                 </div>
                             </div>
@@ -263,6 +266,10 @@
                 </div>
             </div>
         </div>
+
+        @if(auth()->user()->can('moderate community content'))
+            <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><h3 class="text-lg font-black">Pending public-content reviews</h3><p class="mt-1 text-sm text-slate-500">The submitter cannot decide their own submission.</p><input wire:model="decisionNote" class="mt-4 w-full rounded-xl border-slate-300 text-sm" placeholder="Decision note (required for changes or rejection)"><div class="mt-4 space-y-3">@forelse($pendingReviews as $review)<article class="rounded-xl border p-4"><p class="text-xs font-bold uppercase text-sky-700">Version {{ $review->submission_version }} · {{ $review->submitter?->name }}</p><h4 class="mt-1 font-bold">{{ $review->subject?->title ?? 'Archived gallery item' }}</h4><div class="mt-3 flex flex-wrap gap-2"><button wire:click="decideReview({{ $review->id }}, 'approved')" class="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white">Approve</button><button wire:click="decideReview({{ $review->id }}, 'changes_requested')" class="rounded-lg border px-3 py-2 text-xs font-bold">Request changes</button><button wire:click="decideReview({{ $review->id }}, 'rejected')" class="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700">Reject</button></div></article>@empty<p class="text-sm text-slate-500">No gallery items are awaiting review.</p>@endforelse</div></section>
+        @endif
 
         <div x-show="tab === 'categories'" x-transition class="grid grid-cols-1 gap-4 xl:grid-cols-3">
             <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm xl:col-span-1">
