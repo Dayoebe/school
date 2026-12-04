@@ -82,7 +82,7 @@ class FamilyEvents extends Component
 
     private function responsesQuery(): Builder
     {
-        $links = ParentRecord::query()->where('user_id', auth()->id())->whereNotNull('verified_at')->get(['student_id', 'can_consent_events']);
+        $links = ParentRecord::query()->active()->where('user_id', auth()->id())->whereNotNull('verified_at')->get(['student_id', 'can_consent_events']);
         $recordIds = StudentRecord::query()->whereIn('user_id', $links->pluck('student_id'))->pluck('id');
         $consentRecordIds = StudentRecord::query()->whereIn('user_id', $links->where('can_consent_events', true)->pluck('student_id'))->pluck('id');
 

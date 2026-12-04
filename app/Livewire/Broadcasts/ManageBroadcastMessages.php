@@ -251,6 +251,13 @@ class ManageBroadcastMessages extends Component
         $parentUserIds = [];
         if ($studentUserIds !== []) {
             $parentUserIds = DB::table('parent_records')
+                ->where(function ($query) {
+                    $query->whereNull('active_from')->orWhereDate('active_from', '<=', today());
+                })
+                ->where(function ($query) {
+                    $query->whereNull('active_until')->orWhereDate('active_until', '>=', today());
+                })
+                ->whereNotNull('verified_at')
                 ->whereIn('student_id', $studentUserIds)
                 ->pluck('user_id')
                 ->all();

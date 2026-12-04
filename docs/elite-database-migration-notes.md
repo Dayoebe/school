@@ -124,3 +124,12 @@ The event lifecycle passed against the isolated `testing` database. Before opera
 - does not fabricate, import, approve or publish new gallery content.
 
 Before applying it operationally, back up the database, review current active gallery rows, sync the `moderate community content` permission, and assign at least two separate authorized users where gallery submissions require independent decisions.
+
+`2026_12_04_140000_expand_guardian_relationship_authority.php` is pending on the operational database. It:
+
+- expands existing `parent_records` with relationship, primary-contact, digest, academic/attendance and active-date metadata;
+- preserves every existing relationship and deterministically selects the oldest link per student as primary;
+- does not create, merge or delete parent/student accounts;
+- keeps existing portfolio, growth, event-consent and verification fields from earlier additive migrations.
+
+Before application, back up and review students with multiple current links. After migration, review each primary contact and authority flag with the school; deactivation is available when a relationship should stop without erasing history.

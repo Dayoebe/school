@@ -59,7 +59,7 @@ Status definitions: **Present** means an Elite route/component/model was found; 
 | Result entry / bulk upload | Present | WaterSpring no longer uses legacy exam records and has CBT import | Retain Elite's four score fields and 10/10/10/10/60 validation |
 | Result views / history / publication / analytics / printing | Present | annual export formatter and newer UX refinements | Adapt presentation/calculation selectively; add golden-result tests first |
 | Grade systems | Present | no structural reason to replace | Preserve Elite configuration and records |
-| Parent accounts / linked children | Present | multi-guardian expansion and guardian-link service | Port with migration that preserves existing links; avoid WaterSpring's earlier one-parent constraint |
+| Parent accounts / linked children | Authority core present / deployment pending | multiple active guardians, one primary contact, scoped permissions, verification and reversible deactivation | Apply after backup; use the authority fields in each later family workflow |
 | Parent appointments | Missing | availability, appointments, notes, reminders and deliveries | Port after multi-guardian model and queue setup |
 | Weekly parent digest | Missing | consent/settings, builder, delivery history and family/admin UI | Port opt-in and evidence-based; no fabricated activity |
 | Attendance notifications | Partial | attendance exists; parent alert mail service missing | Add opt-in notification tracking and retry-safe mail |

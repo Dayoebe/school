@@ -160,6 +160,22 @@ Focused content-governance verification:
 - Coverage includes migration compatibility, draft visibility, idempotent/versioned submission, independent approval, immutable decisions, tenant denial, required notes, edit-to-draft and pending-archive protection.
 - Current complete automated suite: **51 tests, 257 assertions** against `DB_DATABASE=testing`.
 
+## Multiple-guardian authority completed
+
+- Expanded existing parent-child links rather than creating replacement accounts or a parallel relationship system.
+- Added relationship type, one active primary contact, digest preference, academic/attendance/portfolio/growth permissions and active date boundaries.
+- Existing links are retained; the migration deterministically marks the oldest link per student primary without deleting duplicates.
+- New links are verified by the authorized manager and become primary only when no active primary exists.
+- Hard unlinking was replaced with reversible deactivation. If the primary link is deactivated, the next active guardian is promoted; history remains intact.
+- Assignments, student details, broadcasts, school calendar and event consent now exclude inactive links and respect the relevant authority boundary.
+- Admission enrolment now creates a verified, explicitly scoped guardian link.
+
+Focused guardian verification:
+
+- Guardian relationship suite: **5 tests, 13 assertions** against `DB_DATABASE=testing`.
+- Coverage includes additive schema, multiple guardians, explicit authority, atomic primary switching, reversible deactivation and academic-access revocation.
+- Current complete automated suite: **56 tests, 270 assertions** against `DB_DATABASE=testing`.
+
 ## Remaining roadmap
 
 | Phase | Scope | State |
@@ -168,7 +184,7 @@ Focused content-governance verification:
 | Teaching | Assignments, structured questions, submissions, grading, reminders | Core complete; reminders/mail and deployment pending |
 | Admissions | Documents, interviews, notes, offers, fee confirmation | Core complete; mail and deployment pending |
 | Community | Staff, resources, calendar/events, content review | Queue-free core complete; reminder delivery and deployment pending |
-| Family | Multi-guardian model, appointments, alerts, weekly digest | Pending |
+| Family | Multi-guardian model, appointments, alerts, weekly digest | Guardian authority core complete; appointments, alert delivery and digest generation pending |
 | Finance | Approval, ledger, reconciliation, receipts, then disabled-by-default providers | Pending |
 | Student development | Recognition, birthdays, consent-driven memory books | Pending |
 | Safety critical | Transport and authorized pickup | Pending |

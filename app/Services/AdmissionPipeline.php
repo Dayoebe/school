@@ -227,8 +227,14 @@ class AdmissionPipeline
             DB::table('parent_records')->insertOrIgnore([
                 'user_id' => $parent->id,
                 'student_id' => $student->id,
+                'relationship_type' => 'guardian',
+                'is_primary_contact' => ! DB::table('parent_records')->where('student_id', $student->id)->whereNull('active_until')->exists(),
+                'can_view_academics' => true,
+                'can_view_attendance' => true,
                 'can_view_portfolio' => true,
                 'can_view_growth_timeline' => true,
+                'verified_at' => now(),
+                'verified_by' => $actor->id,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);

@@ -42,7 +42,7 @@ class StudentDetail extends Component
 
         // Check if parent accessing their child
         if (auth()->user()->hasRole('parent')) {
-            if ($this->student->parents()->where('parent_records.user_id', auth()->user()->id)->count() <= 0) {
+            if (! auth()->user()->activeChildren()->whereKey($this->student->id)->exists()) {
                 abort(404);
             }
         }

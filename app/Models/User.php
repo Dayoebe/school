@@ -162,13 +162,21 @@ public function parentRecord()
     public function parents()
     {
         return $this->belongsToMany(User::class, 'parent_records', 'student_id', 'user_id')
-            ->withPivot(['can_consent_events', 'verified_at', 'verified_by']);
+            ->withPivot(['relationship_type', 'is_primary_contact', 'receives_digest', 'can_view_academics', 'can_view_attendance', 'can_view_portfolio', 'can_view_growth_timeline', 'can_consent_events', 'active_from', 'active_until', 'verified_at', 'verified_by']);
     }
 
     public function children()
     {
         return $this->belongsToMany(User::class, 'parent_records', 'user_id', 'student_id')
-            ->withPivot(['can_consent_events', 'verified_at', 'verified_by']);
+            ->withPivot(['relationship_type', 'is_primary_contact', 'receives_digest', 'can_view_academics', 'can_view_attendance', 'can_view_portfolio', 'can_view_growth_timeline', 'can_consent_events', 'active_from', 'active_until', 'verified_at', 'verified_by']);
+    }
+
+    public function activeChildren()
+    {
+        return $this->children()
+            ->whereNotNull('parent_records.verified_at')
+            ->where(fn ($query) => $query->whereNull('parent_records.active_from')->orWhereDate('parent_records.active_from', '<=', today()))
+            ->where(fn ($query) => $query->whereNull('parent_records.active_until')->orWhereDate('parent_records.active_until', '>=', today()));
     }
 
     public function broadcastMessageRecipients()

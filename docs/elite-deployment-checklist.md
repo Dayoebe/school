@@ -29,6 +29,7 @@ This checklist describes release gates. Completing local code work does not prov
 - [ ] Review and apply the staff, resources and school-events migrations; sync permissions before granting access.
 - [ ] Review every guardian event-consent delegate before publishing an event that requires consent.
 - [ ] Review and apply the content-governance migration; verify existing gallery rows and assign independent submitter/reviewer duties.
+- [ ] Review and apply the guardian-authority migration; verify every child with multiple guardians, primary contact and delegated permissions.
 - [ ] Configure monitoring to use `/health` for liveness and `/health/ready` for dependency alerts.
 - [ ] Expect readiness to return HTTP 503 until the scheduler heartbeat is current and queue storage is healthy.
 - [ ] Run `php artisan ops:health`, `php artisan schedule:list`, and `php artisan queue:failed` during release verification.
@@ -52,6 +53,7 @@ This checklist describes release gates. Completing local code work does not prov
 - [ ] Event publication targets only intended active classes; unrelated guardians cannot see or answer responses.
 - [ ] Consent-required events reject guardians without explicit per-child authority; deadlines, capacity, cancellation and post-start attendance pass representative flows.
 - [ ] New or edited gallery items remain private until independently approved; self-review and cross-school decisions fail.
+- [ ] Inactive guardian links lose family access, one active primary contact remains, and reactivation does not erase relationship history.
 - [ ] Private media/documents cannot be fetched by guessed IDs or stale URLs.
 - [ ] PWA/service worker does not cache authenticated/private HTML.
 - [ ] Mail/notifications use test recipients before real delivery is enabled.
@@ -69,4 +71,4 @@ This checklist describes release gates. Completing local code work does not prov
 
 ## Current release status
 
-The parity branch is not deployed, merged, pushed or production-certified. The queue, assignments, admissions, staff, resources, events and content-governance migrations are unapplied. Admissions/assignment/event mail, payment providers, real AI-provider acceptance, queue workers, remote CI and full browser/accessibility acceptance remain unverified.
+The parity branch is not deployed, merged, pushed or production-certified. The queue, assignments, admissions, staff, resources, events, content-governance and guardian-authority migrations are unapplied. Admissions/assignment/event mail, payment providers, real AI-provider acceptance, queue workers, remote CI and full browser/accessibility acceptance remain unverified.

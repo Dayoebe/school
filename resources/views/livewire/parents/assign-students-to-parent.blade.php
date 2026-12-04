@@ -48,26 +48,25 @@
                                     <p class="text-xs text-gray-500 mt-1">
                                         {{ $student->studentRecord->admission_number ?? 'N/A' }}
                                     </p>
+                                    <p class="mt-2 text-xs font-bold uppercase text-emerald-700">{{ str_replace('_', ' ', $student->pivot->relationship_type) }}@if($student->pivot->is_primary_contact) · Primary contact @endif</p>
                                 </div>
                             </div>
                             <div class="mt-3 rounded-lg border border-green-200 bg-white p-3">
-                                <p class="text-xs font-semibold text-gray-700">Event consent: {{ $student->pivot->can_consent_events ? 'Authorised' : 'Not authorised' }}</p>
-                                <button wire:click="setEventConsent({{ $student->id }}, {{ $student->pivot->can_consent_events ? 'false' : 'true' }})"
-                                        wire:confirm="{{ $student->pivot->can_consent_events ? 'Revoke' : 'Grant' }} permission for this guardian to consent to school events for {{ $student->name }}?"
-                                        class="mt-2 text-xs font-bold {{ $student->pivot->can_consent_events ? 'text-red-700' : 'text-sky-700' }}">
-                                    {{ $student->pivot->can_consent_events ? 'Revoke authority' : 'Grant authority' }}
-                                </button>
+                                <div class="grid grid-cols-2 gap-2">@foreach(['can_view_academics'=>'Academics','can_view_attendance'=>'Attendance','can_view_portfolio'=>'Portfolio','can_view_growth_timeline'=>'Growth','receives_digest'=>'Digest','can_consent_events'=>'Event consent'] as $field=>$label)<button wire:click="toggleAuthority({{ $student->id }}, '{{ $field }}')" class="rounded border px-2 py-1.5 text-xs font-bold {{ $student->pivot->{$field} ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-slate-200 text-slate-500' }}">{{ $label }}</button>@endforeach</div>
                             </div>
-                            <button wire:click="removeStudent({{ $student->id }})" 
-                                    wire:confirm="Are you sure you want to remove this student from {{ $parent->name }}?"
+                            @if(!$student->pivot->active_until || $student->pivot->active_until >= now()->toDateString())
+                                @unless($student->pivot->is_primary_contact)<button wire:click="makePrimary({{ $student->id }})" class="mt-3 w-full rounded-lg border border-sky-300 px-3 py-2 text-sm font-semibold text-sky-800">Make primary contact</button>@endunless
+                            <button wire:click="removeStudent({{ $student->id }})" wire:confirm="Deactivate this guardian relationship while retaining its history?"
                                     class="mt-3 w-full px-3 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition text-sm font-semibold">
-                                <i class="fas fa-times mr-2"></i>Remove
+                                <i class="fas fa-times mr-2"></i>Deactivate relationship
                             </button>
+                            @else<button wire:click="reactivateStudent({{ $student->id }})" class="mt-3 w-full rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white">Reactivate relationship</button>@endif
                         </div>
                     @endforeach
                 </div>
             </div>
         </div>
+
     @endif
 
     <!-- Available Students to Assign -->
@@ -76,6 +75,11 @@
             <h2 class="text-xl font-bold text-white">
                 <i class="fas fa-user-plus mr-2"></i>Available Students to Assign
             </h2>
+        </div>
+
+        <div class="grid gap-3 border-b bg-sky-50 p-6 md:grid-cols-3">
+            <label class="text-sm font-semibold">Relationship<select wire:model="relationshipType" class="mt-1 w-full rounded-lg border-slate-300">@foreach(['mother','father','guardian','grandparent','sibling','sponsor','other'] as $type)<option value="{{ $type }}">{{ ucfirst($type) }}</option>@endforeach</select></label>
+            @foreach(['canViewAcademics'=>'Academic access','canViewAttendance'=>'Attendance access','canViewPortfolio'=>'Portfolio access','canViewGrowthTimeline'=>'Growth timeline','receivesDigest'=>'Weekly digest','canConsentEvents'=>'Event consent'] as $field=>$label)<label class="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" wire:model="{{ $field }}" class="rounded">{{ $label }}</label>@endforeach
         </div>
 
         <!-- Filters -->

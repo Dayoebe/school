@@ -110,7 +110,7 @@ class SchoolCalendar extends Component
             return StudentRecord::query()->where('user_id', $user->id)->pluck('my_class_id')->filter();
         }
         if ($user->hasRole('parent')) {
-            $studentIds = ParentRecord::query()->where('user_id', $user->id)->whereNotNull('verified_at')->pluck('student_id');
+            $studentIds = ParentRecord::query()->active()->where('user_id', $user->id)->whereNotNull('verified_at')->pluck('student_id');
 
             return StudentRecord::query()->whereIn('user_id', $studentIds)->pluck('my_class_id')->filter();
         }

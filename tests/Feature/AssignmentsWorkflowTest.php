@@ -221,6 +221,8 @@ class AssignmentsWorkflowTest extends TestCase
         DB::table('parent_records')->insert([
             'user_id' => $parent->id,
             'student_id' => $child->id,
+            'verified_at' => now(),
+            'can_view_academics' => true,
             'created_at' => now(),
             'updated_at' => now(),
         ]);

@@ -80,6 +80,7 @@ class SchoolEventService
         }
 
         $link = ParentRecord::query()
+            ->active()
             ->where('user_id', $guardian->id)
             ->where('student_id', $student->id)
             ->whereNotNull('verified_at')

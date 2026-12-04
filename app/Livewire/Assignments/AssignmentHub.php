@@ -413,7 +413,7 @@ class AssignmentHub extends Component
         if ($user->hasRole('student')) {
             $query->whereHas('recipients', fn ($q) => $q->where('student_records.id', $user->studentRecord?->id ?? 0));
         } elseif ($user->hasRole('parent')) {
-            $childIds = $user->children()->with('studentRecord')->get()->pluck('studentRecord.id')->filter();
+            $childIds = $user->activeChildren()->wherePivot('can_view_academics', true)->with('studentRecord')->get()->pluck('studentRecord.id')->filter();
             $query->whereHas('recipients', fn ($q) => $q->whereIn('student_records.id', $childIds));
         } elseif (! $this->isAdministrator()) {
             $query->where('teacher_id', $user->id);
@@ -447,7 +447,7 @@ class AssignmentHub extends Component
             return $user->studentRecord?->id === $recordId;
         }
         if ($user->hasRole('parent')) {
-            return $user->children()->whereHas('studentRecord', fn ($q) => $q->whereKey($recordId))->exists();
+            return $user->activeChildren()->wherePivot('can_view_academics', true)->whereHas('studentRecord', fn ($q) => $q->whereKey($recordId))->exists();
         }
 
         return false;
@@ -523,7 +523,7 @@ class AssignmentHub extends Component
             $query->where('due_at', '<', now());
         }
         $selected = $this->selectedAssignmentId ? $this->findVisibleAssignment($this->selectedAssignmentId) : null;
-        $children = auth()->user()->hasRole('parent') ? auth()->user()->children()->with('studentRecord')->get()->pluck('studentRecord')->filter()->keyBy('id') : collect();
+        $children = auth()->user()->hasRole('parent') ? auth()->user()->activeChildren()->wherePivot('can_view_academics', true)->with('studentRecord')->get()->pluck('studentRecord')->filter()->keyBy('id') : collect();
 
         return view('livewire.assignments.assignment-hub', [
             'assignments' => $query->latest('published_at')->get(), 'selectedAssignment' => $selected,

@@ -6,6 +6,7 @@ use App\Models\User;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class AssignStudentsToParent extends Component
 {
@@ -17,6 +18,13 @@ class AssignStudentsToParent extends Component
     public $selectedSection = '';
     public $classes = [];
     public $sections; // Will be a collection
+    public string $relationshipType = 'guardian';
+    public bool $receivesDigest = false;
+    public bool $canViewAcademics = true;
+    public bool $canViewAttendance = true;
+    public bool $canViewPortfolio = true;
+    public bool $canViewGrowthTimeline = true;
+    public bool $canConsentEvents = false;
     
     protected $queryString = ['search'];
 
@@ -82,6 +90,11 @@ class AssignStudentsToParent extends Component
 
     public function assignStudent($studentId)
     {
+        $this->validate([
+            'relationshipType' => ['required', Rule::in(['mother', 'father', 'guardian', 'grandparent', 'sibling', 'sponsor', 'other'])],
+            'receivesDigest' => ['boolean'], 'canViewAcademics' => ['boolean'], 'canViewAttendance' => ['boolean'],
+            'canViewPortfolio' => ['boolean'], 'canViewGrowthTimeline' => ['boolean'], 'canConsentEvents' => ['boolean'],
+        ]);
         $student = User::role('student')
             ->where('school_id', auth()->user()->school_id)
             ->findOrFail($studentId);
@@ -102,7 +115,14 @@ class AssignStudentsToParent extends Component
         DB::table('parent_records')->insert([
             'user_id' => $this->parent->id,
             'student_id' => $studentId,
-            'can_consent_events' => false,
+            'relationship_type' => $this->relationshipType,
+            'is_primary_contact' => !DB::table('parent_records')->where('student_id', $studentId)->whereNull('active_until')->exists(),
+            'receives_digest' => $this->receivesDigest,
+            'can_view_academics' => $this->canViewAcademics,
+            'can_view_attendance' => $this->canViewAttendance,
+            'can_view_portfolio' => $this->canViewPortfolio,
+            'can_view_growth_timeline' => $this->canViewGrowthTimeline,
+            'can_consent_events' => $this->canConsentEvents,
             'verified_at' => now(),
             'verified_by' => auth()->id(),
             'created_at' => now(),
@@ -132,14 +152,48 @@ class AssignStudentsToParent extends Component
         session()->flash('success', $allowed ? 'Event consent authority granted.' : 'Event consent authority revoked.');
     }
 
+    public function toggleAuthority(int $studentId, string $field): void
+    {
+        $allowed = ['receives_digest', 'can_view_academics', 'can_view_attendance', 'can_view_portfolio', 'can_view_growth_timeline', 'can_consent_events'];
+        abort_unless(in_array($field, $allowed, true), 422);
+        $link = \App\Models\ParentRecord::query()
+            ->where('user_id', $this->parent->id)->where('student_id', $studentId)
+            ->whereHas('student', fn ($query) => $query->where('school_id', auth()->user()->school_id))->firstOrFail();
+        $link->update([$field => !$link->{$field}, 'verified_at' => now(), 'verified_by' => auth()->id()]);
+    }
+
+    public function makePrimary(int $studentId): void
+    {
+        DB::transaction(function () use ($studentId): void {
+            $student = User::role('student')->where('school_id', auth()->user()->school_id)->lockForUpdate()->findOrFail($studentId);
+            $link = \App\Models\ParentRecord::query()->where('user_id', $this->parent->id)->where('student_id', $student->id)->active()->firstOrFail();
+            \App\Models\ParentRecord::query()->where('student_id', $student->id)->update(['is_primary_contact' => false]);
+            $link->update(['is_primary_contact' => true, 'verified_at' => now(), 'verified_by' => auth()->id()]);
+        });
+    }
+
+    public function reactivateStudent(int $studentId): void
+    {
+        DB::transaction(function () use ($studentId): void {
+            $link = \App\Models\ParentRecord::query()->where('user_id', $this->parent->id)->where('student_id', $studentId)
+                ->whereHas('student', fn ($query) => $query->where('school_id', auth()->user()->school_id))->lockForUpdate()->firstOrFail();
+            $hasPrimary = \App\Models\ParentRecord::query()->active()->where('student_id', $studentId)->where('is_primary_contact', true)->exists();
+            $link->update(['active_from' => today(), 'active_until' => null, 'is_primary_contact' => !$hasPrimary, 'verified_at' => now(), 'verified_by' => auth()->id()]);
+        });
+    }
+
     public function removeStudent($studentId)
     {
-        DB::table('parent_records')
-            ->where('user_id', $this->parent->id)
-            ->where('student_id', $studentId)
-            ->delete();
-        
-        session()->flash('success', 'Student removed successfully');
+        DB::transaction(function () use ($studentId): void {
+            $link = \App\Models\ParentRecord::query()->where('user_id', $this->parent->id)->where('student_id', $studentId)
+                ->whereHas('student', fn ($query) => $query->where('school_id', auth()->user()->school_id))->lockForUpdate()->firstOrFail();
+            $wasPrimary = $link->is_primary_contact;
+            $link->update(['active_until' => today()->subDay(), 'is_primary_contact' => false, 'verified_by' => auth()->id()]);
+            if ($wasPrimary) {
+                \App\Models\ParentRecord::query()->active()->where('student_id', $studentId)->oldest('id')->first()?->update(['is_primary_contact' => true]);
+            }
+        });
+        session()->flash('success', 'Guardian relationship deactivated; its history was retained.');
         $this->dispatch('student-removed');
     }
 
