@@ -50,6 +50,14 @@
                                     </p>
                                 </div>
                             </div>
+                            <div class="mt-3 rounded-lg border border-green-200 bg-white p-3">
+                                <p class="text-xs font-semibold text-gray-700">Event consent: {{ $student->pivot->can_consent_events ? 'Authorised' : 'Not authorised' }}</p>
+                                <button wire:click="setEventConsent({{ $student->id }}, {{ $student->pivot->can_consent_events ? 'false' : 'true' }})"
+                                        wire:confirm="{{ $student->pivot->can_consent_events ? 'Revoke' : 'Grant' }} permission for this guardian to consent to school events for {{ $student->name }}?"
+                                        class="mt-2 text-xs font-bold {{ $student->pivot->can_consent_events ? 'text-red-700' : 'text-sky-700' }}">
+                                    {{ $student->pivot->can_consent_events ? 'Revoke authority' : 'Grant authority' }}
+                                </button>
+                            </div>
                             <button wire:click="removeStudent({{ $student->id }})" 
                                     wire:confirm="Are you sure you want to remove this student from {{ $parent->name }}?"
                                     class="mt-3 w-full px-3 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition text-sm font-semibold">

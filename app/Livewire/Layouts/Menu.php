@@ -71,6 +71,20 @@ class Menu extends Component
             ],
             [
                 'type' => 'menu-item',
+                'text' => 'Family Events',
+                'icon' => 'fas fa-calendar-check',
+                'route' => 'events.family',
+                'permissions' => ['view family events'],
+            ],
+            [
+                'type' => 'menu-item',
+                'text' => 'School Calendar',
+                'icon' => 'fas fa-calendar-days',
+                'route' => 'events.calendar',
+                'permissions' => ['view school events'],
+            ],
+            [
+                'type' => 'menu-item',
                 'text' => 'My Learning',
                 'icon' => 'fas fa-graduation-cap',
                 'submenu' => [
@@ -199,6 +213,13 @@ class Menu extends Component
                 'icon' => 'fas fa-boxes-stacked',
                 'route' => 'school-resources.index',
                 'permissions' => ['read school resources'],
+            ],
+            [
+                'type' => 'menu-item',
+                'text' => 'School Events',
+                'icon' => 'fas fa-calendar-check',
+                'route' => 'events.manage',
+                'permissions' => ['manage school events'],
             ],
             [
                 'type' => 'menu-item',

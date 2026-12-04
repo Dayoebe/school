@@ -128,6 +128,23 @@ Focused resource verification:
 - Coverage includes schema/defaults, creation, atomic issue, stock conservation, cross-school and excess-loan rejection, idempotent returns, history-preserving archival, tenant-scoped views and dedicated management authorization.
 - Current complete automated suite: **37 tests, 206 assertions** against `DB_DATABASE=testing`.
 
+## School events and guardian consent completed
+
+- Added a school-scoped draft, publish, cancel and complete lifecycle; published records cannot be silently edited.
+- Added optional class targeting and prepared one response record per active targeted student at publication time.
+- Added a read-only monthly calendar that exposes only published events for the signed-in role and, for students and parents, their linked classes.
+- Added a separate parent workspace that exposes only verified parent-child links in the same school.
+- Added explicit per-child guardian consent authority. Existing links are verified for continuity but do not silently gain consent authority; authorized managers grant or revoke it in the existing assignment screen.
+- Enforced response deadlines, emergency contacts, transactional capacity checks and waitlisting.
+- Retained cancellation reasons, consent actors/timestamps and append-only response/attendance snapshots.
+- Attendance cannot be recorded before the event starts. No reminder jobs, mail or scheduled delivery tables were enabled.
+
+Focused event verification:
+
+- Event workflow suite: **8 tests, 27 assertions** against `DB_DATABASE=testing`.
+- Coverage includes additive schema, targeted publication, cross-school isolation, guardian authority, consent delegation, emergency contacts, capacity waitlisting, traceable changes, cancellation retention, attendance timing and permission-scoped workspaces.
+- Current complete automated suite: **45 tests, 233 assertions** against `DB_DATABASE=testing`.
+
 ## Remaining roadmap
 
 | Phase | Scope | State |
@@ -135,7 +152,7 @@ Focused resource verification:
 | Foundation | Queue/jobs, health/readiness, security headers, no-cache controls | Code complete; migration/runtime deployment pending |
 | Teaching | Assignments, structured questions, submissions, grading, reminders | Core complete; reminders/mail and deployment pending |
 | Admissions | Documents, interviews, notes, offers, fee confirmation | Core complete; mail and deployment pending |
-| Community | Staff, resources, calendar/events, content review | Staff and resources complete; events and content review pending |
+| Community | Staff, resources, calendar/events, content review | Staff, resources and queue-free event core complete; content review and reminders pending |
 | Family | Multi-guardian model, appointments, alerts, weekly digest | Pending |
 | Finance | Approval, ledger, reconciliation, receipts, then disabled-by-default providers | Pending |
 | Student development | Recognition, birthdays, consent-driven memory books | Pending |

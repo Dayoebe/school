@@ -105,3 +105,13 @@ The management and public-visibility paths passed against the isolated `testing`
 - starts empty and does not fabricate or import inventory.
 
 The stock, issue, return, school-scope and archival paths passed against the isolated `testing` database. Back up and review the pending migration set before operational application, then sync permissions and enter only physically verified resources.
+
+`2026_12_04_120000_create_school_events_tables.php` is pending on the operational database. It:
+
+- adds explicit event-consent authority and verification metadata to existing parent-child links, backfilling only verification time for existing administrator-created links and leaving consent authority off;
+- creates school-scoped events, class targets, student-record responses and append-only response history;
+- starts with no event rows and does not copy WaterSpring data;
+- creates no reminder-delivery table and enables no queue, mail or scheduler work;
+- retains responses and cancellation reasons through the application lifecycle; rollback removes the new module tables and consent metadata, so prefer retaining collected data over rolling back after use.
+
+The event lifecycle passed against the isolated `testing` database. Before operational application, create a verified backup, review guardian consent delegates, sync permissions, and publish only reviewed Elite events.

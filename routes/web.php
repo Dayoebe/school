@@ -47,6 +47,9 @@ use App\Livewire\OpenLearning\Workspace as OpenLearningWorkspace;
 use App\Livewire\Assignments\AssignmentHub;
 use App\Livewire\Staff\ManageStaffDirectory;
 use App\Livewire\Resources\ManageSchoolResources;
+use App\Livewire\Events\ManageEvents;
+use App\Livewire\Events\FamilyEvents;
+use App\Livewire\Events\SchoolCalendar;
 use App\Http\Middleware\EnsureAcademicYearIsSet;
 use App\Http\Middleware\EnsureSemesterIsSet;
 use App\Http\Controllers\OperationalHealthController;
@@ -462,6 +465,18 @@ Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Midd
     Route::get('/school-resources', ManageSchoolResources::class)
         ->middleware('permission:read school resources')
         ->name('school-resources.index');
+
+    Route::get('/school-events', ManageEvents::class)
+        ->middleware('permission:manage school events')
+        ->name('events.manage');
+
+    Route::get('/family-events', FamilyEvents::class)
+        ->middleware('permission:view family events')
+        ->name('events.family');
+
+    Route::get('/school-calendar', SchoolCalendar::class)
+        ->middleware('permission:view school events')
+        ->name('events.calendar');
 
     Route::get('/students', ManageStudents::class)
         ->middleware('permission:read student')

@@ -102,12 +102,34 @@ class AssignStudentsToParent extends Component
         DB::table('parent_records')->insert([
             'user_id' => $this->parent->id,
             'student_id' => $studentId,
+            'can_consent_events' => false,
+            'verified_at' => now(),
+            'verified_by' => auth()->id(),
             'created_at' => now(),
             'updated_at' => now(),
         ]);
         
         session()->flash('success', 'Student assigned successfully');
         $this->dispatch('student-assigned');
+    }
+
+    public function setEventConsent($studentId, bool $allowed): void
+    {
+        $student = User::role('student')
+            ->where('school_id', auth()->user()->school_id)
+            ->findOrFail($studentId);
+        $updated = DB::table('parent_records')
+            ->where('user_id', $this->parent->id)
+            ->where('student_id', $student->id)
+            ->update([
+                'can_consent_events' => $allowed,
+                'verified_at' => now(),
+                'verified_by' => auth()->id(),
+                'updated_at' => now(),
+            ]);
+
+        abort_unless($updated > 0, 404);
+        session()->flash('success', $allowed ? 'Event consent authority granted.' : 'Event consent authority revoked.');
     }
 
     public function removeStudent($studentId)

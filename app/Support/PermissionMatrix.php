@@ -32,6 +32,8 @@ class PermissionMatrix
             'manage staff directory',
             'read school resources',
             'manage school resources',
+            'view school events',
+            'manage school events',
 
             'read student',
             'create student',
@@ -182,6 +184,7 @@ class PermissionMatrix
             'view dashboard',
             'manage own profile',
             'change own password',
+            'view school events',
 
             'read student',
             'access intervention alerts',
@@ -241,6 +244,7 @@ class PermissionMatrix
             'view dashboard',
             'manage own profile',
             'change own password',
+            'view school events',
             'view result',
             'view exam paper',
             'take cbt exam',
@@ -261,6 +265,7 @@ class PermissionMatrix
             'view dashboard',
             'manage own profile',
             'change own password',
+            'view school events',
             'view result',
             'view exam paper',
             'view cbt result',
@@ -277,6 +282,7 @@ class PermissionMatrix
             'view child portfolio',
             'access classpilot',
             'use classpilot family',
+            'view family events',
         ];
 
         $basicUser = [
@@ -344,6 +350,8 @@ class PermissionMatrix
             'manage staff directory',
             'read school resources',
             'manage school resources',
+            'view school events',
+            'manage school events',
 
             'read student',
             'create student',
@@ -446,6 +454,7 @@ class PermissionMatrix
             'submit assignment',
             'grade assignment',
             'view child assignment',
+            'view family events',
 
             'read timetable',
             'create timetable',

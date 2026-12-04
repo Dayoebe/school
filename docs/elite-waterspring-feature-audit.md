@@ -68,7 +68,7 @@ Status definitions: **Present** means an Elite route/component/model was found; 
 | Paystack / Flutterwave | Missing | clients, signatures, callbacks, webhooks, status commands | Keep disabled until Elite credentials are configured; never copy keys |
 | Staff directory | Present / deployment pending | departments, existing-account profiles, private-by-default team pages | Apply the additive migration after backup; review and publish profiles explicitly |
 | Resources / library / assets | Present / deployment pending | school-scoped stock, atomic loans/returns and recoverable archival are adapted | Apply the additive migration after backup; create only verified inventory records |
-| Calendar / events / RSVP | Missing | events, guardian responses/consent and reminders | Port with school scope and consent-aware family views |
+| Calendar / events / RSVP | Core present / deployment pending | school-scoped event lifecycle, class targeting, explicit guardian consent, RSVP history and attendance are adapted | Apply the additive migration after backup; reminders remain disabled pending worker/mail acceptance |
 | Notices / broadcasts | Present | WaterSpring uses queued broadcast delivery and richer event reminders | Preserve current notices; add retry/idempotency around new deliveries |
 | Gallery / media library | Present / Partial | governed media access and content reviews | Port governance columns and review service before public expansion |
 | Content review / approval | Missing | review records and approval service | Reuse for public media, events, recognition and memory books |
@@ -83,7 +83,7 @@ Status definitions: **Present** means an Elite route/component/model was found; 
 
 ## Missing implementation inventory
 
-The initial audit found 24 WaterSpring Livewire components absent from Elite, including assignments, appointments, birthdays, calendar/events, clubs, payments, memory books, operations health, recognition, resources, staff and transport. Assignments, staff and resources have since been adapted in controlled slices; the remaining items are dependency graphs, not copy lists. For example, appointments require availability and delivery tables; payments require provider-neutral ledger records, signature verification, callback/webhook routes and reconciliation; memory books require consent and media access.
+The initial audit found 24 WaterSpring Livewire components absent from Elite, including assignments, appointments, birthdays, calendar/events, clubs, payments, memory books, operations health, recognition, resources, staff and transport. Assignments, staff, resources and the queue-free event core have since been adapted in controlled slices; the remaining items are dependency graphs, not copy lists. For example, appointments require availability and delivery tables; payments require provider-neutral ledger records, signature verification, callback/webhook routes and reconciliation; memory books require consent and media access.
 
 WaterSpring also contains 13 additional console commands, four jobs, 14 mail classes, five security/account middleware classes, and three feature configuration files. Enabling their schedules before queue, mail, provider configuration, and idempotency are ready would be unsafe.
 
@@ -112,7 +112,7 @@ Do not port WaterSpring's result-assessment migration, two-CA validation, result
 2. Queue/jobs foundation, security middleware and secret-safe health/readiness endpoints.
 3. Assignments and structured questions with notifications disabled until mail/worker acceptance.
 4. Admissions pipeline and document access.
-5. Staff directory and resources (adapted), then calendar/events and content governance.
+5. Staff directory, resources and calendar/events (adapted), then content governance.
 6. Multi-guardian expansion, appointments, attendance alerts and weekly digest.
 7. Provider-neutral fee ledger, approval, receipts and reconciliation; payment providers last and disabled by default.
 8. Recognition/birthdays, then consent-driven memory books.

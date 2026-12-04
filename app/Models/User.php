@@ -161,12 +161,14 @@ public function parentRecord()
 
     public function parents()
     {
-        return $this->belongsToMany(User::class, 'parent_records', 'student_id', 'user_id');
+        return $this->belongsToMany(User::class, 'parent_records', 'student_id', 'user_id')
+            ->withPivot(['can_consent_events', 'verified_at', 'verified_by']);
     }
 
     public function children()
     {
-        return $this->belongsToMany(User::class, 'parent_records', 'user_id', 'student_id');
+        return $this->belongsToMany(User::class, 'parent_records', 'user_id', 'student_id')
+            ->withPivot(['can_consent_events', 'verified_at', 'verified_by']);
     }
 
     public function broadcastMessageRecipients()
