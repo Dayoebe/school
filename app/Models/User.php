@@ -144,6 +144,11 @@ public function parentRecord()
     {
         return $this->hasOne(StaffProfile::class);
     }
+
+    public function resourceLoans()
+    {
+        return $this->hasMany(SchoolResourceLoan::class, 'borrower_id');
+    }
     public function studentRecord()
     {
         return $this->hasOne(StudentRecord::class);

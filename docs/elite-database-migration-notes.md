@@ -95,3 +95,13 @@ New submissions use private local storage. The migration and lifecycle tests pas
 - removes only the two new empty-module tables on rollback.
 
 The management and public-visibility paths passed against the isolated `testing` database. Before applying it operationally, create a fresh verified backup, sync the permission matrix, create departments, then review each profile before enabling public visibility.
+
+`2026_12_04_110000_create_school_resources_tables.php` is pending on the operational database. It:
+
+- creates new school-scoped resource and loan tables without altering existing media, fee or user records;
+- stores the school directly on both resource and loan rows for explicit tenant filtering;
+- preserves issued/received-by history with nullable operator references and restricts hard deletion of referenced resources or borrowers;
+- soft-archives resources while retaining completed loan records;
+- starts empty and does not fabricate or import inventory.
+
+The stock, issue, return, school-scope and archival paths passed against the isolated `testing` database. Back up and review the pending migration set before operational application, then sync permissions and enter only physically verified resources.

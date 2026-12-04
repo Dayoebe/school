@@ -195,6 +195,13 @@ class Menu extends Component
             ],
             [
                 'type' => 'menu-item',
+                'text' => 'Resources & Assets',
+                'icon' => 'fas fa-boxes-stacked',
+                'route' => 'school-resources.index',
+                'permissions' => ['read school resources'],
+            ],
+            [
+                'type' => 'menu-item',
                 'text' => 'Students',
                 'icon' => 'fas fa-user-graduate',
                 'permissions' => ['read student', 'create student', 'promote student', 'read promotion'],

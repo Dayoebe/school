@@ -30,6 +30,8 @@ class PermissionMatrix
             'update teacher',
             'delete teacher',
             'manage staff directory',
+            'read school resources',
+            'manage school resources',
 
             'read student',
             'create student',
@@ -340,6 +342,8 @@ class PermissionMatrix
             'update teacher',
             'delete teacher',
             'manage staff directory',
+            'read school resources',
+            'manage school resources',
 
             'read student',
             'create student',

@@ -56,6 +56,16 @@ class School extends Model
         return $this->hasMany(StaffProfile::class);
     }
 
+    public function resources(): HasMany
+    {
+        return $this->hasMany(SchoolResource::class);
+    }
+
+    public function resourceLoans(): HasMany
+    {
+        return $this->hasMany(SchoolResourceLoan::class);
+    }
+
     /**
      * Get all of the MyClasses for the School.
      */

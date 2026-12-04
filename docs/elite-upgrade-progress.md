@@ -112,6 +112,22 @@ Focused staff-directory verification:
 - Coverage includes additive schema/default privacy, same-school staff linking without identity mutation, immutable profile-account linkage, cross-school/non-staff denial, public filtering, locked/inactive-account filtering and unauthorized workspace denial.
 - Current complete automated suite: **30 tests, 163 assertions** against `DB_DATABASE=testing`.
 
+## School resources and loans completed
+
+- Added school-scoped library, inventory and asset records with quantity, available stock, location, condition, acquisition and optional cost metadata.
+- Added school-scoped loan records linked to existing users, with issuer, borrower, due date, receiver, return condition and retained notes.
+- Stock issue and return operations use database transactions and row locks; excess issue, cross-school borrowers and repeated returns are rejected.
+- Resource quantities cannot be reduced below active issued stock, and damaged/retired items are not offered for issue.
+- Replaced permanent deletion with soft archival, blocked archival while any loan is active, and retained completed loan history after archival.
+- Added separate read/manage permissions, dashboard navigation, responsive empty states and explicit overdue indicators.
+- No reminder delivery or scheduled notification was enabled; those remain gated on the pending queue worker and mail acceptance.
+
+Focused resource verification:
+
+- Resource workflow suite: **7 tests, 43 assertions** against `DB_DATABASE=testing`.
+- Coverage includes schema/defaults, creation, atomic issue, stock conservation, cross-school and excess-loan rejection, idempotent returns, history-preserving archival, tenant-scoped views and dedicated management authorization.
+- Current complete automated suite: **37 tests, 206 assertions** against `DB_DATABASE=testing`.
+
 ## Remaining roadmap
 
 | Phase | Scope | State |
@@ -119,7 +135,7 @@ Focused staff-directory verification:
 | Foundation | Queue/jobs, health/readiness, security headers, no-cache controls | Code complete; migration/runtime deployment pending |
 | Teaching | Assignments, structured questions, submissions, grading, reminders | Core complete; reminders/mail and deployment pending |
 | Admissions | Documents, interviews, notes, offers, fee confirmation | Core complete; mail and deployment pending |
-| Community | Staff, resources, calendar/events, content review | Staff directory complete; resources, events and content review pending |
+| Community | Staff, resources, calendar/events, content review | Staff and resources complete; events and content review pending |
 | Family | Multi-guardian model, appointments, alerts, weekly digest | Pending |
 | Finance | Approval, ledger, reconciliation, receipts, then disabled-by-default providers | Pending |
 | Student development | Recognition, birthdays, consent-driven memory books | Pending |

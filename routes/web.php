@@ -46,6 +46,7 @@ use App\Livewire\ClassPilot\Workspace as ClassPilotWorkspace;
 use App\Livewire\OpenLearning\Workspace as OpenLearningWorkspace;
 use App\Livewire\Assignments\AssignmentHub;
 use App\Livewire\Staff\ManageStaffDirectory;
+use App\Livewire\Resources\ManageSchoolResources;
 use App\Http\Middleware\EnsureAcademicYearIsSet;
 use App\Http\Middleware\EnsureSemesterIsSet;
 use App\Http\Controllers\OperationalHealthController;
@@ -457,6 +458,10 @@ Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Midd
     Route::get('/staff-directory', ManageStaffDirectory::class)
         ->middleware('permission:manage staff directory')
         ->name('staff-directory.index');
+
+    Route::get('/school-resources', ManageSchoolResources::class)
+        ->middleware('permission:read school resources')
+        ->name('school-resources.index');
 
     Route::get('/students', ManageStudents::class)
         ->middleware('permission:read student')
