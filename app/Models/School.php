@@ -46,6 +46,16 @@ class School extends Model
         return $this->hasMany(User::class);
     }
 
+    public function staffDepartments(): HasMany
+    {
+        return $this->hasMany(StaffDepartment::class);
+    }
+
+    public function staffProfiles(): HasMany
+    {
+        return $this->hasMany(StaffProfile::class);
+    }
+
     /**
      * Get all of the MyClasses for the School.
      */

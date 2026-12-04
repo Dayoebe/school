@@ -29,6 +29,7 @@ class PermissionMatrix
             'create teacher',
             'update teacher',
             'delete teacher',
+            'manage staff directory',
 
             'read student',
             'create student',
@@ -338,6 +339,7 @@ class PermissionMatrix
             'create teacher',
             'update teacher',
             'delete teacher',
+            'manage staff directory',
 
             'read student',
             'create student',

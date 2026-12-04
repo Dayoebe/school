@@ -18,7 +18,7 @@ class PublicSeo
     {
         $pages = [];
 
-        foreach (['home', 'about', 'academics', 'why-elites', 'admission', 'gallery', 'contact'] as $routeName) {
+        foreach (['home', 'about', 'academics', 'why-elites', 'admission', 'gallery', 'team', 'contact'] as $routeName) {
             $pages[$routeName] = self::pageMeta($routeName, $settings);
         }
 
@@ -30,7 +30,7 @@ class PublicSeo
      */
     public static function pageMeta(?string $routeName, array $settings): array
     {
-        $routeName = in_array($routeName, ['home', 'about', 'academics', 'why-elites', 'admission', 'gallery', 'contact'], true)
+        $routeName = in_array($routeName, ['home', 'about', 'academics', 'why-elites', 'admission', 'gallery', 'team', 'contact'], true)
             ? $routeName
             : 'home';
 
@@ -81,6 +81,15 @@ class PublicSeo
                 'description' => self::plain((string) data_get($settings, 'gallery_page.hero_description', $defaultDescription)),
                 'summary' => 'A public gallery of school events, classroom activities, sports, clubs, leadership experiences, and student milestones.',
                 'changefreq' => 'weekly',
+                'priority' => '0.7',
+                'schemaType' => 'CollectionPage',
+            ],
+            'team' => [
+                'label' => 'Our Team',
+                'title' => 'Our Team | '.$siteName,
+                'description' => 'Meet the published leadership, teaching, support, and operational team profiles at '.$siteName.'.',
+                'summary' => 'Published staff profiles curated by the school, grouped by active departments and roles.',
+                'changefreq' => 'monthly',
                 'priority' => '0.7',
                 'schemaType' => 'CollectionPage',
             ],

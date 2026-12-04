@@ -45,6 +45,7 @@ use App\Livewire\Students\PortfolioHub;
 use App\Livewire\ClassPilot\Workspace as ClassPilotWorkspace;
 use App\Livewire\OpenLearning\Workspace as OpenLearningWorkspace;
 use App\Livewire\Assignments\AssignmentHub;
+use App\Livewire\Staff\ManageStaffDirectory;
 use App\Http\Middleware\EnsureAcademicYearIsSet;
 use App\Http\Middleware\EnsureSemesterIsSet;
 use App\Http\Controllers\OperationalHealthController;
@@ -146,6 +147,9 @@ Route::get('/admission/offer/{reference}/{token}', [AdmissionOfferController::cl
 Route::post('/admission/offer/{reference}/{token}', [AdmissionOfferController::class, 'accept'])
     ->middleware('throttle:10,1')->name('admission.offer.accept');
 Route::get('/gallery', [PageController::class, 'gallery'])->name('gallery');
+Route::get('/team', [PageController::class, 'team'])->name('team');
+Route::get('/team/{staffProfile}', [PageController::class, 'staffProfile'])
+    ->whereNumber('staffProfile')->name('team.profile');
 Route::get('/open-learning', OpenLearningWorkspace::class)
     ->middleware('throttle:120,1')
     ->name('open-learning');
@@ -450,6 +454,10 @@ Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Midd
 */
 
 Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Middleware\EnsureSuperAdminHasSchoolId'])->group(function () {
+    Route::get('/staff-directory', ManageStaffDirectory::class)
+        ->middleware('permission:manage staff directory')
+        ->name('staff-directory.index');
+
     Route::get('/students', ManageStudents::class)
         ->middleware('permission:read student')
         ->name('students.index');

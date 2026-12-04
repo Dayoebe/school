@@ -188,6 +188,13 @@ class Menu extends Component
             ],
             [
                 'type' => 'menu-item',
+                'text' => 'Staff Directory',
+                'icon' => 'fas fa-address-card',
+                'route' => 'staff-directory.index',
+                'permissions' => ['manage staff directory'],
+            ],
+            [
+                'type' => 'menu-item',
                 'text' => 'Students',
                 'icon' => 'fas fa-user-graduate',
                 'permissions' => ['read student', 'create student', 'promote student', 'read promotion'],

@@ -66,7 +66,7 @@ Status definitions: **Present** means an Elite route/component/model was found; 
 | Fee catalogue / invoices | Present / Partial | class scope, approval workflow, pricing defaults, payment ledger and balances | Port approval/catalogue schema before payment providers |
 | Payment recording / reconciliation / reversal / receipts | Missing | ledger, attempts, transactions, reconciliation and receipt controller | Port provider-neutral ledger first with idempotency and audit history |
 | Paystack / Flutterwave | Missing | clients, signatures, callbacks, webhooks, status commands | Keep disabled until Elite credentials are configured; never copy keys |
-| Staff directory | Missing | departments, profiles, team pages | Port with explicit public/private fields and Elite branding |
+| Staff directory | Present / deployment pending | departments, existing-account profiles, private-by-default team pages | Apply the additive migration after backup; review and publish profiles explicitly |
 | Calendar / events / RSVP | Missing | events, guardian responses/consent and reminders | Port with school scope and consent-aware family views |
 | Notices / broadcasts | Present | WaterSpring uses queued broadcast delivery and richer event reminders | Preserve current notices; add retry/idempotency around new deliveries |
 | Gallery / media library | Present / Partial | governed media access and content reviews | Port governance columns and review service before public expansion |
@@ -111,7 +111,7 @@ Do not port WaterSpring's result-assessment migration, two-CA validation, result
 2. Queue/jobs foundation, security middleware and secret-safe health/readiness endpoints.
 3. Assignments and structured questions with notifications disabled until mail/worker acceptance.
 4. Admissions pipeline and document access.
-5. Staff directory, resources, calendar/events and content governance.
+5. Staff directory (adapted), then resources, calendar/events and content governance.
 6. Multi-guardian expansion, appointments, attendance alerts and weekly digest.
 7. Provider-neutral fee ledger, approval, receipts and reconciliation; payment providers last and disabled by default.
 8. Recognition/birthdays, then consent-driven memory books.

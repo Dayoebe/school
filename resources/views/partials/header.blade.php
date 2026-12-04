@@ -9,6 +9,7 @@
     $discoverNavItems = [
         ['label' => 'About', 'route' => 'about'],
         ['label' => 'Academics', 'route' => 'academics'],
+        ['label' => 'Our Team', 'route' => 'team'],
         ['label' => 'Open Learning', 'route' => 'open-learning'],
         ['label' => 'Why Elites', 'route' => 'why-elites'],
     ];

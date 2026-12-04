@@ -85,3 +85,13 @@ It does not alter results, academic records, parent links or existing teaching d
 - leaves all existing admission statuses and records unchanged.
 
 New submissions use private local storage. The migration and lifecycle tests passed only against the isolated `testing` database. Review the one existing operational admission and create a fresh verified backup before applying it.
+
+`2026_12_04_100000_create_staff_directory_tables.php` is pending on the operational database. It:
+
+- creates new `staff_departments` and `staff_profiles` tables scoped directly to a school;
+- links profiles to existing users instead of creating or rewriting staff accounts;
+- defaults every profile to private and every new department to active;
+- starts empty and performs no role, user or profile backfill;
+- removes only the two new empty-module tables on rollback.
+
+The management and public-visibility paths passed against the isolated `testing` database. Before applying it operationally, create a fresh verified backup, sync the permission matrix, create departments, then review each profile before enabling public visibility.

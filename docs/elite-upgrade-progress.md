@@ -1,6 +1,6 @@
 # Elite Upgrade Progress
 
-Last updated: 2026-12-03  
+Last updated: 2026-12-04
 Branch: `feature/waterspring-feature-parity`
 
 ## Completed before this parity branch
@@ -96,6 +96,22 @@ Focused admissions verification:
 - Coverage includes additive schema, full review/interview/offer/acceptance/fee/enrolment flow, hashed-token privacy, random credentials, cross-school denial, append-only notes, school-scoped workspace results, private document authorization and private public-form uploads.
 - The admissions migration has not been applied to operational `elites`.
 
+## Staff directory completed
+
+- Added school-scoped staff departments and profiles without copying WaterSpring rows or creating a second staff-account system.
+- Directory profiles can link only existing same-school accounts with staff roles; profile editing cannot change the linked account, role, email, phone, password or other identity data.
+- Public visibility defaults to off and must be enabled explicitly by an authorized manager.
+- Public team queries exclude private profiles, inactive departments, locked accounts, soft-deleted accounts and profiles from another school.
+- Public pages expose approved professional fields only; account email, phone and other private user data are not rendered.
+- Added responsive dashboard management, public team and profile pages, role-matrix registration, navigation and SEO/sitemap metadata.
+- The migration starts empty and has been exercised only against the isolated `testing` database.
+
+Focused staff-directory verification:
+
+- Staff-directory suite: **5 tests, 31 assertions** against `DB_DATABASE=testing`.
+- Coverage includes additive schema/default privacy, same-school staff linking without identity mutation, immutable profile-account linkage, cross-school/non-staff denial, public filtering, locked/inactive-account filtering and unauthorized workspace denial.
+- Current complete automated suite: **30 tests, 163 assertions** against `DB_DATABASE=testing`.
+
 ## Remaining roadmap
 
 | Phase | Scope | State |
@@ -103,7 +119,7 @@ Focused admissions verification:
 | Foundation | Queue/jobs, health/readiness, security headers, no-cache controls | Code complete; migration/runtime deployment pending |
 | Teaching | Assignments, structured questions, submissions, grading, reminders | Core complete; reminders/mail and deployment pending |
 | Admissions | Documents, interviews, notes, offers, fee confirmation | Core complete; mail and deployment pending |
-| Community | Staff, resources, calendar/events, content review | Pending |
+| Community | Staff, resources, calendar/events, content review | Staff directory complete; resources, events and content review pending |
 | Family | Multi-guardian model, appointments, alerts, weekly digest | Pending |
 | Finance | Approval, ledger, reconciliation, receipts, then disabled-by-default providers | Pending |
 | Student development | Recognition, birthdays, consent-driven memory books | Pending |

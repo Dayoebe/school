@@ -135,10 +135,15 @@ public function parentRecord()
 /**
  * Get the teacher record for this user (if teacher)
  */
-public function teacherRecord()
-{
-    return $this->hasOne(TeacherRecord::class);
-}
+    public function teacherRecord()
+    {
+        return $this->hasOne(TeacherRecord::class);
+    }
+
+    public function staffProfile()
+    {
+        return $this->hasOne(StaffProfile::class);
+    }
     public function studentRecord()
     {
         return $this->hasOne(StudentRecord::class);
