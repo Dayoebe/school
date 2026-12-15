@@ -1,7 +1,7 @@
 <div class="space-y-6">
     <section class="overflow-hidden rounded-3xl bg-sky-950 text-white shadow-xl">
         <div class="grid gap-6 px-6 py-8 lg:grid-cols-[1fr_auto] lg:items-end lg:px-9">
-            <div><p class="text-xs font-black uppercase tracking-[0.22em] text-amber-300">Achievement · Character · Growth</p><h1 class="mt-3 text-3xl font-black sm:text-4xl">Watersprings Dojo</h1><p class="mt-3 max-w-3xl leading-7 text-sky-100">A traceable positive-recognition programme connecting classroom achievements, personal development, House participation and class-specific Face of the Week nominations.</p></div>
+            <div><p class="text-xs font-black uppercase tracking-[0.22em] text-amber-300">Achievement · Character · Growth</p><h1 class="mt-3 text-3xl font-black sm:text-4xl">{{ auth()->user()?->school?->name ?? config('app.name') }} Dojo</h1><p class="mt-3 max-w-3xl leading-7 text-sky-100">A traceable positive-recognition programme connecting classroom achievements, personal development, House participation and class-specific Face of the Week nominations.</p></div>
             <div class="rounded-2xl border border-white/20 bg-white/10 px-5 py-4 text-sm"><strong class="block text-amber-300">Ledger protected</strong><span class="mt-1 block text-sky-100">Every approved point and correction keeps its own audit record.</span></div>
         </div>
         <nav class="flex gap-2 overflow-x-auto border-t border-white/10 px-4 py-3" aria-label="Dojo sections">

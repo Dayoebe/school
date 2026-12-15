@@ -8,7 +8,7 @@
         <div class="max-w-4xl">
             <p class="inline-flex items-center gap-2 rounded-full border border-cyan-200/25 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.2em] text-cyan-100 backdrop-blur">
                 <span class="h-2 w-2 rounded-full bg-amber-300"></span>
-                {{ $eyebrow ?? 'Watersprings International School Akure' }}
+                {{ $eyebrow ?? data_get($publicSiteSettings ?? [], 'school_name', config('app.name')) }}
             </p>
             <h1 class="mt-6 text-4xl font-black leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">{{ $title }}</h1>
             <p class="mt-6 max-w-3xl text-base leading-8 text-sky-100 sm:text-lg">{{ $description }}</p>

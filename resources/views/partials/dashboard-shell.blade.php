@@ -33,7 +33,7 @@
                 @endisset
             </main>
             <footer class="dashboard-footer">
-                <span>&copy; {{ date('Y') }} Watersprings International School</span>
+                <span>&copy; {{ date('Y') }} {{ config('app.name') }}</span>
                 <a href="{{ route('home') }}">Visit school website <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
                 <span>Created by <a href="https://dayoebe.github.io" target="_blank" rel="noopener noreferrer">Wireless Terminal</a></span>
             </footer>

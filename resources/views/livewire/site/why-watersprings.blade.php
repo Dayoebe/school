@@ -1,33 +1,31 @@
 @extends('layouts.app', ['mode' => 'public'])
-@section('title', 'Why Watersprings')
+@section('title', 'Why '.config('public-school.school_name'))
 @section('content')
 <div class="bg-slate-50 text-slate-900">
-    @include('partials.watersprings-hero', ['eyebrow' => 'This is where your child belongs', 'title' => 'A school experience shaped around the whole child', 'description' => $publicSiteSettings['school_promise'].' Watersprings brings learning, character, creativity and community together from the early years through college Years 7–9.'])
+    @include('partials.watersprings-hero', ['eyebrow' => 'This is where your child belongs', 'title' => 'A school experience shaped around the whole child', 'description' => $publicSiteSettings['school_promise'].' '.$publicSiteSettings['school_name'].' brings learning, character, creativity and community together.'])
 
     <section class="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:px-8">
         <div class="grid grid-cols-2 gap-4">
-            <img src="{{ asset('images/watersprings/learn.jpg') }}" alt="Learning at Watersprings" class="col-span-2 aspect-[16/9] w-full rounded-3xl object-cover shadow-lg" loading="lazy">
-            <img src="{{ asset('images/watersprings/play.jpg') }}" alt="Play at Watersprings" class="aspect-square w-full rounded-3xl object-cover shadow-lg" loading="lazy">
-            <img src="{{ asset('images/watersprings/grow.jpg') }}" alt="Growing at Watersprings" class="aspect-square w-full rounded-3xl object-cover shadow-lg" loading="lazy">
+            <img src="{{ asset(config('public-school.theme.logo_url', 'logo.png')) }}" alt="{{ $publicSiteSettings['school_name'] }} logo" class="col-span-2 mx-auto aspect-[16/9] w-full rounded-3xl bg-white object-contain p-10 shadow-lg" loading="lazy">
         </div>
         <div>
             <p class="text-sm font-bold uppercase tracking-[0.18em] text-sky-700">Learn • Play • Grow • Together</p>
             <h2 class="mt-3 text-3xl font-black sm:text-4xl">More than a place to attend classes</h2>
-            <p class="mt-5 leading-8 text-slate-600">A child’s school years shape how they think, relate to others and approach new opportunities. Watersprings supports that growth through purposeful teaching, Christian values, creative activity and a community where each learner is known and valued.</p>
+            <p class="mt-5 leading-8 text-slate-600">A child’s school years shape how they think, relate to others and approach new opportunities. {{ $publicSiteSettings['school_name'] }} supports that growth through purposeful teaching, values, creative activity and a community where each learner is known and valued.</p>
             <blockquote class="mt-7 rounded-2xl border-l-4 border-amber-400 bg-amber-50 p-6 text-lg font-bold leading-8 text-slate-800">“{{ $publicSiteSettings['mission'] }}”</blockquote>
         </div>
     </section>
 
     <section class="bg-white py-16">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div class="max-w-3xl"><p class="text-sm font-bold uppercase tracking-[0.18em] text-violet-700">What families can expect</p><h2 class="mt-3 text-3xl font-black sm:text-4xl">Six parts of the Watersprings experience</h2><p class="mt-4 leading-7 text-slate-600">Together, these priorities create a balanced environment for learning and personal development.</p></div>
+            <div class="max-w-3xl"><p class="text-sm font-bold uppercase tracking-[0.18em] text-violet-700">What families can expect</p><h2 class="mt-3 text-3xl font-black sm:text-4xl">Six parts of the {{ $publicSiteSettings['school_name'] }} experience</h2><p class="mt-4 leading-7 text-slate-600">Together, these priorities create a balanced environment for learning and personal development.</p></div>
             @php($reasons = [
-                ['fa-route', 'A connected learning journey', 'Students can grow within one caring community from the early years and primary school into Watersprings International College for Years 7, 8 and 9.', 'bg-cyan-50 border-cyan-200 text-cyan-700'],
+                ['fa-route', 'A connected learning journey', 'Students can grow within one caring community, building skills and confidence as they progress through school.', 'bg-cyan-50 border-cyan-200 text-cyan-700'],
                 ['fa-cross', 'Christian values', 'Character and community service are part of school life. Excellence, uprightness, service and enterprise guide how we learn and live together.', 'bg-amber-50 border-amber-200 text-amber-700'],
-                ['fa-school', 'Purposeful learning spaces', 'The school describes ICT-enabled classrooms, CCTV monitoring, music facilities and dedicated spaces for learning and play.', 'bg-emerald-50 border-emerald-200 text-emerald-700'],
-                ['fa-palette', 'A broad education', 'Academic learning is supported by practical experiences and clubs in areas such as music, languages, art, cooking and sport.', 'bg-rose-50 border-rose-200 text-rose-700'],
-                ['fa-seedling', 'Confidence and independence', 'Learners are encouraged to ask questions, explore ideas, work with others and take increasing responsibility as they progress towards Year 9.', 'bg-violet-50 border-violet-200 text-violet-700'],
-                ['fa-handshake-angle', 'A welcoming community', 'Families are invited to visit, meet the team and explore whether Watersprings is the right environment for their child.', 'bg-blue-50 border-blue-200 text-blue-700'],
+                ['fa-school', 'Purposeful learning spaces', 'Learning spaces support focused study, exploration, creativity and collaboration.', 'bg-emerald-50 border-emerald-200 text-emerald-700'],
+                ['fa-palette', 'A broad education', 'Academic learning can be enriched by practical experiences and activities beyond the classroom.', 'bg-rose-50 border-rose-200 text-rose-700'],
+                ['fa-seedling', 'Confidence and independence', 'Learners are encouraged to ask questions, explore ideas, work with others and take increasing responsibility.', 'bg-violet-50 border-violet-200 text-violet-700'],
+                ['fa-handshake-angle', 'A welcoming community', 'Families are invited to visit, meet the team and explore whether the school is the right environment for their child.', 'bg-blue-50 border-blue-200 text-blue-700'],
             ])
             <div class="mt-9 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
                 @foreach ($reasons as [$icon, $heading, $text, $style])

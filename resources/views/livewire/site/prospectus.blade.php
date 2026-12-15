@@ -21,11 +21,13 @@
     $clubs = ['French Club', 'Dance Club', 'Music', 'Mr. Maker', 'Young Authors Club', 'Taekwondo', 'Culinary Club', 'Board Games Club', 'Press Club', 'Young Picasso', 'Sports Club'];
 @endphp
 <div class="prospectus-page bg-slate-50 text-slate-900">
-    @include('partials.watersprings-hero', ['eyebrow' => 'Our school and college prospectus', 'title' => 'This is where your child belongs', 'description' => 'Get to know Watersprings: our learning community, early years, primary school and college Years 7–9, plus the everyday details that help your family feel at home.'])
+    @include('partials.watersprings-hero', ['eyebrow' => 'Our school prospectus', 'title' => 'This is where your child belongs', 'description' => 'Get to know '.$publicSiteSettings['school_name'].', our learning community, and the details that help your family feel at home.'])
     <div class="border-b border-slate-200 bg-white">
         <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-6 lg:px-8">
-            <p class="max-w-xl text-sm leading-relaxed text-slate-600">Read the school prospectus below, or open the original illustrated PDF.</p>
-            <a href="{{ $publicSiteSettings['prospectus_url'] }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-xl bg-sky-800 px-5 py-3 text-sm font-bold text-white hover:bg-sky-900">Open original PDF <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>
+            <p class="max-w-xl text-sm leading-relaxed text-slate-600">Explore information about the school and contact the office for current details.</p>
+            @if(filled($publicSiteSettings['prospectus_url']))
+                <a href="{{ $publicSiteSettings['prospectus_url'] }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-xl bg-sky-800 px-5 py-3 text-sm font-bold text-white hover:bg-sky-900">Open prospectus <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>
+            @endif
         </div>
     </div>
     <div class="mx-auto grid max-w-6xl items-start gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:px-8 lg:py-14">
@@ -43,18 +45,17 @@
             <section id="welcome" class="prospectus-section">
                 <p class="prospectus-kicker">Welcome message</p>
                 <h2>A community where children thrive</h2>
-                <div class="mt-6 flex items-center gap-4"><img src="{{ asset('images/watersprings/head-of-school.jpg') }}" alt="Adedamola Ogidan, Head of School" width="80" height="96" class="h-24 w-20 rounded-xl object-cover" loading="lazy"><div><h3 class="font-bold">Adedamola Ogidan</h3><p class="text-sm text-sky-700">Head of School</p></div></div>
+                <div class="mt-6 flex items-center gap-4"><img src="{{ asset(config('public-school.theme.logo_url', 'logo.png')) }}" alt="{{ $publicSiteSettings['school_name'] }} logo" width="80" height="80" class="h-20 w-20 rounded-xl bg-white object-contain p-2" loading="lazy"><div><h3 class="font-bold">{{ $publicSiteSettings['school_name'] }}</h3><p class="text-sm text-sky-700">School Leadership</p></div></div>
                 <div class="prospectus-copy">
-                    <p>Welcome to Watersprings International School, a bubbly and inclusive community where pupils, staff and parents collaborate to enhance a passion for learning and life.</p>
+                    <p>Welcome to {{ $publicSiteSettings['school_name'] }}, a supportive community where students, staff and families work together to foster learning and personal growth.</p>
                     <p>I am delighted to introduce you to our school, where we inspire and empower our pupils to be Godly, confident and enterprising individuals. Our dedicated academic and non-academic staff are committed to providing a world-class education that prepares pupils for success.</p>
                     <p>Our curriculum connects through the core learning skills of the 21st century, challenging, critically engaging and extending pupils. Our robust extracurricular programme develops important life skills and personal interests.</p>
                     <p>As you explore our prospectus, I hope you will get a sense of our supportive school community and commitment to excellence. Join us on this exciting journey and discover that this is where your child belongs!</p>
                 </div>
             </section>
             <section id="about-school" class="prospectus-section">
-                <p class="prospectus-kicker">About Watersprings</p><h2>Purpose-built for learning</h2>
-                <p class="mt-3 text-sm font-bold text-sky-700">Dr. Olukayode Babatunde · CEO</p>
-                <div class="prospectus-copy"><p>It is with great pleasure that I welcome you to Watersprings International School and College, Akure. We provide education from the early years and primary school through college Years 7, 8 and 9 in the serene Ijapo area.</p><p>Our purpose-built campus has modern facilities, including ICT-enabled classrooms, a music department and CCTV monitoring. Small class sizes support personalised learning at every stage.</p><p>We foster a warm and welcoming environment for families. Our curriculum draws on the National Curriculum of England and is thoughtfully adapted to the needs of learners in 21st-century Nigeria.</p></div>
+                <p class="prospectus-kicker">About {{ $publicSiteSettings['school_name'] }}</p><h2>Purpose-built for learning</h2>
+                <div class="prospectus-copy"><p>{{ $publicSiteSettings['school_name'] }} is a learning community in {{ $publicSiteSettings['school_location'] }}, committed to helping students grow in knowledge, confidence and character.</p><p>Our approach supports learning, personal development and a welcoming partnership with families.</p><p>Contact the school office for current information about classes, facilities and curriculum.</p></div>
             </section>
             <section id="facilities" class="prospectus-section">
                 <p class="prospectus-kicker">Space to discover</p><h2>Our school facilities</h2>
@@ -63,21 +64,21 @@
             </section>
             <section id="mission-vision" class="prospectus-section">
                 <p class="prospectus-kicker">What guides us</p><h2>Mission and vision</h2>
-                <div class="prospectus-copy"><h3>Our mission</h3><p>Raising children to be Godly, confident and enterprising leaders.</p><h3>Our vision</h3><p>We aim to prepare children to reach their full potential as responsible citizens by developing the skills, concepts and attitudes necessary for the opportunities and experiences of the future.</p><p>Each child is considered unique and is therefore treated as one. Every person is valued, and every child is known and cared for. Cooperation is preferred to competition. Successes are acknowledged, difficulties are talked through, and no child is left behind.</p></div>
+                <div class="prospectus-copy"><h3>Our mission</h3><p>{{ $publicSiteSettings['mission'] }}</p><h3>Our vision</h3><p>{{ $publicSiteSettings['vision'] }}</p><p>{{ $publicSiteSettings['school_promise'] }}</p></div>
                 <ul class="mt-6 flex flex-wrap gap-2" aria-label="Core values">@foreach(['Excellence', 'Uprightness', 'Service', 'Enterprise'] as $value)<li class="rounded-full bg-sky-50 px-4 py-2 text-sm font-bold text-sky-900">{{ $value }}</li>@endforeach</ul>
-                <p class="mt-6 border-t border-slate-200 pt-5 font-bold text-sky-800">Our motto: Under the leadership of God.</p>
+                <p class="mt-6 border-t border-slate-200 pt-5 font-bold text-sky-800">Our motto: {{ $publicSiteSettings['school_motto'] }}</p>
             </section>
             <section id="ethos" class="prospectus-section">
                 <p class="prospectus-kicker">Learning with purpose</p><h2>Our school ethos</h2>
-                <div class="prospectus-copy"><p>Watersprings is a community of caring staff and teachers committed to nurturing future leaders. Christian values uphold an education that extends beyond academics.</p><p>Practical learning challenges pupils to become confident, independent thinkers as they learn, play and grow together. Education should kindle a delight in learning and lay the groundwork for a joyful life of service to the world around us.</p><p>Our teachers and staff strive to leave a lasting legacy in the minds and hearts of our pupils.</p></div>
+                <div class="prospectus-copy"><p>{{ $publicSiteSettings['school_name'] }} is a community of caring staff and teachers committed to nurturing future leaders. Our values uphold an education that extends beyond academics.</p><p>Practical learning encourages students to become confident, independent thinkers and to contribute positively to their community.</p><p>Our teachers and staff support each learner's progress and personal development.</p></div>
             </section>
             <section id="curriculum" class="prospectus-section">
                 <p class="prospectus-kicker">Our school</p><h2>Classes and curriculum</h2>
                 <div class="prospectus-copy"><h3>Early Years & Foundation Stage · 0–5 years</h3><p>The foundation stage is a vital building block in a child’s education. We support progression from playgroup through pre-school to the primary years, making it fun and stimulating. Staff training and continuous improvement support high standards of care.</p><p>Skills develop through seven connected areas of learning, providing a practical, integrated curriculum for young children. The areas described in the prospectus are:</p>
                     <ul><li>Personal, Social & Emotional Development</li><li>Communication, Language & Literacy</li><li>Literacy</li><li>Mathematical Development</li><li>Knowledge and Understanding of the World</li><li>Creative Development</li><li>Physical Development</li></ul>
                     <h3>Key Stage 1 · 5–7 years</h3><p>Children move towards a more structured day while remaining actively engaged in activity-based learning. Reading, writing and maths are complemented by a broad, topic-based curriculum.</p><ul><li>Encourage independence and a sense of responsibility.</li><li>Foster spiritual and moral growth.</li><li>Develop language and reasoning skills.</li><li>Promote a positive attitude to school and learning.</li></ul>
-                    <h3>Key Stage 2 · Years 3–6</h3><p>A vibrant, practical curriculum offers a broad range of skills and opportunities, from mathematics and cookery to scientific investigations. Speaking and listening play an important role in literacy, supported by ICT equipment such as interactive whiteboards, class presentations and role play.</p><p>Year 5 numeracy builds on number skills and data handling while preparing pupils for Year 6. Students can then continue their learning journey at Watersprings International College.</p><p>Science includes the Earth, Sun and Moon; changing state; life cycles; keeping healthy; and gases around us. Pupils plan and carry out investigations in teams, using their findings to form conclusions.</p>
-                    <h3>Watersprings International College · Years 7–9</h3><p>Our junior secondary college currently runs Year 7, Year 8 and Year 9. Students build deeper subject knowledge, independent learning habits, confidence, Christian character and leadership skills as they prepare for senior secondary education.</p><p>Contact the school office for current subject options, places, fees and admission arrangements for each year.</p>
+                    <h3>Key Stage 2 · Years 3–6</h3><p>A practical curriculum offers students opportunities to strengthen subject knowledge, communication, problem-solving and independent learning.</p><p>Contact the school office for current subject options and class information.</p>
+                    <h3>{{ $publicSiteSettings['school_name'] }} · Secondary</h3><p>Students build subject knowledge, independent learning habits, confidence and leadership skills as they prepare for future study.</p><p>Contact the school office for current subject options, places, fees and admission arrangements.</p>
                     <h3>Subjects in Key Stages 1 and 2</h3><ul class="sm:columns-2">@foreach($subjects as $subject)<li>{{ $subject }}</li>@endforeach</ul>
                 </div>
                 <h3 class="mt-8 text-lg font-bold">Find your child’s class</h3>
@@ -110,7 +111,7 @@
             <section id="transport" class="prospectus-section">
                 <p class="prospectus-kicker">Getting to school</p><h2>Bus service</h2>
                 <div class="prospectus-copy"><p>The school offers a bus service designed around safety and convenience for families.</p><h3>Safety first</h3><p>Licensed, experienced drivers undergo background checks. Buses have seat belts and first-aid kits and receive regular maintenance.</p><h3>Pick-up and drop-off</h3><p>Key routes have designated stops, with schedules shared with parents. Pupils should be at their stop at least 10 minutes before pick-up.</p><h3>Bus etiquette</h3><p>Pupils must remain seated, wear their seat belts and follow the driver’s or bus monitor’s instructions. Disruptive behaviour may lead to a review of bus privileges.</p><h3>Parents’ responsibilities</h3><p>Ensure your child arrives at the stop on time. A parent or guardian must receive younger children at drop-off; otherwise, the child will be returned to school.</p><h3>Registration and fees</h3><p>Complete the bus-service registration form through the school office or website. Fees are payable termly or annually. Contact the school office for routes, current rates and registration assistance.</p></div>
-                <a href="tel:+2349139345577" class="mt-6 inline-block rounded-xl bg-sky-800 px-5 py-3 text-sm font-bold text-white hover:bg-sky-900">Ask about the school bus</a>
+                <a href="tel:{{ preg_replace('/[^0-9+]/', '', $publicSiteSettings['contact']['phone_primary']) }}" class="mt-6 inline-block rounded-xl bg-sky-800 px-5 py-3 text-sm font-bold text-white hover:bg-sky-900">Ask about the school bus</a>
             </section>
             <section id="clubs" class="prospectus-section">
                 <p class="prospectus-kicker">Beyond the classroom</p><h2>Clubs and extracurricular activities</h2>
@@ -118,11 +119,10 @@
                 <ul class="mt-6 grid gap-3 sm:grid-cols-2">@foreach($clubs as $club)<li class="rounded-xl border border-sky-100 bg-sky-50 px-4 py-3 font-semibold text-sky-900">{{ $club }}</li>@endforeach</ul>
             </section>
             <section id="prospectus-contact" class="prospectus-section">
-                <p class="prospectus-kicker">Let’s talk</p><h2>Contact Watersprings</h2>
-                <address class="prospectus-copy not-italic"><p>Plot 6 & 7, Block 17, Ijomu Quarters, Otenioro Layout, Ijapo, Akure, Ondo State, Nigeria.</p><p><a href="tel:+2349139345577" class="font-bold text-sky-800 hover:underline">091 3934 5577</a><br><a href="mailto:admin@waterspringsschool.com.ng" class="break-words font-bold text-sky-800 hover:underline">admin@waterspringsschool.com.ng</a></p><p>Social media: <strong>@wsisakure</strong></p><p><a href="http://www.waterspringsschool.com.ng/" target="_blank" rel="noopener noreferrer" class="break-words text-sky-800 underline">www.waterspringsschool.com.ng</a></p></address>
+                <p class="prospectus-kicker">Let’s talk</p><h2>Contact {{ $publicSiteSettings['school_name'] }}</h2>
+                <address class="prospectus-copy not-italic"><p>{{ $publicSiteSettings['contact']['address'] }}</p><p><a href="tel:{{ preg_replace('/[^0-9+]/', '', $publicSiteSettings['contact']['phone_primary']) }}" class="font-bold text-sky-800 hover:underline">{{ $publicSiteSettings['contact']['phone_primary'] }}</a><br><a href="mailto:{{ $publicSiteSettings['contact']['email'] }}" class="break-words font-bold text-sky-800 hover:underline">{{ $publicSiteSettings['contact']['email'] }}</a></p></address>
                 <div class="mt-6 flex flex-wrap gap-3"><a href="{{ route('admission') }}" class="rounded-xl bg-sky-800 px-5 py-3 text-sm font-bold text-white hover:bg-sky-900">Explore admissions</a><a href="{{ route('contact') }}#visit" class="rounded-xl border border-sky-200 px-5 py-3 text-sm font-bold text-sky-800 hover:bg-sky-50">Arrange a visit</a></div>
             </section>
-            <p class="text-sm leading-relaxed text-slate-500">Adapted for web reading from the Watersprings International School prospectus. <a href="{{ $publicSiteSettings['prospectus_url'] }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-sky-800 underline">View the original document</a> for its full illustrated layout.</p>
         </div>
     </div>
 </div>

@@ -417,7 +417,7 @@ class DojoHub extends Component
             ->select('school_house_id', DB::raw('SUM(points) total_points'), DB::raw('COUNT(DISTINCT student_id) participants'))->groupBy('school_house_id')->with('house:id,name,colour')->orderByDesc('total_points')->get();
 
         return view('livewire.dojo.dojo-hub', compact('classes', 'students', 'categories', 'badges', 'teachers', 'awardCategories', 'recentAwards', 'rankings', 'profileStudents', 'profile', 'profileTransactions', 'profileWeekPoints', 'profileTermPoints', 'profileClassRank', 'profileBadges', 'profileRecognitions', 'winners', 'summaries', 'houseRankings', 'houseWeeklyRankings'))
-            ->layout('layouts.dashboard', ['breadcrumbs' => [['href' => route('dashboard'), 'text' => 'Dashboard'], ['href' => route('dojo.index'), 'text' => 'Watersprings Dojo', 'active' => true]]])
-            ->title('Watersprings Dojo');
+            ->layout('layouts.dashboard', ['breadcrumbs' => [['href' => route('dashboard'), 'text' => 'Dashboard'], ['href' => route('dojo.index'), 'text' => 'Dojo', 'active' => true]]])
+            ->title('Dojo');
     }
 }

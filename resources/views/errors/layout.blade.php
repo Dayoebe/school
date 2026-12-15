@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow, noarchive">
     <meta name="theme-color" content="#075985">
-    <title>@yield('title', 'Something went wrong') | Watersprings</title>
-    <link rel="icon" href="{{ asset('images/watersprings/logo.png') }}" type="image/png">
+    <title>@yield('title', 'Something went wrong') | {{ config('app.name') }}</title>
+    <link rel="icon" href="{{ asset(config('public-school.theme.logo_url', 'logo.png')) }}" type="image/png">
     <style>
         :root { color-scheme: light; --ink:#0f172a; --muted:#52627a; --line:#dbe7f0; --sky:#0875a5; --sky-dark:#075985; --paper:#f5f9fc; --amber:#fbbf24; }
         * { box-sizing: border-box; }
@@ -30,13 +30,13 @@
     <div class="shell">
         <header class="topbar">
             <a class="brand" href="{{ url('/') }}">
-                <img src="{{ asset('images/watersprings/logo.png') }}" alt="Watersprings logo" width="46" height="46">
-                <span><strong>Watersprings International School &amp; College</strong><small>Akure, Ondo State</small></span>
+                <img src="{{ asset(config('public-school.theme.logo_url', 'logo.png')) }}" alt="{{ config('app.name') }} logo" width="46" height="46">
+                <span><strong>{{ config('app.name') }}</strong><small>{{ config('public-school.school_location', 'Awka, Anambra') }}</small></span>
             </a>
             <a class="help-link" href="{{ url('/contact') }}">Need help?</a>
         </header>
         <main class="main">@yield('content')</main>
-        <footer class="footer"><span>&copy; {{ date('Y') }} Watersprings International School</span><span>Learn • Play • Grow • Together</span></footer>
+        <footer class="footer"><span>&copy; {{ date('Y') }} {{ config('app.name') }}</span><span>Modern Learning. Strong Values. Real Results.</span></footer>
     </div>
 </body>
 </html>

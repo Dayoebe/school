@@ -22,7 +22,7 @@ return new class extends Migration
         $resumeFromWeeklyWinners = count($existing) === count($tables) - 1
             && ! Schema::hasTable('dojo_weekly_winners');
         if ($existing !== [] && ! $resumeFromWeeklyWinners) {
-            throw new RuntimeException('A partial Watersprings Dojo schema was found in an unexpected state; no tables were changed.');
+            throw new RuntimeException('A partial Dojo schema was found in an unexpected state; no tables were changed.');
         }
 
         if (! $resumeFromWeeklyWinners) {

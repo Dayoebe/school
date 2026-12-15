@@ -12,7 +12,7 @@
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;background:#fff;border-radius:20px;overflow:hidden;border:1px solid #e2e8f0;">
                 <tr><td style="background:#082f49;padding:28px;text-align:center;">
                     <img src="{{ $logoUrl }}" width="64" height="64" alt="{{ $schoolName }}" style="display:inline-block;border-radius:50%;background:#fff;object-fit:contain;padding:4px;">
-                    <p style="margin:12px 0 0;color:#fde68a;font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;">A Watersprings celebration</p>
+                    <p style="margin:12px 0 0;color:#fde68a;font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;">A {{ $schoolName }} celebration</p>
                     <h1 style="margin:8px 0 0;color:#fff;font-size:30px;line-height:1.2;">Happy Birthday, {{ $celebrantName }}!</h1>
                 </td></tr>
                 <tr><td style="padding:32px 30px;">
