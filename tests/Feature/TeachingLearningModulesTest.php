@@ -9,24 +9,28 @@ use App\Services\ClassPilot\Exceptions\ClassPilotException;
 use App\Services\ClassPilot\Manager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
+use App\Support\PermissionMatrix;
 use Tests\TestCase;
 
 class TeachingLearningModulesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_new_learning_and_reporting_tables_are_migrated_without_school_house_tables(): void
+    public function test_new_learning_and_school_life_tables_are_migrated(): void
     {
         foreach ([
             'schemes_of_work', 'scheme_topics', 'class_pilot_materials', 'class_pilot_sessions',
             'open_learning_records', 'behaviour_reports', 'student_support_cases',
             'student_activity_records', 'student_portfolio_items',
+            'school_houses', 'house_point_rules', 'house_point_awards', 'house_challenges',
+            'dojo_awards', 'dojo_weekly_summaries', 'clubs', 'club_activities',
+            'appointment_availability_slots', 'parent_teacher_appointments',
+            'transport_routes', 'student_transport_assignments',
+            'student_recognitions', 'birthday_settings', 'parent_digest_settings',
+            'memory_book_editions', 'audit_events', 'fee_payment_transactions',
+            'pl_programmes', 'pl_learning_requests', 'timetable_subject_preferences',
         ] as $table) {
             $this->assertTrue(Schema::hasTable($table), "Expected {$table} to exist.");
-        }
-
-        foreach (['school_houses', 'house_point_rules', 'house_point_awards', 'house_challenges'] as $table) {
-            $this->assertFalse(Schema::hasTable($table), "Did not expect {$table} to exist.");
         }
     }
 
@@ -34,6 +38,70 @@ class TeachingLearningModulesTest extends TestCase
     {
         $this->get('/open-learning')->assertOk();
         $this->get('/dashboard/class-pilot')->assertRedirect('/login');
+    }
+
+    public function test_school_life_family_finance_and_personalised_learning_routes_are_registered(): void
+    {
+        foreach ([
+            'appointments.index',
+            'birthdays.index',
+            'clubs.index',
+            'dojo.index',
+            'house-points.index',
+            'library.borrowing',
+            'memory-books.index',
+            'operations-health.index',
+            'parent-digest.index',
+            'parent-digest.manage',
+            'personalised-learning.index',
+            'personalised-learning.requests',
+            'personalised-learning.plans',
+            'personalised-learning.tutors',
+            'personalised-learning.courses',
+            'personalised-learning.delivery',
+            'personalised-learning.progress',
+            'personalised-learning.ai',
+            'recognitions.index',
+            'recognitions.public',
+            'transport.index',
+            'fee-payments.index',
+            'audit-log.index',
+        ] as $routeName) {
+            $this->assertTrue(
+                \Illuminate\Support\Facades\Route::has($routeName),
+                "Expected the {$routeName} route to be registered.",
+            );
+        }
+    }
+
+    public function test_new_feature_permissions_are_available_to_their_roles(): void
+    {
+        $catalog = PermissionMatrix::permissions();
+        $roles = PermissionMatrix::roles();
+
+        foreach ([
+            'manage parent teacher appointments',
+            'manage school transport',
+            'view house points',
+            'manage houses',
+            'view dojo',
+            'view memory book',
+            'view personalised learning',
+            'manage personalised learning programmes',
+            'read student recognition',
+            'view birthdays',
+            'manage parent digest',
+            'view audit log',
+            'view operations health centre',
+            'view clubs',
+        ] as $permission) {
+            $this->assertContains($permission, $catalog);
+        }
+
+        $this->assertContains('manage school transport', $roles['principal']);
+        $this->assertContains('book parent teacher appointment', $roles['parent']);
+        $this->assertContains('view clubs', $roles['student']);
+        $this->assertContains('deliver personalised learning', $roles['external-tutor']);
     }
 
     public function test_ai_is_disabled_safely_when_no_provider_key_is_configured(): void

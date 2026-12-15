@@ -50,6 +50,41 @@ use App\Livewire\Resources\ManageSchoolResources;
 use App\Livewire\Events\ManageEvents;
 use App\Livewire\Events\FamilyEvents;
 use App\Livewire\Events\SchoolCalendar;
+use App\Livewire\Administration\AuditLog;
+use App\Livewire\Appointments\AppointmentHub;
+use App\Livewire\Birthdays\BirthdayDirectory;
+use App\Livewire\Birthdays\ManageBirthdaySettings;
+use App\Livewire\Calendar\SchoolCalendar as AcademicCalendar;
+use App\Livewire\Clubs\ClubHub;
+use App\Livewire\Dojo\DojoHub;
+use App\Livewire\Fees\ManageFeePayments;
+use App\Livewire\Houses\HousePointsHub;
+use App\Livewire\MemoryBooks\MemoryBookStudio;
+use App\Livewire\Operations\OperationsHealthCentre;
+use App\Livewire\Parents\ManageWeeklyDigest;
+use App\Livewire\Parents\WeeklyDigest;
+use App\Livewire\PersonalisedLearning\AiLearningHub as PersonalisedLearningAi;
+use App\Livewire\PersonalisedLearning\AssessmentProgressHub as PersonalisedLearningProgress;
+use App\Livewire\PersonalisedLearning\CourseStudio as PersonalisedLearningCourses;
+use App\Livewire\PersonalisedLearning\DeliveryHub as PersonalisedLearningDelivery;
+use App\Livewire\PersonalisedLearning\LearningPlans as PersonalisedLearningPlans;
+use App\Livewire\PersonalisedLearning\OperationsHub as PersonalisedLearningOperations;
+use App\Livewire\PersonalisedLearning\Requests as PersonalisedLearningRequests;
+use App\Livewire\PersonalisedLearning\TutorDirectory as PersonalisedLearningTutors;
+use App\Livewire\PersonalisedLearning\Workspace as PersonalisedLearningWorkspace;
+use App\Livewire\Recognitions\ManageRecognitions;
+use App\Livewire\Recognitions\PublicRecognitions;
+use App\Livewire\Resources\LibraryBorrowing;
+use App\Livewire\Subjects\FamilySubjects;
+use App\Livewire\Students\StudentCredentialReadiness;
+use App\Livewire\Teachers\FamilyTeachers;
+use App\Livewire\Transport\TransportHub;
+use App\Http\Controllers\FeePaymentReceiptController;
+use App\Http\Controllers\FlutterwaveCallbackController;
+use App\Http\Controllers\FlutterwavePaymentController;
+use App\Http\Controllers\PaystackCallbackController;
+use App\Http\Controllers\PaystackPaymentController;
+use App\Http\Controllers\PersonalisedLearningCertificateController;
 use App\Http\Middleware\EnsureAcademicYearIsSet;
 use App\Http\Middleware\EnsureSemesterIsSet;
 use App\Http\Controllers\OperationalHealthController;
@@ -154,6 +189,10 @@ Route::get('/gallery', [PageController::class, 'gallery'])->name('gallery');
 Route::get('/team', [PageController::class, 'team'])->name('team');
 Route::get('/team/{staffProfile}', [PageController::class, 'staffProfile'])
     ->whereNumber('staffProfile')->name('team.profile');
+Route::get('/recognitions', PublicRecognitions::class)->name('recognitions.public');
+Route::get('/personalised-learning/certificates/verify/{verificationId}', [PersonalisedLearningCertificateController::class, 'verify'])
+    ->middleware('throttle:60,1')
+    ->name('personalised-learning.certificates.verify');
 Route::get('/open-learning', OpenLearningWorkspace::class)
     ->middleware('throttle:120,1')
     ->name('open-learning');
@@ -209,6 +248,13 @@ Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Midd
 Route::post('logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
+
+Route::get('/payments/paystack/callback', PaystackCallbackController::class)
+    ->middleware('throttle:30,1')
+    ->name('fee-payments.paystack.callback');
+Route::get('/payments/flutterwave/callback', FlutterwaveCallbackController::class)
+    ->middleware('throttle:30,1')
+    ->name('fee-payments.flutterwave.callback');
 
 Route::middleware(['auth', 'restrict.teacher.portal', 'App\Http\Middleware\EnsureSuperAdminHasSchoolId'])->group(function () {
     Route::match(['GET', 'POST'], '/database/download', [DatabaseBackupController::class, 'download'])
@@ -274,6 +320,86 @@ Route::middleware(['auth', 'restrict.teacher.portal', 'App\Http\Middleware\Ensur
     Route::get('/students/portfolio', PortfolioHub::class)
         ->middleware('permission:manage student portfolio|view own portfolio|view child portfolio')
         ->name('students.portfolio');
+
+    Route::get('/birthdays', BirthdayDirectory::class)
+        ->middleware('permission:view birthdays')
+        ->name('birthdays.index');
+    Route::get('/dashboard/birthdays/settings', ManageBirthdaySettings::class)
+        ->middleware('permission:manage birthday settings')
+        ->name('birthdays.settings');
+    Route::get('/family/weekly-digest', WeeklyDigest::class)
+        ->middleware('permission:view parent digest')
+        ->name('parent-digest.index');
+    Route::get('/dashboard/communications/weekly-digest', ManageWeeklyDigest::class)
+        ->middleware('permission:manage parent digest')
+        ->name('parent-digest.manage');
+    Route::get('/dashboard/calendar', AcademicCalendar::class)
+        ->middleware('permission:read school calendar')
+        ->name('calendar.index');
+    Route::get('/dashboard/subjects', FamilySubjects::class)
+        ->middleware('permission:view dashboard')
+        ->name('subjects.family');
+    Route::get('/dashboard/teachers', FamilyTeachers::class)
+        ->middleware('permission:view dashboard')
+        ->name('teachers.family');
+    Route::get('/dashboard/library', LibraryBorrowing::class)
+        ->middleware('permission:read school resources')
+        ->name('library.borrowing');
+    Route::get('/dashboard/appointments', AppointmentHub::class)
+        ->middleware('permission:manage parent teacher appointments|book parent teacher appointment')
+        ->name('appointments.index');
+    Route::get('/dashboard/transport', TransportHub::class)
+        ->middleware('permission:manage school transport|view child transport')
+        ->name('transport.index');
+    Route::get('/clubs', ClubHub::class)
+        ->middleware('permission:view clubs')
+        ->name('clubs.index');
+    Route::get('/student-life/house-points', HousePointsHub::class)
+        ->middleware('permission:view house points')
+        ->name('house-points.index');
+    Route::get('/student-life/dojo', DojoHub::class)
+        ->middleware('permission:view dojo')
+        ->name('dojo.index');
+    Route::get('/school-memory-book', MemoryBookStudio::class)
+        ->middleware('permission:view memory book')
+        ->name('memory-books.index');
+    Route::get('/dashboard/operations-health', OperationsHealthCentre::class)
+        ->middleware('permission:view operations health centre')
+        ->name('operations-health.index');
+    Route::get('/recognitions/face-of-the-week', ManageRecognitions::class)
+        ->middleware('permission:read student recognition')
+        ->name('recognitions.index');
+
+    Route::get('/dashboard/personalised-learning', PersonalisedLearningWorkspace::class)
+        ->middleware('permission:view personalised learning|manage personalised learning programmes|coordinate personalised learning')
+        ->name('personalised-learning.index');
+    Route::get('/dashboard/personalised-learning/requests', PersonalisedLearningRequests::class)
+        ->middleware('permission:view personalised learning|request personalised learning|recommend personalised learning|review personalised learning requests|approve personalised learning|coordinate personalised learning')
+        ->name('personalised-learning.requests');
+    Route::get('/dashboard/personalised-learning/plans', PersonalisedLearningPlans::class)
+        ->middleware('permission:view personalised learning|manage personalised learning plans|manage assigned learning plans')
+        ->name('personalised-learning.plans');
+    Route::get('/dashboard/personalised-learning/tutors', PersonalisedLearningTutors::class)
+        ->middleware('permission:manage personalised learning tutors|manage personalised learning plans')
+        ->name('personalised-learning.tutors');
+    Route::get('/dashboard/personalised-learning/courses', PersonalisedLearningCourses::class)
+        ->middleware('permission:view personalised learning|manage personalised learning courses|deliver personalised learning')
+        ->name('personalised-learning.courses');
+    Route::get('/dashboard/personalised-learning/delivery', PersonalisedLearningDelivery::class)
+        ->middleware('permission:view personalised learning|manage personalised learning courses|deliver personalised learning')
+        ->name('personalised-learning.delivery');
+    Route::get('/dashboard/personalised-learning/progress', PersonalisedLearningProgress::class)
+        ->middleware('permission:view personalised learning|manage personalised learning courses|deliver personalised learning|manage personalised learning plans|manage assigned learning plans|view personalised learning reports')
+        ->name('personalised-learning.progress');
+    Route::get('/dashboard/personalised-learning/ai', PersonalisedLearningAi::class)
+        ->middleware('permission:use personalised learning ai tutor|manage personalised learning resources|manage personalised learning plans|manage assigned learning plans|deliver personalised learning')
+        ->name('personalised-learning.ai');
+    Route::get('/dashboard/personalised-learning/operations', PersonalisedLearningOperations::class)
+        ->middleware('permission:view personalised learning|manage personalised learning finance|view personalised learning reports')
+        ->name('personalised-learning.operations');
+    Route::get('/dashboard/personalised-learning/certificates/{certificate}/download', [PersonalisedLearningCertificateController::class, 'download'])
+        ->middleware('permission:view personalised learning|manage personalised learning plans|view personalised learning reports')
+        ->name('personalised-learning.certificates.download');
 
     // Profile Management
     Route::get('/profile', [ProfileController::class, 'edit'])
@@ -407,6 +533,18 @@ Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Midd
     Route::get('/fee-invoices/{fee_invoice}/print', [FeeInvoiceController::class, 'print'])
         ->middleware('permission:read fee invoice')
         ->name('fee-invoices.print');
+    Route::get('/fee-payments', ManageFeePayments::class)
+        ->middleware('permission:read fee invoice')
+        ->name('fee-payments.index');
+    Route::get('/fee-payments/{transaction}/receipt', [FeePaymentReceiptController::class, 'show'])
+        ->middleware('permission:read fee invoice')
+        ->name('fee-payments.receipt');
+    Route::post('/fee-invoices/{feeInvoice}/items/{record}/paystack', [PaystackPaymentController::class, 'initialize'])
+        ->middleware(['permission:read fee invoice', 'throttle:10,1'])
+        ->name('fee-payments.paystack.initialize');
+    Route::post('/fee-invoices/{feeInvoice}/items/{record}/flutterwave', [FlutterwavePaymentController::class, 'initialize'])
+        ->middleware(['permission:read fee invoice', 'throttle:10,1'])
+        ->name('fee-payments.flutterwave.initialize');
 });
 
 /*
@@ -477,6 +615,9 @@ Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Midd
     Route::get('/school-calendar', SchoolCalendar::class)
         ->middleware('permission:view school events')
         ->name('events.calendar');
+    Route::get('/audit-log', AuditLog::class)
+        ->middleware('permission:view audit log')
+        ->name('audit-log.index');
 
     Route::get('/students', ManageStudents::class)
         ->middleware('permission:read student')
@@ -484,6 +625,9 @@ Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Midd
     Route::get('/students/create', ManageStudents::class)
         ->middleware('permission:create student')
         ->name('students.create');
+    Route::get('/students/login-readiness', StudentCredentialReadiness::class)
+        ->middleware('permission:update student')
+        ->name('students.credentials');
     Route::get('/students/{studentId}/edit', ManageStudents::class)
         ->middleware('permission:update student')
         ->name('students.edit');

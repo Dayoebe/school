@@ -25,6 +25,7 @@ class Menu extends Component
             $this->assessmentMenu(),
             $this->financeMenu(),
             $this->engagementMenu(),
+            $this->studentLifeMenu(),
             $this->plannedFeaturesMenu(),
             $this->accountMenu(),
         );
@@ -115,7 +116,26 @@ class Menu extends Component
                         'roles' => ['parent'],
                         'permissions' => ['read own child attendance', 'read own child discipline'],
                     ],
+                    [
+                        'type' => 'menu-item',
+                        'text' => 'Weekly Family Digest',
+                        'route' => 'parent-digest.index',
+                        'permissions' => ['view parent digest'],
+                    ],
+                    [
+                        'type' => 'menu-item',
+                        'text' => 'Appointments',
+                        'route' => 'appointments.index',
+                        'permissions' => ['manage parent teacher appointments', 'book parent teacher appointment'],
+                    ],
                 ],
+            ],
+            [
+                'type' => 'menu-item',
+                'text' => 'Personalised Learning',
+                'icon' => 'fas fa-route',
+                'route' => 'personalised-learning.index',
+                'permissions' => ['view personalised learning', 'manage personalised learning programmes', 'coordinate personalised learning'],
             ],
         ];
     }
@@ -262,6 +282,12 @@ class Menu extends Component
                         'text' => 'Graduation History',
                         'route' => 'students.graduations',
                         'permissions' => ['view graduations'],
+                    ],
+                    [
+                        'type' => 'menu-item',
+                        'text' => 'Student Login Readiness',
+                        'route' => 'students.credentials',
+                        'permissions' => ['update student'],
                     ],
                 ],
             ],
@@ -712,6 +738,13 @@ class Menu extends Component
                     ],
                 ],
             ],
+            [
+                'type' => 'menu-item',
+                'text' => 'Payment Collections',
+                'icon' => 'fas fa-receipt',
+                'route' => 'fee-payments.index',
+                'permissions' => ['read fee invoice'],
+            ],
         ];
     }
 
@@ -754,34 +787,96 @@ class Menu extends Component
                 'route' => 'media-library.index',
                 'permissions' => ['manage media library'],
             ],
+            [
+                'type' => 'menu-item',
+                'icon' => 'fas fa-cake-candles',
+                'text' => 'Birthdays',
+                'route' => 'birthdays.index',
+                'permissions' => ['view birthdays'],
+            ],
+            [
+                'type' => 'menu-item',
+                'icon' => 'fas fa-award',
+                'text' => 'Student Recognition',
+                'route' => 'recognitions.index',
+                'permissions' => ['read student recognition'],
+            ],
+            [
+                'type' => 'menu-item',
+                'icon' => 'fas fa-envelope-circle-check',
+                'text' => 'Weekly Digest Delivery',
+                'route' => 'parent-digest.manage',
+                'permissions' => ['manage parent digest'],
+            ],
+        ];
+    }
+
+    protected function studentLifeMenu(): array
+    {
+        return [
+            ['header' => 'Student Life & Enrichment'],
+            [
+                'type' => 'menu-item',
+                'text' => 'Clubs & Activities',
+                'icon' => 'fas fa-people-group',
+                'route' => 'clubs.index',
+                'permissions' => ['view clubs'],
+            ],
+            [
+                'type' => 'menu-item',
+                'text' => 'House Points',
+                'icon' => 'fas fa-flag',
+                'route' => 'house-points.index',
+                'permissions' => ['view house points'],
+            ],
+            [
+                'type' => 'menu-item',
+                'text' => 'Dojo Points & Awards',
+                'icon' => 'fas fa-star',
+                'route' => 'dojo.index',
+                'permissions' => ['view dojo'],
+            ],
+            [
+                'type' => 'menu-item',
+                'text' => 'School Memory Book',
+                'icon' => 'fas fa-book-open',
+                'route' => 'memory-books.index',
+                'permissions' => ['view memory book'],
+            ],
+            [
+                'type' => 'menu-item',
+                'text' => 'Transport & Pickup',
+                'icon' => 'fas fa-bus',
+                'route' => 'transport.index',
+                'permissions' => ['manage school transport', 'view child transport'],
+            ],
+            [
+                'type' => 'menu-item',
+                'text' => 'Operations Health',
+                'icon' => 'fas fa-heart-pulse',
+                'route' => 'operations-health.index',
+                'permissions' => ['view operations health centre'],
+            ],
+            [
+                'type' => 'menu-item',
+                'text' => 'Audit Log',
+                'icon' => 'fas fa-clipboard-list',
+                'route' => 'audit-log.index',
+                'permissions' => ['view audit log'],
+            ],
         ];
     }
 
     protected function plannedFeaturesMenu(): array
     {
         return [
-            ['header' => 'Planned Features'],
+            ['header' => 'Learning & Reports'],
             [
                 'type' => 'menu-item',
-                'text' => 'Teaching & Learning',
-                'icon' => 'fas fa-book-reader',
-                'permissions' => ['view dashboard'],
-                'submenu' => [
-                    ['type' => 'menu-item', 'text' => 'Lesson Plans', 'coming_soon' => true],
-                    ['type' => 'menu-item', 'text' => 'Digital Library', 'coming_soon' => true],
-                ],
-            ],
-            [
-                'type' => 'menu-item',
-                'text' => 'Operations',
-                'icon' => 'fas fa-sitemap',
-                'permissions' => ['view dashboard'],
-                'submenu' => [
-                    ['type' => 'menu-item', 'text' => 'Transport', 'coming_soon' => true],
-                    ['type' => 'menu-item', 'text' => 'Hostel', 'coming_soon' => true],
-                    ['type' => 'menu-item', 'text' => 'Clinic', 'coming_soon' => true],
-                    ['type' => 'menu-item', 'text' => 'Inventory', 'coming_soon' => true],
-                ],
+                'text' => 'Personalised Learning Workspace',
+                'icon' => 'fas fa-graduation-cap',
+                'route' => 'personalised-learning.index',
+                'permissions' => ['view personalised learning', 'manage personalised learning programmes', 'coordinate personalised learning'],
             ],
             [
                 'type' => 'menu-item',
@@ -808,6 +903,13 @@ class Menu extends Component
                         'permissions' => ['read analytics dashboard'],
                     ],
                 ],
+            ],
+            [
+                'type' => 'menu-item',
+                'text' => 'Academic Calendar',
+                'icon' => 'fas fa-calendar-days',
+                'route' => 'calendar.index',
+                'permissions' => ['read school calendar'],
             ],
         ];
     }
