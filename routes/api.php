@@ -2,6 +2,8 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\FlutterwaveWebhookController;
+use App\Http\Controllers\PaystackWebhookController;
 
 
 /*
@@ -18,3 +20,8 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
+
+Route::post('/payments/paystack/webhook', PaystackWebhookController::class)
+    ->name('api.fee-payments.paystack.webhook');
+Route::post('/payments/flutterwave/webhook', FlutterwaveWebhookController::class)
+    ->name('api.fee-payments.flutterwave.webhook');
