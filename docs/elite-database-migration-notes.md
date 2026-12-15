@@ -133,3 +133,16 @@ Before applying it operationally, back up the database, review current active ga
 - keeps existing portfolio, growth, event-consent and verification fields from earlier additive migrations.
 
 Before application, back up and review students with multiple current links. After migration, review each primary contact and authority flag with the school; deactivation is available when a relationship should stop without erasing history.
+
+## Broad feature-parity migrations
+
+The current branch adds 36 migrations named `2026_12_15_*.php`. They cover school houses and Dojo, clubs, timetable enhancements, CBT imports and integrity, fee catalogues and payment ledgers, appointments, transport/pickup, recognitions, birthdays, parent digests, memory books, operations/audit, library borrowing, and personalised learning. The full set migrated successfully under the isolated feature test database.
+
+These migrations have **not** been applied to the operational database. Before any operational run:
+
+1. Review every migration's `up()` and `down()` behavior against the actual Elite schema; the set includes both new tables and additive alterations/backfills.
+2. Confirm current permission names and the Elite four-part assessment invariant (CA1-CA4 each 0-10, exam 0-60).
+3. Make and verify a fresh database backup, then test the exact reviewed batch against a production-like copy.
+4. Apply only during an approved maintenance window, and verify school scoping, counts, payment/audit state, and representative result calculations afterward.
+
+`2026_12_15_090050_create_elite_school_house_tables.php` creates only the House-specific tables because Elite already has intervention tables. The Dojo migration uses a short explicit index name to remain under MySQL's identifier limit. Do not copy WaterSpring records or run these migrations against a live database as part of routine feature acceptance.

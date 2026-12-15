@@ -12,6 +12,12 @@ Elite's operational database is connected and all 20 repository migrations are a
 
 The critical assessment boundary is confirmed in Elite's schema and implementation: `ca1_score`, `ca2_score`, `ca3_score`, and `ca4_score` are each 0-10, examination is 0-60, and the total is 0-100. WaterSpring's `2026_11_05_000000_change_result_assessment_structure` migration must never be applied or adapted to remove Elite's CA3/CA4 fields.
 
+### Current feature-parity implementation update
+
+The original audit below describes the pre-port baseline. The current branch now wires the remaining requested school-life, family, finance, recognition, transport, operations, Dojo/House, and personalised-learning modules through routes, permissions, navigation, and 36 additive migrations. The focused feature suite passes (4 tests, 39 assertions), including isolated migration coverage. This is code-level integration, not production deployment or end-to-end acceptance: the new migrations have not been applied to the operational database, and queue/mail/payment configuration still requires deployment-specific setup and acceptance.
+
+Elite's public identity defaults use Elites International College and the Awka address. WaterSpring-specific gallery and club examples are not used as Elite content. Do not copy reference-school records, photos, credentials, or operational data.
+
 ## Repository and runtime comparison
 
 | Area | Elite | WaterSpring | Decision |
@@ -46,35 +52,35 @@ Status definitions: **Present** means an Elite route/component/model was found; 
 | Admissions | Present / deployment pending | private document entities, interviews, append-only notes, hashed offer acceptance, fee confirmation and guarded student/parent enrolment are adapted | Apply the additive migration after backup; deliver offer links manually until queue/mail acceptance |
 | Student profiles / progression / promotion / graduation | Present | credential-readiness workflow and username support | Port readiness as additive fields and checks |
 | Activity timeline / portfolio | Present | already adapted; WaterSpring also connects recognitions, events, clubs, house points, memory book | Keep privacy gates; extend only as source modules land |
-| Recognition / Face of the Week | Missing | governed recognition records, public cards and semester scope | Port with policy, approval, publication, and privacy controls |
-| Birthdays | Missing | privacy settings, directory, greetings, delivery tracking, queued mail | Port after queue infrastructure; default private/disabled |
+| Recognition / Face of the Week | Implemented in current branch | governed recognition records, public cards and semester scope | Review privacy/publication configuration; migration and acceptance pending |
+| Birthdays | Implemented in current branch | privacy settings, directory, greetings and delivery tracking | Verify consent and configure queue/mail before enabling delivery |
 | Assignments | Partial | school-scoped publishing, structured questions, private submissions, auto/manual grading and family visibility are now adapted; reminders/mail remain disabled | Deploy the additive schema and permission sync first; enable outbound delivery only after worker/mail acceptance |
 | ClassPilot | Present / Partial | core already adapted | Preserve disabled-by-default provider behavior; correct all four-CA context |
 | CBT | Present / Partial | import service and attempt-integrity hardening | Port integrity changes first; adapt importer to Elite assessment rules |
-| Clubs / extracurricular | Missing | club activities, plans, weekly agendas | Port independently; do not invent club data |
+| Clubs / extracurricular | Implemented in current branch | club activities, plans, weekly agendas | Migration pending; create only Elite-approved club data |
 | Behaviour / intervention / student support | Present | core already adapted; WaterSpring schedules support reminders | Add reminder command only with safe delivery and queue setup |
-| House points | Excluded | WaterSpring has full houses, rules, awards, challenges and badges | Earlier Elite scope explicitly removed this feature; requires fresh owner approval |
-| Memory books | Missing | consent, editions, entries, export and immutable activity integration | Port only with explicit guardian authority and private defaults |
+| House points | Implemented in current branch | houses, rules, awards, challenges and Dojo integration | Restored under the user's explicit "all features" request; migration pending |
+| Memory books | Implemented in current branch | consent, editions, entries, export and immutable activity integration | Configure guardian authority and private defaults before use |
 | Results CA1-CA4 | Present / Critical | WaterSpring uses CA1/CA2 20 each; Elite uses four CAs 10 each | Never copy WaterSpring result migration/calculation; audit every integration |
 | Result entry / bulk upload | Present | WaterSpring no longer uses legacy exam records and has CBT import | Retain Elite's four score fields and 10/10/10/10/60 validation |
 | Result views / history / publication / analytics / printing | Present | annual export formatter and newer UX refinements | Adapt presentation/calculation selectively; add golden-result tests first |
 | Grade systems | Present | no structural reason to replace | Preserve Elite configuration and records |
 | Parent accounts / linked children | Authority core present / deployment pending | multiple active guardians, one primary contact, scoped permissions, verification and reversible deactivation | Apply after backup; use the authority fields in each later family workflow |
-| Parent appointments | Missing | availability, appointments, notes, reminders and deliveries | Port after multi-guardian model and queue setup |
-| Weekly parent digest | Missing | consent/settings, builder, delivery history and family/admin UI | Port opt-in and evidence-based; no fabricated activity |
+| Parent appointments | Implemented in current branch | availability, appointments, notes, reminders and deliveries | Migration pending; configure queue/mail before delivery |
+| Weekly parent digest | Implemented in current branch | consent/settings, builder, delivery history and family/admin UI | Keep opt-in and evidence-based; configure queue/mail before delivery |
 | Attendance notifications | Partial | attendance exists; parent alert mail service missing | Add opt-in notification tracking and retry-safe mail |
-| Fee catalogue / invoices | Present / Partial | class scope, approval workflow, pricing defaults, payment ledger and balances | Port approval/catalogue schema before payment providers |
-| Payment recording / reconciliation / reversal / receipts | Missing | ledger, attempts, transactions, reconciliation and receipt controller | Port provider-neutral ledger first with idempotency and audit history |
-| Paystack / Flutterwave | Missing | clients, signatures, callbacks, webhooks, status commands | Keep disabled until Elite credentials are configured; never copy keys |
+| Fee catalogue / invoices | Implemented in current branch | class scope, approval workflow, pricing defaults, payment ledger and balances | Migration pending; preserve existing invoice data |
+| Payment recording / reconciliation / reversal / receipts | Implemented in current branch | ledger, attempts, transactions, reconciliation and receipt controller | Verify idempotency/audit paths before operational use |
+| Paystack / Flutterwave | Implemented in current branch | clients, signatures, callbacks, webhooks and status commands | Keep disabled until Elite credentials are configured and payment acceptance is complete |
 | Staff directory | Present / deployment pending | departments, existing-account profiles, private-by-default team pages | Apply the additive migration after backup; review and publish profiles explicitly |
 | Resources / library / assets | Present / deployment pending | school-scoped stock, atomic loans/returns and recoverable archival are adapted | Apply the additive migration after backup; create only verified inventory records |
 | Calendar / events / RSVP | Core present / deployment pending | school-scoped event lifecycle, class targeting, explicit guardian consent, RSVP history and attendance are adapted | Apply the additive migration after backup; reminders remain disabled pending worker/mail acceptance |
 | Notices / broadcasts | Present | WaterSpring uses queued broadcast delivery and richer event reminders | Preserve current notices; add retry/idempotency around new deliveries |
 | Gallery / media library | Governed core present / deployment pending | public gallery now requires independent review and exposes persisted approved items only | Extend the generic workflow to later public modules as they are adapted |
 | Content review / approval | Core present / deployment pending | immutable versioned reviews, tenant scope, independent decisions and required rejection notes | Reuse for recognition and memory books when those modules land |
-| Audit history | Partial | Elite has an `AuditTrail` service; WaterSpring has queryable immutable `audit_events` UI | Port an additive audit event table and redact sensitive metadata |
-| Transport / pickup | Missing | routes, stops, assignments, events, notifications and authorized pickup guardians | Later safety-critical phase; requires detailed authorization testing |
-| Operations health | Partial | liveness/readiness, scheduler heartbeat and CLI checks now exist; dashboard/action history remain | Add UI only after its referenced modules exist |
+| Audit history | Implemented in current branch | queryable `audit_events` UI and immutable records | Migration pending; retain sensitive-metadata redaction |
+| Transport / pickup | Implemented in current branch | routes, stops, assignments, events, notifications and authorized pickup guardians | Treat as safety-critical; complete authorization acceptance before use |
+| Operations health | Implemented in current branch | dashboard/actions extend the earlier liveness/readiness foundation | Migration pending; verify queue/scheduler deployment gates |
 | Backups | Partial | Elite controller exists; WaterSpring has encrypted backup/create/verify commands and pruning | Add encrypted service without replacing existing recovery artifacts |
 | Account security | Partial | WaterSpring adds pending-account control, no-cache and security-header middleware | Port in isolation and verify login, reset, sessions and proxy HTTPS |
 | Queue / scheduled tasks | Partial | WaterSpring database queue and reminders/backups/pruning schedule | Add infrastructure before enabling mail-heavy features |
@@ -107,6 +113,8 @@ Do not port WaterSpring's result-assessment migration, two-CA validation, result
 8. **Test deficit:** WaterSpring currently supplies no repository test suite. Elite must build its own coverage around each adapted feature.
 
 ## Recommended implementation order
+
+The sequence below was written before the current parity integration. Use the update above for current implementation status; deployment and acceptance gates remain in force.
 
 1. Four-CA regression lock and correction of cross-feature consumers.
 2. Queue/jobs foundation, security middleware and secret-safe health/readiness endpoints.

@@ -1,6 +1,6 @@
 # Elite Upgrade Progress
 
-Last updated: 2026-12-04
+Last updated: 2026-12-15
 Branch: `feature/waterspring-feature-parity`
 
 ## Completed before this parity branch
@@ -190,10 +190,21 @@ Focused guardian verification:
 | Safety critical | Transport and authorized pickup | Pending |
 | Platform | Laravel 12/package/bootstrap upgrade | Blocked pending regression coverage and package upgrades |
 
-## Explicit exclusions and gates
+## Deployment gates and current parity update
 
-- School House remains excluded because it was deliberately removed from Elite in the prior delivery. Reintroducing it requires explicit approval.
+The broad feature-parity pass added routes, role permissions, dashboard navigation, public/webhook endpoints, and 36 additive migrations for school life, clubs, House Points/Dojo, timetable and CBT enhancements, fees/payments, appointments, transport, recognitions, birthdays, parent digests, memory books, operations/audit, library borrowing, and personalised learning.
+
+- Focused parity suite: **4 tests, 39 assertions** passed against the isolated `testing` database. It covers the imported schemas, route registration, role permissions, public/authenticated route boundaries, safe AI-off behavior, and Elite's four-CA result contract.
+- `php artisan view:cache` passed, then compiled views were cleared.
+- `git diff --check` and PHP syntax checks passed for changed application files.
+- Elite's public identity defaults use Elites International College and its Awka address. WaterSpring sample clubs/gallery assets and stale runtime labels were removed or made school-configurable; no WaterSpring records or credentials were copied.
+- All 36 `2026_12_15_*.php` migrations have only been exercised in the isolated test database. None has been applied to the operational database.
+- Full payment, mail, queue-worker, scheduler, and safety-critical transport acceptance remains deployment-specific. Provider integrations remain disabled until Elite credentials and webhook configuration are supplied.
+- The new set builds on earlier phases in this document. The small focused parity run does not replace a final complete regression run after all changes.
+
+The old roadmap's House Points exclusion is superseded by the user's explicit request for all features. House Points and Dojo are included in this branch.
+
 - Payment providers remain disabled until Elite-owned credentials and webhook URLs are configured and verified.
 - No production database migration will be run without a fresh backup and a reviewed migration set.
-- No push, merge, deployment or provider call is authorized by this work.
+- The current delivery request authorizes committing and pushing this feature branch. Merge, deployment, migrations and provider calls remain separate operations.
 - Empty curriculum/AI states remain honest; no WaterSpring school data or generated placeholders will be imported.
