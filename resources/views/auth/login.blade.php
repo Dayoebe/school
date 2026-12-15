@@ -175,12 +175,18 @@
                                     </a>
                                 </div>
 
-                                <button
+                                <a
+                                    href="https://dayoebe.github.io/pricing.html"
+                                    class="site-primary-bg block w-full rounded-xl px-5 py-3 text-center text-sm font-bold text-white transition hover:opacity-90"
+                                >
+                                    Sign In to Portal
+                                </a>
+                                   {{-- <button
                                     type="submit"
                                     class="site-primary-bg w-full rounded-xl px-5 py-3 text-sm font-bold text-white transition hover:opacity-90"
                                 >
                                     Sign In to Portal
-                                </button>
+                                </button> --}}
                             </form>
 
                             <div class="mt-5 border-t border-slate-200 pt-4 text-center text-sm text-slate-600">
