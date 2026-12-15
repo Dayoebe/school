@@ -25,6 +25,7 @@ View request
 
 For student privacy, confidential observations are never included in email.
 
-Regards,  
+Regards,
+
 {{ config('app.name') }}
 </x-mail::message>

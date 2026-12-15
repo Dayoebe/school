@@ -69,7 +69,9 @@ We have received the application successfully. Our admissions team will review t
 Please keep the application reference for future communication.
 @endif
 
-Regards,  
-Admissions Team  
+Regards,
+
+Admissions Team
+
 {{ $admission->school?->name }}
 </x-mail::message>
