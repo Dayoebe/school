@@ -72,6 +72,13 @@ class Menu extends Component
             ],
             [
                 'type' => 'menu-item',
+                'text' => 'ClassPilot AI',
+                'icon' => 'fas fa-wand-magic-sparkles',
+                'route' => 'class-pilot.workspace',
+                'permissions' => ['access classpilot'],
+            ],
+            [
+                'type' => 'menu-item',
                 'text' => 'Family Events',
                 'icon' => 'fas fa-calendar-check',
                 'route' => 'events.family',
@@ -432,13 +439,6 @@ class Menu extends Component
                 'icon' => 'fas fa-book-open-reader',
                 'route' => 'schemes.index',
                 'permissions' => ['view schemes of work'],
-            ],
-            [
-                'type' => 'menu-item',
-                'text' => 'ClassPilot AI',
-                'icon' => 'fas fa-wand-magic-sparkles',
-                'route' => 'class-pilot.workspace',
-                'permissions' => ['access classpilot'],
             ],
             [
                 'type' => 'menu-item',

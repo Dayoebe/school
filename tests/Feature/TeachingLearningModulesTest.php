@@ -3,13 +3,19 @@
 namespace Tests\Feature;
 
 use App\Helpers\ScoreValidator;
+use App\Livewire\Layouts\Menu;
 use App\Models\Result;
 use App\Models\User;
 use App\Services\ClassPilot\Exceptions\ClassPilotException;
 use App\Services\ClassPilot\Manager;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Schema;
 use App\Support\PermissionMatrix;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
+use Livewire\Livewire;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class TeachingLearningModulesTest extends TestCase
@@ -40,6 +46,44 @@ class TeachingLearningModulesTest extends TestCase
         $this->get('/dashboard/class-pilot')->assertRedirect('/login');
     }
 
+    public function test_classpilot_is_discoverable_in_the_learning_menu_for_authorised_school_roles(): void
+    {
+        $schoolId = DB::table('schools')->insertGetId([
+            'name' => 'Elite Test College',
+            'code' => 'ETC-'.uniqid(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        foreach (PermissionMatrix::permissions() as $permission) {
+            Permission::findOrCreate($permission, 'web');
+        }
+
+        $expectedMenuItems = [
+            'principal' => ['ClassPilot AI', 'Personalised Learning', 'Appointments', 'Birthdays', 'Student Recognition', 'Weekly Digest Delivery', 'Clubs & Activities', 'House Points', 'Dojo Points & Awards', 'School Memory Book', 'Transport & Pickup', 'Operations Health', 'Audit Log'],
+            'admin' => ['ClassPilot AI', 'Personalised Learning', 'Appointments', 'Birthdays', 'Student Recognition', 'Weekly Digest Delivery', 'Clubs & Activities', 'House Points', 'Dojo Points & Awards', 'School Memory Book', 'Transport & Pickup', 'Operations Health', 'Audit Log'],
+            'teacher' => ['ClassPilot AI', 'Personalised Learning', 'Appointments', 'Birthdays', 'Student Recognition', 'Clubs & Activities', 'House Points', 'Dojo Points & Awards', 'School Memory Book'],
+            'student' => ['ClassPilot AI', 'Personalised Learning', 'Birthdays', 'Clubs & Activities', 'House Points', 'Dojo Points & Awards', 'School Memory Book'],
+            'parent' => ['ClassPilot AI', 'Personalised Learning', 'Appointments', 'Family Events', 'Weekly Family Digest', 'Birthdays', 'Clubs & Activities', 'House Points', 'Dojo Points & Awards', 'School Memory Book', 'Transport & Pickup'],
+        ];
+
+        foreach ($expectedMenuItems as $roleName => $items) {
+            $role = Role::findOrCreate($roleName, 'web');
+            $role->syncPermissions(PermissionMatrix::allPermissionsForRole($roleName));
+            $user = User::query()->create([
+                'name' => "ClassPilot {$roleName}",
+                'email' => uniqid('classpilot-'.$roleName.'-', true).'@example.test',
+                'password' => 'test-password',
+                'school_id' => $schoolId,
+            ]);
+            $user->assignRole($role);
+
+            $menu = Livewire::actingAs($user)->test(Menu::class);
+            foreach ($items as $item) {
+                $menu->assertSee($item);
+            }
+        }
+    }
+
     public function test_school_life_family_finance_and_personalised_learning_routes_are_registered(): void
     {
         foreach ([
@@ -68,7 +112,7 @@ class TeachingLearningModulesTest extends TestCase
             'audit-log.index',
         ] as $routeName) {
             $this->assertTrue(
-                \Illuminate\Support\Facades\Route::has($routeName),
+                Route::has($routeName),
                 "Expected the {$routeName} route to be registered.",
             );
         }

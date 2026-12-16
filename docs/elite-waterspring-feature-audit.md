@@ -14,7 +14,7 @@ The critical assessment boundary is confirmed in Elite's schema and implementati
 
 ### Current feature-parity implementation update
 
-The original audit below describes the pre-port baseline. The current branch now wires the remaining requested school-life, family, finance, recognition, transport, operations, Dojo/House, and personalised-learning modules through routes, permissions, navigation, and 36 additive migrations. The focused feature suite passes (4 tests, 39 assertions), including isolated migration coverage. This is code-level integration, not production deployment or end-to-end acceptance: the new migrations have not been applied to the operational database, and queue/mail/payment configuration still requires deployment-specific setup and acceptance.
+The original audit below describes the pre-port baseline. The current branch now wires the remaining requested school-life, family, finance, recognition, transport, operations, Dojo/House, and personalised-learning modules through routes, permissions, navigation, and 36 additive migrations. The focused feature suite passes (4 tests, 39 assertions), and the complete suite passes (58 tests, 328 assertions), including isolated migration coverage. This is code-level integration, not production deployment or end-to-end acceptance: the new migrations have not been applied to the operational database, and queue/mail/payment configuration still requires deployment-specific setup and acceptance.
 
 Elite's public identity defaults use Elites International College and the Awka address. WaterSpring-specific gallery and club examples are not used as Elite content. Do not copy reference-school records, photos, credentials, or operational data.
 
