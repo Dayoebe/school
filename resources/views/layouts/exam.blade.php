@@ -9,7 +9,7 @@
     @include('partials.pwa-head', [
         'pwaThemeColor' => '#dc2626',
         'pwaTitle' => config('app.name', 'CBT System'),
-        'pwaIcon' => asset('logo.png'),
+        'pwaIcon' => asset('images/Elites/logo.png'),
     ])
     <title>{{ config('app.name', 'CBT System') }} - Exam Mode</title>
 
@@ -75,7 +75,7 @@
         mjx-container {
             pointer-events: none !important;
         }
-        
+
         mjx-container[jax="CHTML"] {
             cursor: default !important;
             pointer-events: none !important;
@@ -87,19 +87,19 @@
             box-shadow: none !important;
             text-decoration: none !important;
         }
-        
+
         mjx-container[jax="CHTML"]:hover,
         mjx-container[jax="CHTML"]:focus {
             background-color: transparent !important;
             outline: none !important;
             text-decoration: none !important;
         }
-        
+
         mjx-container mjx-math {
             pointer-events: none !important;
             text-decoration: none !important;
         }
-        
+
         mjx-container {
             -webkit-touch-callout: none !important;
         }
@@ -107,7 +107,7 @@
         /* ================================================
            EXAM SECURITY STYLES
            ================================================ */
-        
+
         /* Disable text selection in exam mode */
         body.exam-mode {
             user-select: none !important;
@@ -265,10 +265,10 @@
     @stack('styles')
 </head>
 
-<body class="h-full bg-gray-50 dark:bg-gray-900 font-sans antialiased" 
+<body class="h-full bg-gray-50 dark:bg-gray-900 font-sans antialiased"
       id="examBody"
       data-exam-info="{{ $title ?? 'CBT Exam' }} - {{ now()->format('Y-m-d') }}">
-    
+
     {{-- Security Warning Overlay (Hidden by default, shown on tab switch) --}}
     <div id="tabSwitchWarning" class="tab-switch-warning" style="display: none;">
         <i class="fas fa-exclamation-triangle" style="font-size: 5rem; margin-bottom: 2rem;"></i>
@@ -276,9 +276,9 @@
         <p>Tab switching detected!</p>
         <div class="violation-count" id="violationCount">0</div>
         <p>Violations recorded. Your exam may be flagged.</p>
-        <button onclick="hideTabWarning()" 
-                style="margin-top: 2rem; padding: 1rem 3rem; background: white; color: #dc2626; 
-                       border: none; border-radius: 0.5rem; font-size: 1.25rem; font-weight: bold; 
+        <button onclick="hideTabWarning()"
+                style="margin-top: 2rem; padding: 1rem 3rem; background: white; color: #dc2626;
+                       border: none; border-radius: 0.5rem; font-size: 1.25rem; font-weight: bold;
                        cursor: pointer;">
             Return to Exam
         </button>
@@ -295,14 +295,14 @@
         {{ $slot }}
     </main>
 
-    @livewireScripts
-    
+    @include('partials.livewire-scripts')
+
     {{-- Enhanced Security Script - PRODUCTION READY - FIXED VERSION --}}
     <script>
         // ================================================
         // EXAM SECURITY SYSTEM - FIXED VERSION
         // ================================================
-        
+
         const ExamSecurity = {
             violations: 0,
             maxViolations: 5,
@@ -312,26 +312,26 @@
             rightClickAttempts: 0,
             autoSubmitPending: false,
             isFullscreenActive: false,
-            
+
             init() {
                 this.setupEventListeners();
                 this.preventDevTools();
             },
-            
+
             activate() {
                 this.isExamActive = true;
                 document.body.classList.add('exam-mode');
                 this.showSecurityIndicator('Secure Mode', 'success');
                 this.requestFullscreen();
             },
-            
+
             deactivate() {
                 this.isExamActive = false;
                 document.body.classList.remove('exam-mode', 'fullscreen-forced');
                 this.hideSecurityIndicator();
                 this.exitFullscreen();
             },
-            
+
             setupEventListeners() {
                 // ENHANCED: Prevent right-click on ALL devices including mobile
                 const preventContextMenu = (e) => {
@@ -348,12 +348,12 @@
 
                 // Desktop right-click
                 document.addEventListener('contextmenu', preventContextMenu, { capture: true, passive: false });
-                
+
                 // Mobile long-press (triggers context menu)
                 let longPressTimer;
                 document.addEventListener('touchstart', (e) => {
                     if (!this.isExamActive) return;
-                    
+
                     longPressTimer = setTimeout(() => {
                         e.preventDefault();
                         this.rightClickAttempts++;
@@ -361,11 +361,11 @@
                         this.showFlash();
                     }, 500); // 500ms = long press
                 }, { passive: false });
-                
+
                 document.addEventListener('touchend', () => {
                     clearTimeout(longPressTimer);
                 }, { passive: false });
-                
+
                 document.addEventListener('touchmove', () => {
                     clearTimeout(longPressTimer);
                 }, { passive: false });
@@ -376,7 +376,7 @@
                         e.target.style.webkitTouchCallout = 'none';
                     }
                 }, { passive: false });
-                
+
                 // Prevent copy
                 document.addEventListener('copy', (e) => {
                     if (this.isExamActive) {
@@ -391,7 +391,7 @@
                         return false;
                     }
                 });
-                
+
                 // Prevent cut
                 document.addEventListener('cut', (e) => {
                     if (this.isExamActive) {
@@ -400,7 +400,7 @@
                         return false;
                     }
                 });
-                
+
                 // Prevent paste (except in input fields)
                 document.addEventListener('paste', (e) => {
                     if (this.isExamActive && !['INPUT', 'TEXTAREA'].includes(e.target.tagName)) {
@@ -408,40 +408,40 @@
                         return false;
                     }
                 });
-                
+
                 // Prevent keyboard shortcuts
                 document.addEventListener('keydown', (e) => {
                     if (!this.isExamActive) return;
-                    
+
                     if (e.key === 'F12' || e.keyCode === 123) {
                         e.preventDefault();
                         this.recordViolation('devtools_attempt');
                         return false;
                     }
-                    
+
                     if (e.ctrlKey && e.shiftKey && ['I', 'J', 'C'].includes(e.key.toUpperCase())) {
                         e.preventDefault();
                         this.recordViolation('devtools_attempt');
                         return false;
                     }
-                    
+
                     if (e.ctrlKey && e.key === 'u') {
                         e.preventDefault();
                         this.recordViolation('view_source_attempt');
                         return false;
                     }
-                    
+
                     if (e.ctrlKey && e.key === 's') {
                         e.preventDefault();
                         return false;
                     }
-                    
+
                     if (e.ctrlKey && e.key === 'p') {
                         e.preventDefault();
                         return false;
                     }
                 });
-                
+
                 // Detect tab/window switching
                 document.addEventListener('visibilitychange', () => {
                     if (this.isExamActive && document.hidden) {
@@ -450,7 +450,7 @@
                         this.showTabSwitchWarning();
                     }
                 });
-                
+
                 // Detect window blur (lost focus)
                 window.addEventListener('blur', () => {
                     if (this.isExamActive) {
@@ -458,14 +458,14 @@
                         this.showSecurityIndicator('Focus Lost', 'danger');
                     }
                 });
-                
+
                 // Detect window focus return
                 window.addEventListener('focus', () => {
                     if (this.isExamActive) {
                         this.showSecurityIndicator('Secure Mode', 'success');
                     }
                 });
-                
+
                 // FIXED: Detect fullscreen exit with proper error handling
                 document.addEventListener('fullscreenchange', () => {
                     if (this.isExamActive && !document.fullscreenElement) {
@@ -481,7 +481,7 @@
                         this.isFullscreenActive = true;
                     }
                 });
-                
+
                 // Prevent text selection
                 document.addEventListener('selectstart', (e) => {
                     if (this.isExamActive && !['INPUT', 'TEXTAREA'].includes(e.target.tagName)) {
@@ -489,7 +489,7 @@
                         return false;
                     }
                 });
-                
+
                 // Detect screenshot attempts
                 document.addEventListener('keyup', (e) => {
                     if (this.isExamActive && (e.key === 'PrintScreen' || e.keyCode === 44)) {
@@ -499,33 +499,33 @@
                     }
                 });
             },
-            
+
             recordViolation(type) {
                 if (!this.isExamActive || this.autoSubmitPending) return;
-                
+
                 this.violations++;
-                
+
                 // Send violation to server
                 if (window.Livewire) {
                     Livewire.dispatch('securityViolation', { type: type, count: this.violations });
                 }
-                
+
                 // Auto-submit with confirmation
                 if (this.violations >= this.maxViolations && !this.autoSubmitPending) {
                     this.autoSubmitPending = true;
-                    
+
                     alert(`Too many security violations (${this.violations}). Your exam will be auto-submitted.`);
-                    
+
                     if (window.Livewire) {
                         Livewire.dispatch('autoSubmitExam', { reason: 'security_violations' });
                     }
-                    
+
                     setTimeout(() => {
                         this.deactivate();
                     }, 1000);
                 }
             },
-            
+
             showTabSwitchWarning() {
                 const warning = document.getElementById('tabSwitchWarning');
                 const count = document.getElementById('violationCount');
@@ -534,39 +534,39 @@
                     warning.style.display = 'flex';
                 }
             },
-            
+
             showSecurityIndicator(message, level = 'success') {
                 const indicator = document.getElementById('securityIndicator');
                 const status = document.getElementById('securityStatus');
-                
+
                 if (indicator && status) {
                     status.textContent = message;
                     indicator.className = 'security-indicator';
-                    
+
                     if (level === 'warning') {
                         indicator.classList.add('warning');
                     } else if (level === 'danger') {
                         indicator.classList.add('danger');
                     }
-                    
+
                     indicator.style.display = 'flex';
                 }
             },
-            
+
             hideSecurityIndicator() {
                 const indicator = document.getElementById('securityIndicator');
                 if (indicator) {
                     indicator.style.display = 'none';
                 }
             },
-            
+
             showFlash() {
                 const flash = document.createElement('div');
                 flash.className = 'copy-detection-flash';
                 document.body.appendChild(flash);
                 setTimeout(() => flash.remove(), 500);
             },
-            
+
             requestFullscreen() {
                 const elem = document.documentElement;
                 if (elem.requestFullscreen) {
@@ -584,7 +584,7 @@
                 }
                 document.body.classList.add('fullscreen-forced');
             },
-            
+
             // FIXED: Safe fullscreen exit
             exitFullscreen() {
                 // Only try to exit if we're actually in fullscreen
@@ -606,7 +606,7 @@
                 document.body.classList.remove('fullscreen-forced');
                 this.isFullscreenActive = false;
             },
-            
+
             preventDevTools() {
                 const devtoolsOpen = false;
                 const element = new Image();
@@ -617,38 +617,38 @@
                         }
                     }
                 });
-                
+
                 setInterval(() => {
                     devtoolsOpen && element;
                 }, 1000);
             }
         };
-        
+
         // Initialize security on page load
         document.addEventListener('DOMContentLoaded', () => {
             ExamSecurity.init();
         });
-        
+
         // Global functions
         window.ExamSecurity = ExamSecurity;
-        
+
         function hideTabWarning() {
             const warning = document.getElementById('tabSwitchWarning');
             if (warning) {
                 warning.style.display = 'none';
             }
         }
-        
+
         // Listen for Livewire events
         document.addEventListener('livewire:init', () => {
             Livewire.on('startTimer', () => {
                 ExamSecurity.activate();
             });
-            
+
             Livewire.on('examCompleted', () => {
                 ExamSecurity.deactivate();
             });
-            
+
             Livewire.on('forceFullscreen', () => {
                 if (ExamSecurity.isExamActive) {
                     ExamSecurity.requestFullscreen();
@@ -660,7 +660,7 @@
             });
         });
     </script>
-    
+
     @stack('scripts')
 </body>
 </html>

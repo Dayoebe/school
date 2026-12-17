@@ -32,15 +32,36 @@
         opacity: 0.72;
         cursor: wait;
     }
+
+    .pwa-install-button:focus-visible {
+        outline: 3px solid rgba(14, 165, 233, 0.45);
+        outline-offset: 3px;
+    }
+
+    @media (max-width: 639px) {
+        .pwa-install-button {
+            right: 0.75rem;
+            bottom: calc(0.75rem + env(safe-area-inset-bottom));
+            width: 2.75rem;
+            height: 2.75rem;
+            padding: 0;
+            font-size: 0.875rem;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.2);
+        }
+
+        .pwa-install-label {
+            display: none;
+        }
+    }
 </style>
 
 <script>
     (() => {
-        if (window.__elitesPwaBootstrapped) {
+        if (window.__schoolPwaBootstrapped) {
             return;
         }
 
-        window.__elitesPwaBootstrapped = true;
+        window.__schoolPwaBootstrapped = true;
 
         const isInstalled = () =>
             window.matchMedia('(display-mode: standalone)').matches ||
@@ -67,7 +88,7 @@
         };
 
         const ensureInstallButton = () => {
-            if (installButton || isInstalled()) {
+            if (installButton || !document.body || isInstalled()) {
                 return;
             }
 
@@ -76,24 +97,36 @@
             installButton.id = 'pwa-install-button';
             installButton.className = 'pwa-install-button';
             installButton.setAttribute('aria-label', 'Install app');
-            installButton.textContent = 'Install App';
+            installButton.title = 'Install app';
+
+            const installIcon = document.createElement('i');
+            installIcon.className = 'fas fa-download';
+            installIcon.setAttribute('aria-hidden', 'true');
+
+            const installLabel = document.createElement('span');
+            installLabel.className = 'pwa-install-label';
+            installLabel.textContent = 'Install App';
+
+            installButton.append(installIcon, installLabel);
 
             installButton.addEventListener('click', async () => {
                 if (!deferredInstallPrompt) {
                     return;
                 }
 
+                const promptEvent = deferredInstallPrompt;
+                deferredInstallPrompt = null;
                 installButton.disabled = true;
 
                 try {
-                    deferredInstallPrompt.prompt();
-                    await deferredInstallPrompt.userChoice;
+                    await promptEvent.prompt();
+                    await promptEvent.userChoice;
                 } catch (error) {
                     console.warn('Install prompt failed.', error);
                 } finally {
-                    deferredInstallPrompt = null;
                     installButton.disabled = false;
                     hideInstallButton();
+                    showInstallButton();
                 }
             });
 
@@ -101,9 +134,15 @@
             showInstallButton();
         };
 
-        window.addEventListener('DOMContentLoaded', ensureInstallButton);
+        if (document.readyState === 'loading') {
+            window.addEventListener('DOMContentLoaded', ensureInstallButton, { once: true });
+        } else {
+            ensureInstallButton();
+        }
 
         window.addEventListener('beforeinstallprompt', (event) => {
+            // Use our Install App button; Chrome may log that its automatic banner was suppressed.
+            // prompt() must remain inside the user click handler.
             event.preventDefault();
             deferredInstallPrompt = event;
             ensureInstallButton();

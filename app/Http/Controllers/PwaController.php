@@ -12,7 +12,7 @@ class PwaController extends Controller
     public function manifest(Request $request): JsonResponse
     {
         $school = SiteSettings::resolveSchool($request);
-        $settings = SiteSettings::forSchool($school?->id);
+        $settings = SiteSettings::forPublicSite();
 
         $name = trim((string) data_get($settings, 'school_name', config('app.name', 'School Portal')));
         if ($name === '') {
@@ -36,7 +36,7 @@ class PwaController extends Controller
 
         $manifest = [
             'name' => $name,
-            'short_name' => mb_strlen($name) > 24 ? mb_substr($name, 0, 24) : $name,
+            'short_name' => 'Elites',
             'description' => $description,
             'id' => $basePath,
             'start_url' => $basePath . '?source=pwa',
@@ -45,26 +45,12 @@ class PwaController extends Controller
             'background_color' => '#ffffff',
             'theme_color' => $themeColor,
             'lang' => str_replace('_', '-', app()->getLocale()),
-            'icons' => [
-                [
-                    'src' => asset('icons/pwa-192x192.png'),
-                    'sizes' => '192x192',
-                    'type' => 'image/png',
-                    'purpose' => 'any',
-                ],
-                [
-                    'src' => asset('icons/pwa-512x512.png'),
-                    'sizes' => '512x512',
-                    'type' => 'image/png',
-                    'purpose' => 'any',
-                ],
-                [
-                    'src' => asset('icons/pwa-512x512-maskable.png'),
-                    'sizes' => '512x512',
-                    'type' => 'image/png',
-                    'purpose' => 'maskable',
-                ],
-            ],
+            'icons' => [[
+                'src' => asset('images/Elites/app-icon.svg'),
+                'sizes' => 'any',
+                'type' => 'image/svg+xml',
+                'purpose' => 'any maskable',
+            ]],
         ];
 
         return response()
@@ -82,7 +68,6 @@ class PwaController extends Controller
         return response(file_get_contents($path), 200, [
             'Content-Type' => 'application/javascript; charset=UTF-8',
             'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
-            'Service-Worker-Allowed' => '/',
         ]);
     }
 }

@@ -101,7 +101,6 @@ class SeoController extends Controller
             'Allow: /icons/',
             'Allow: /img/',
             'Allow: /images/',
-            'Allow: /logo.png',
             'Allow: /manifest.webmanifest',
             'Allow: /llms.txt',
             'Allow: /llms-full.txt',
@@ -208,18 +207,20 @@ class SeoController extends Controller
             '- Prospective students and families.',
             '- Current students, parents, teachers, and staff using the private school portal.',
             '',
-            '## Mission and Vision',
-            '- Mission: '.($mission !== '' ? $mission : 'TODO: Confirm the official mission statement.'),
-            '- Vision: '.($vision !== '' ? $vision : 'TODO: Confirm the official vision statement.'),
+            ...($mission !== '' || $vision !== '' ? [
+                '## Mission and Vision',
+                ...($mission !== '' ? ['- Mission: '.$mission] : []),
+                ...($vision !== '' ? ['- Vision: '.$vision] : []),
+            ] : []),
             '',
             '## Key Pages',
             ...array_map(static fn (array $page): string => '- ['.$page['title'].']('.$page['canonical'].'): '.$page['summary'], $pages),
             '',
             '## Public Contact Information',
-            '- Address: '.($contactAddress !== '' ? $contactAddress : 'TODO: Add public address.'),
-            '- Primary phone: '.($contactPhonePrimary !== '' ? $contactPhonePrimary : 'TODO: Add public phone number.'),
-            '- Secondary phone: '.($contactPhoneSecondary !== '' ? $contactPhoneSecondary : 'Not provided.'),
-            '- Email: '.($contactEmail !== '' ? $contactEmail : 'TODO: Add public email address.'),
+            ...($contactAddress !== '' ? ['- Address: '.$contactAddress] : []),
+            ...($contactPhonePrimary !== '' ? ['- Primary phone: '.$contactPhonePrimary] : []),
+            ...($contactPhoneSecondary !== '' ? ['- Secondary phone: '.$contactPhoneSecondary] : []),
+            ...($contactEmail !== '' ? ['- Email: '.$contactEmail] : []),
             '',
             '## Editorial and Content Categories',
             '- About the school',
@@ -280,12 +281,13 @@ class SeoController extends Controller
     protected function mainTopics(): array
     {
         return [
-            'Secondary school education',
-            'Junior Secondary School education in Awka',
-            'Senior Secondary School education in Awka',
+            'Early years, primary and junior secondary education in Akure',
+            'Early Years and Foundation Stage',
+            'Key Stage 1 and Key Stage 2',
+            'Elites International College Years 7, 8 and 9',
             'Admissions and student registration',
             'Academic pathways and exam preparation',
-            'STEM and innovation learning',
+            'Practical learning, ICT and creative activities',
             'Clubs, sports, leadership, and student life',
             'Student mentoring, discipline, and character development',
             'School events, gallery, and campus activities',
@@ -300,7 +302,7 @@ class SeoController extends Controller
     {
         $school = SiteSettings::resolveSchool($request);
 
-        return SiteSettings::forSchool($school?->id);
+        return SiteSettings::forPublicSite();
     }
 
     /**

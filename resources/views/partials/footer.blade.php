@@ -26,13 +26,13 @@
     $phoneSecondaryHref = preg_replace('/[^0-9+]/', '', $contactPhoneSecondary);
 
     $themeLogoUrl = trim((string) data_get($settings, 'theme.logo_url', ''));
-    $logoUrl = $themeLogoUrl !== '' ? $themeLogoUrl : ($publicSiteSchool?->logo_url ?? asset(config('app.logo', 'img/logo.png')));
+    $logoUrl = $themeLogoUrl !== '' ? $themeLogoUrl : ($publicSiteSchool?->logo_url ?? asset(config('app.logo', 'images/Elites/logo.png')));
 @endphp
 
 <footer class="relative mt-16 overflow-hidden border-t border-slate-200 bg-slate-950 text-slate-100">
     <div class="pointer-events-none absolute inset-0">
-        <div class="absolute -top-20 -left-10 h-56 w-56 rounded-full bg-red-500/15 blur-3xl"></div>
-        <div class="absolute bottom-0 right-0 h-64 w-64 rounded-full bg-orange-500/15 blur-3xl"></div>
+        <div class="absolute -top-20 -left-10 h-56 w-56 rounded-full bg-sky-500/15 blur-3xl"></div>
+        <div class="absolute bottom-0 right-0 h-64 w-64 rounded-full bg-yellow-500/15 blur-3xl"></div>
     </div>
 
     <div class="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
@@ -50,7 +50,7 @@
                         <span>Apply Now</span>
                     </a>
                     <a href="{{ route('contact') }}"
-                        class="inline-flex items-center justify-center gap-2 rounded-xl border border-orange-300/40 bg-orange-500/15 px-5 py-3 text-sm font-bold text-orange-100 transition hover:bg-orange-500/25">
+                        class="inline-flex items-center justify-center gap-2 rounded-xl border border-yellow-300/40 bg-yellow-500/15 px-5 py-3 text-sm font-bold text-yellow-100 transition hover:bg-yellow-500/25">
                         <i class="fas fa-phone text-xs"></i>
                         <span>Contact School</span>
                     </a>
@@ -65,7 +65,7 @@
                         class="h-11 w-11 rounded-full border border-white/20 bg-white p-1 object-contain">
                     <div>
                         <p class="text-sm font-black text-white">{{ $schoolName }}</p>
-                        <p class="text-xs text-rose-300">{{ $schoolLocation }}</p>
+                        <p class="text-xs text-sky-300">{{ $schoolLocation }}</p>
                     </div>
                 </div>
                 <p class="mt-4 text-sm leading-relaxed text-slate-300">{{ $aboutSummary }}</p>
@@ -94,13 +94,17 @@
             </div>
 
             <div>
-                <h3 class="text-sm font-bold uppercase tracking-wider text-orange-300">Quick Links</h3>
+                <h3 class="text-sm font-bold uppercase tracking-wider text-yellow-300">Quick Links</h3>
                 <ul class="mt-4 space-y-2 text-sm text-slate-300">
                     <li><a href="{{ route('home') }}" class="transition hover:text-white">Home</a></li>
                     <li><a href="{{ route('about') }}" class="transition hover:text-white">About Us</a></li>
-                    <li><a href="{{ route('why-elites') }}" class="transition hover:text-white">Why Choose Elites</a></li>
+                    <li><a href="{{ route('why-elites') }}" class="transition hover:text-white">Why Elites</a></li>
+                    <li><a href="{{ route('open-learning') }}" class="transition hover:text-white">Open Learning</a></li>
                     <li><a href="{{ route('admission') }}" class="transition hover:text-white">Admission</a></li>
+                    <li><a href="{{ route('prospectus') }}" class="transition hover:text-white">Prospectus</a></li>
                     <li><a href="{{ route('gallery') }}" class="transition hover:text-white">Gallery</a></li>
+                    <li><a href="{{ route('face-of-the-week') }}" class="transition hover:text-white">Face of the Week</a></li>
+                    <li><a href="{{ route('team') }}" class="transition hover:text-white">Our Team</a></li>
                     <li><a href="{{ route('contact') }}" class="transition hover:text-white">Contact</a></li>
                 </ul>
             </div>
@@ -108,11 +112,13 @@
             <div>
                 <h3 class="text-sm font-bold uppercase tracking-wider text-yellow-300">Academics</h3>
                 <ul class="mt-4 space-y-2 text-sm text-slate-300">
-                    <li><a href="{{ route('academics') }}#junior-secondary" class="transition hover:text-white">Junior Secondary School</a></li>
-                    <li><a href="{{ route('academics') }}#senior-secondary" class="transition hover:text-white">Senior Secondary School</a></li>
-                    <li><a href="{{ route('academics') }}#stem" class="transition hover:text-white">STEM and Innovation</a></li>
-                    <li>Clubs and Leadership</li>
-                    <li>Exam and Result Portal</li>
+                    <li><a href="{{ route('academics') }}#early-years" class="transition hover:text-white">Early Years & Foundation Stage</a></li>
+                    <li><a href="{{ route('academics') }}#key-stage-1" class="transition hover:text-white">Key Stage 1</a></li>
+                    <li><a href="{{ route('academics') }}#key-stage-2" class="transition hover:text-white">Key Stage 2</a></li>
+                    <li><a href="{{ route('academics') }}#key-stage-3" class="transition hover:text-white">Key Stage 3</a></li>
+                    <li><a href="{{ route('academics') }}#clubs" class="transition hover:text-white">Clubs and Leadership</a></li>
+                    <li><a href="{{ route('open-learning') }}" class="font-semibold text-cyan-200 transition hover:text-white">Learn online with Open Learning</a></li>
+                    <li>Learn, Play and Grow Together</li>
                 </ul>
             </div>
 
@@ -155,7 +161,7 @@
                     </a>
                 </p>
             </div>
-            <a href="#top" class="inline-flex items-center gap-2 font-semibold text-fuchsia-300 transition hover:text-fuchsia-200">
+            <a href="#top" class="inline-flex items-center gap-2 font-semibold text-sky-300 transition hover:text-sky-200">
                 <span>Back to Top</span>
                 <i class="fas fa-arrow-up text-[10px]"></i>
             </a>

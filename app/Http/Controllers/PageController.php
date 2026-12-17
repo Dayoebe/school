@@ -2,27 +2,50 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Club;
+use App\Models\GalleryCategory;
 use App\Models\School;
-use App\Models\StaffDepartment;
 use App\Models\StaffProfile;
 use App\Support\SiteSettings;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Database\QueryException;
 
 class PageController extends Controller
 {
+    public function openLearning()
+    {
+        return view('pages.open-learning');
+    }
+
     public function home()
     {
-        return view('livewire.site.home');
+        $clubs = $this->publicContent(
+            fn () => $this->publicClubs()->limit(6)->get(),
+            collect()
+        );
+
+        return view('livewire.site.home', compact('clubs'));
     }
 
     public function about()
     {
-        return view('livewire.site.about');
+        $administrators = $this->publicContent(
+            fn () => $this->publicStaff()
+                ->whereHas('department', fn ($query) => $query->where('category', 'management'))
+                ->get(),
+            collect()
+        );
+
+        return view('livewire.site.about', compact('administrators'));
     }
 
     public function academics()
     {
-        return view('livewire.site.academics');
+        $clubs = $this->publicContent(
+            fn () => $this->publicClubs()->get(),
+            collect()
+        );
+
+        return view('livewire.site.academics', compact('clubs'));
     }
 
     public function whyElites()
@@ -42,70 +65,94 @@ class PageController extends Controller
 
     public function gallery()
     {
-        return view('livewire.site.gallery');
+        $eventAlbums = $this->publicContent(function () {
+            $school = $this->publicSchool();
+
+            return GalleryCategory::query()
+                ->withoutGlobalScope('school')
+                ->where('school_id', $school?->id ?? 0)
+                ->where('is_active', true)
+                ->whereHas('items', fn ($query) => $query->withoutGlobalScope('school')->where('is_active', true))
+                ->with(['items' => fn ($query) => $query
+                    ->withoutGlobalScope('school')
+                    ->where('is_active', true)
+                    ->orderByDesc('is_featured')
+                    ->orderBy('sort_order')
+                    ->orderByDesc('taken_on')])
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->get();
+        }, collect());
+
+        return view('livewire.site.gallery', compact('eventAlbums'));
+    }
+
+    public function faceOfTheWeek()
+    {
+        return view('pages.face-of-the-week');
+    }
+
+    public function prospectus()
+    {
+        return view('livewire.site.prospectus');
     }
 
     public function team()
     {
-        $school = $this->resolveDirectorySchool();
-        $departments = collect();
+        $staff = $this->publicContent(
+            fn () => $this->publicStaff()->get()
+                ->groupBy(fn ($profile) => $profile->department?->name ?: 'Other Staff'),
+            collect()
+        );
 
-        if ($school && Schema::hasTable('staff_departments') && Schema::hasTable('staff_profiles')) {
-            $departments = StaffDepartment::query()
-                ->where('school_id', $school->id)
-                ->where('is_active', true)
-                ->whereHas('staffProfiles', fn ($query) => $query->publiclyVisible())
-                ->with(['staffProfiles' => fn ($query) => $query
-                    ->publiclyVisible()
-                    ->with('user')
-                    ->orderBy('display_order')
-                    ->orderBy('id')])
-                ->orderBy('display_order')
-                ->orderBy('name')
-                ->get();
-        }
-
-        return view('livewire.site.team', compact('departments'));
+        return view('livewire.site.team', compact('staff'));
     }
 
-    public function staffProfile(int $staffProfile)
+    public function staffProfile(StaffProfile $staffProfile)
     {
-        abort_unless(Schema::hasTable('staff_profiles'), 404);
+        $school = $this->publicSchool();
+        abort_unless($school && $staffProfile->school_id === $school->id && $staffProfile->is_public, 404);
+        $staffProfile->load(['user', 'department', 'school']);
 
-        $school = $this->resolveDirectorySchool();
-        abort_unless($school, 404);
-
-        $profile = StaffProfile::query()
-            ->publiclyVisible()
-            ->where('school_id', $school->id)
-            ->with(['user', 'department'])
-            ->findOrFail($staffProfile);
-
-        return view('livewire.site.staff-profile', compact('profile'));
+        return view('livewire.site.staff-profile', compact('staffProfile'));
     }
 
-    private function resolveDirectorySchool(): ?School
+    protected function publicStaff()
     {
-        $schoolId = request()->query('school_id');
-        if (is_numeric($schoolId)) {
-            $school = School::query()->find((int) $schoolId);
-            if ($school) {
-                request()->session()->put('public_school_id', $school->id);
+        $school = $this->publicSchool();
 
-                return $school;
-            }
-        }
-
-        $sessionSchoolId = request()->session()->get('public_school_id');
-        if ($sessionSchoolId) {
-            $school = School::query()->find((int) $sessionSchoolId);
-            if ($school) {
-                return $school;
-            }
-        }
-
-        return SiteSettings::resolveSchool();
+        return StaffProfile::query()->with(['user', 'department'])->where('school_id', $school?->id ?? 0)
+            ->where('is_public', true)->whereHas('user', fn ($query) => $query->whereNull('deleted_at'))
+            ->orderBy('display_order')->orderBy('job_title');
     }
 
-    // Add more as needed...
+    protected function publicSchool(): ?School
+    {
+        return SiteSettings::resolveSchool(request())
+            ?? School::query()->where('name', config('app.name'))->first()
+            ?? School::query()->latest('id')->first();
+    }
+
+    protected function publicClubs()
+    {
+        $school = $this->publicSchool();
+
+        return Club::query()
+            ->withoutGlobalScope('school')
+            ->where('school_id', $school?->id ?? 0)
+            ->where('is_active', true)
+            ->orderByRaw('category is null, category')
+            ->orderBy('name');
+    }
+
+    protected function publicContent(callable $query, mixed $fallback): mixed
+    {
+        try {
+            return $query();
+        } catch (QueryException $exception) {
+            report($exception);
+
+            return $fallback;
+        }
+    }
 }

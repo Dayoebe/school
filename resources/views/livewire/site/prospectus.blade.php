@@ -21,7 +21,7 @@
     $clubs = ['French Club', 'Dance Club', 'Music', 'Mr. Maker', 'Young Authors Club', 'Taekwondo', 'Culinary Club', 'Board Games Club', 'Press Club', 'Young Picasso', 'Sports Club'];
 @endphp
 <div class="prospectus-page bg-slate-50 text-slate-900">
-    @include('partials.watersprings-hero', ['eyebrow' => 'Our school prospectus', 'title' => 'This is where your child belongs', 'description' => 'Get to know '.$publicSiteSettings['school_name'].', our learning community, and the details that help your family feel at home.'])
+    @include('partials.Elites-hero', ['eyebrow' => 'Our school prospectus', 'title' => 'This is where your child belongs', 'description' => 'Get to know '.$publicSiteSettings['school_name'].', our learning community, and the details that help your family feel at home.'])
     <div class="border-b border-slate-200 bg-white">
         <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-6 lg:px-8">
             <p class="max-w-xl text-sm leading-relaxed text-slate-600">Explore information about the school and contact the office for current details.</p>

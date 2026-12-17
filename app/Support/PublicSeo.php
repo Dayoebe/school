@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\GalleryItem;
 use App\Models\School;
+use App\Models\SiteSetting;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -18,7 +19,7 @@ class PublicSeo
     {
         $pages = [];
 
-        foreach (['home', 'about', 'academics', 'why-elites', 'admission', 'gallery', 'team', 'contact'] as $routeName) {
+        foreach (['home', 'about', 'team', 'academics', 'open-learning', 'face-of-the-week', 'why-elites', 'admission', 'prospectus', 'gallery', 'contact'] as $routeName) {
             $pages[$routeName] = self::pageMeta($routeName, $settings);
         }
 
@@ -30,7 +31,7 @@ class PublicSeo
      */
     public static function pageMeta(?string $routeName, array $settings): array
     {
-        $routeName = in_array($routeName, ['home', 'about', 'academics', 'why-elites', 'admission', 'gallery', 'team', 'contact'], true)
+        $routeName = in_array($routeName, ['home', 'about', 'team', 'academics', 'open-learning', 'face-of-the-week', 'why-elites', 'admission', 'prospectus', 'gallery', 'contact'], true)
             ? $routeName
             : 'home';
 
@@ -39,20 +40,44 @@ class PublicSeo
         $defaultDescription = self::plain((string) data_get($settings, 'meta.description', 'School portal and services.'));
 
         $defaults = match ($routeName) {
+            'team' => [
+                'label' => 'Our Team', 'title' => 'Our Team | '.$siteName,
+                'description' => 'Meet the leadership, teachers and support staff of '.$siteName.'.',
+                'summary' => 'Professional profiles for the staff who lead, teach and support learners across the school and college at '.$siteName.'.',
+                'changefreq' => 'monthly', 'priority' => '0.8', 'schemaType' => 'CollectionPage',
+            ],
             'academics' => [
                 'label' => 'Academics',
-                'title' => 'Secondary School Academics in Awka | '.$siteName,
-                'description' => 'Explore Junior and Senior Secondary education, STEM, humanities, exam preparation, mentoring, and student support at '.$siteName.' in Awka.',
-                'summary' => 'Junior and Senior Secondary academic pathways, subject development, exam preparation, mentoring, technology, and co-curricular learning in Awka, Anambra State.',
+                'title' => 'Classes and Curriculum in Akure | '.$siteName,
+                'description' => 'Explore early years, primary education and Elites International College Years 7, 8 and 9 in Akure.',
+                'summary' => 'Early years, primary classes, college Years 7–9, practical learning and clubs at Elites in Akure, Ondo State.',
                 'changefreq' => 'monthly',
                 'priority' => '0.9',
                 'schemaType' => 'WebPage',
             ],
+            'open-learning' => [
+                'label' => 'Open Learning',
+                'title' => 'Open Learning | Free AI-Guided Lessons at '.$siteName,
+                'description' => 'Learn from published Elites curriculum with progressive AI-guided lessons, questions, practical applications and assessments—no registration required.',
+                'summary' => 'A public curriculum-grounded learning experience with progressive explanations, contextual questions, real-world applications and detailed assessment feedback.',
+                'changefreq' => 'weekly',
+                'priority' => '0.9',
+                'schemaType' => 'LearningResource',
+            ],
+            'face-of-the-week' => [
+                'label' => 'Face of the Week',
+                'title' => 'Face of the Week | '.$siteName,
+                'description' => 'Celebrate Elites students recognised for excellence, character, leadership, creativity, growth and positive contributions.',
+                'summary' => 'The published weekly student recognition archive for classes at '.$siteName.'.',
+                'changefreq' => 'weekly',
+                'priority' => '0.8',
+                'schemaType' => 'CollectionPage',
+            ],
             'why-elites' => [
                 'label' => 'Why Elites',
-                'title' => 'Why Choose '.$siteName.' in Awka, Anambra?',
-                'description' => 'See how '.$siteName.' combines structured academics, discipline, mentoring, technology, leadership, and parent communication for secondary students.',
-                'summary' => 'A clear, evidence-minded guide for families comparing secondary schools in Awka: teaching, student support, character, technology, activities, and parent partnership.',
+                'title' => 'Why Choose '.$siteName.' in Akure, Ondo State?',
+                'description' => 'See how '.$siteName.' supports learners from the early years through college Year 9 with academics, character, technology and parent partnership.',
+                'summary' => 'A clear, evidence-minded guide for families choosing a school in Akure: teaching, student support, character, technology, activities, and parent partnership.',
                 'changefreq' => 'monthly',
                 'priority' => '0.9',
                 'schemaType' => 'AboutPage',
@@ -75,21 +100,21 @@ class PublicSeo
                 'priority' => '0.9',
                 'schemaType' => 'WebPage',
             ],
+            'prospectus' => [
+                'label' => 'Prospectus',
+                'title' => 'School Prospectus | '.$siteName,
+                'description' => 'Read the Elites school prospectus: curriculum, classes, facilities, uniforms, attendance, school transport and clubs.',
+                'summary' => 'A guide to early years, primary and college Years 7–9, including curriculum, daily life, uniforms, transport and contact details.',
+                'changefreq' => 'monthly',
+                'priority' => '0.8',
+                'schemaType' => 'WebPage',
+            ],
             'gallery' => [
                 'label' => 'Gallery',
                 'title' => 'School Gallery | '.$siteName,
                 'description' => self::plain((string) data_get($settings, 'gallery_page.hero_description', $defaultDescription)),
                 'summary' => 'A public gallery of school events, classroom activities, sports, clubs, leadership experiences, and student milestones.',
                 'changefreq' => 'weekly',
-                'priority' => '0.7',
-                'schemaType' => 'CollectionPage',
-            ],
-            'team' => [
-                'label' => 'Our Team',
-                'title' => 'Our Team | '.$siteName,
-                'description' => 'Meet the published leadership, teaching, support, and operational team profiles at '.$siteName.'.',
-                'summary' => 'Published staff profiles curated by the school, grouped by active departments and roles.',
-                'changefreq' => 'monthly',
                 'priority' => '0.7',
                 'schemaType' => 'CollectionPage',
             ],
@@ -147,7 +172,7 @@ class PublicSeo
     {
         $image = self::plain((string) data_get($settings, 'theme.logo_url', ''));
 
-        return $image !== '' ? self::absoluteUrl($image) : asset(config('app.logo', 'logo.png'));
+        return $image !== '' ? self::absoluteUrl($image) : asset(config('app.logo', 'images/Elites/logo.png'));
     }
 
     public static function absoluteUrl(?string $url): string
@@ -155,7 +180,7 @@ class PublicSeo
         $url = trim((string) $url);
 
         if ($url === '') {
-            return asset(config('app.logo', 'logo.png'));
+            return asset(config('app.logo', 'images/Elites/logo.png'));
         }
 
         if (Str::startsWith($url, ['http://', 'https://'])) {
@@ -188,22 +213,8 @@ class PublicSeo
      */
     public static function faqItems(?string $routeName, array $settings): array
     {
-        $items = match ($routeName) {
-            'home' => [
-                ['q' => 'When is admission open?', 'a' => 'Admission is open throughout the session, with major intakes at the beginning of each term.'],
-                ['q' => 'Do you provide boarding facilities?', 'a' => 'Yes. We provide safe and supervised boarding with academic and welfare support.'],
-                ['q' => 'Can parents track student performance online?', 'a' => 'Yes. Parents can view records, assessments, and updates through the school portal.'],
-                ['q' => 'How do I schedule a school visit?', 'a' => 'Use the Contact or Admission page, and our admissions unit will confirm your visit time.'],
-            ],
-            'about' => (array) data_get($settings, 'about_page.faqs', []),
-            'why-elites' => [
-                ['q' => 'What should parents compare when choosing a secondary school in Awka?', 'a' => 'Compare teaching quality, curriculum coverage, student support, discipline, safety, communication, facilities, co-curricular opportunities, and evidence of academic progress.'],
-                ['q' => 'How does Elites support academic progress?', 'a' => 'Students learn through structured teaching, continuous assessment, guided exam preparation, mentoring, and performance feedback shared with families.'],
-                ['q' => 'Does the school support learning beyond examinations?', 'a' => 'Yes. Leadership, communication, technology, clubs, sports, creativity, teamwork, and character formation are part of the wider student experience.'],
-                ['q' => 'Can families visit before applying?', 'a' => 'Yes. Families can contact the admissions team to arrange a campus visit, ask questions, and review the current admission requirements.'],
-            ],
-            default => [],
-        };
+        $items = in_array($routeName, ['home', 'about', 'why-elites'], true)
+            ? (array) data_get($settings, 'faqs', []) : [];
 
         return collect($items)
             ->filter(fn ($item): bool => is_array($item) && self::plain((string) ($item['q'] ?? '')) !== '' && self::plain((string) ($item['a'] ?? '')) !== '')
@@ -349,11 +360,12 @@ class PublicSeo
             $graph[] = [
                 '@type' => 'ItemList',
                 '@id' => route('academics').'#programmes',
-                'name' => 'Secondary school academic pathways',
+                'name' => 'Classes at Elites',
                 'itemListElement' => [
-                    ['@type' => 'ListItem', 'position' => 1, 'name' => 'Junior Secondary School (JSS 1-3)', 'url' => route('academics').'#junior-secondary'],
-                    ['@type' => 'ListItem', 'position' => 2, 'name' => 'Senior Secondary School (SSS 1-3)', 'url' => route('academics').'#senior-secondary'],
-                    ['@type' => 'ListItem', 'position' => 3, 'name' => 'STEM and Innovation', 'url' => route('academics').'#stem'],
+                    ['@type' => 'ListItem', 'position' => 1, 'name' => 'Early Years and Foundation Stage', 'url' => route('academics').'#early-years'],
+                    ['@type' => 'ListItem', 'position' => 2, 'name' => 'Key Stage 1 (Years 1 and 2)', 'url' => route('academics').'#key-stage-1'],
+                    ['@type' => 'ListItem', 'position' => 3, 'name' => 'Key Stage 2 (Years 3-6)', 'url' => route('academics').'#key-stage-2'],
+                    ['@type' => 'ListItem', 'position' => 4, 'name' => 'Elites International College (Years 7-9)', 'url' => route('academics').'#college'],
                 ],
             ];
         }
@@ -410,13 +422,17 @@ class PublicSeo
     {
         $timestamps = [
             @filemtime(resource_path('views/layouts/app.blade.php')) ?: 0,
-            @filemtime(resource_path('views/livewire/site/'.($page ?: 'home').'.blade.php')) ?: 0,
+            @filemtime($page === 'open-learning'
+                ? resource_path('views/livewire/open-learning/workspace.blade.php')
+                : resource_path('views/livewire/site/'.($page ?: 'home').'.blade.php')) ?: 0,
             @filemtime(app_path('Support/SiteSettings.php')) ?: 0,
+            @filemtime(config_path('public-school.php')) ?: 0,
+            @filemtime(app_path('Support/PublicSeo.php')) ?: 0,
         ];
 
         try {
             if (Schema::hasTable('site_settings')) {
-                $latestSetting = \App\Models\SiteSetting::query()->max('updated_at');
+                $latestSetting = SiteSetting::query()->max('updated_at');
                 if ($latestSetting) {
                     $timestamps[] = Carbon::parse($latestSetting)->timestamp;
                 }
@@ -447,32 +463,13 @@ class PublicSeo
             'caption' => self::siteName($settings).' official logo and social preview image.',
         ]];
 
-        try {
-            if (! Schema::hasTable('gallery_items')) {
-                return $entries;
-            }
-
-            GalleryItem::query()
-                ->with('category:id,name')
-                ->where('is_active', true)
-                ->orderByDesc('is_featured')
-                ->orderBy('sort_order')
-                ->limit(200)
-                ->get()
-                ->each(function (GalleryItem $item) use (&$entries): void {
-                    if (! $item->media_url) {
-                        return;
-                    }
-
-                    $entries[] = [
-                        'loc' => route('gallery'),
-                        'image' => self::absoluteUrl(GalleryItem::transformUrl($item->media_url, 'f_auto,q_auto')),
-                        'title' => self::plain((string) $item->title),
-                        'caption' => self::plain((string) ($item->caption ?: $item->category?->name ?: 'School gallery image.')),
-                    ];
-                });
-        } catch (Throwable) {
-            return $entries;
+        foreach ((array) data_get($settings, 'gallery', []) as $photo) {
+            $entries[] = [
+                'loc' => route('gallery'),
+                'image' => asset('images/Elites/'.$photo['file']),
+                'title' => $photo['title'],
+                'caption' => $photo['caption'],
+            ];
         }
 
         return $entries;

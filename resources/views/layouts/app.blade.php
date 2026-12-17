@@ -46,7 +46,7 @@
     // Always use school logo as favicon.
     $themeFavicon = trim((string) data_get($publicSettings, 'theme.favicon_url', '')) ?: $themeLogoMeta;
     if ($themeFavicon === '') {
-        $themeFavicon = asset(config('app.logo', 'logo.png'));
+        $themeFavicon = asset(config('app.logo', 'images/Elites/logo.png'));
     }
     $themeFavicon = \App\Support\PublicSeo::absoluteUrl($themeFavicon);
 
@@ -176,7 +176,7 @@
     <body class="bg-gray-100 mx-5">
         @yield('body')
         <livewire:common.display-status />
-        <livewire:scripts />
+        @include('partials.livewire-scripts')
         @stack('scripts')
     </body>
 @elseif ($isPublicMode || !auth()->check())
@@ -185,45 +185,22 @@
             Skip to content
         </a>
 
-        <div x-data="{ menuOpen: false }">
+        <div id="top" x-data="{ menuOpen: false }">
             @include('partials.header')
-            <main id="main" class="min-h-screen py-10">
+            <main id="main" class="min-h-screen">
                 @yield('content')
             </main>
             @include('partials.footer')
         </div>
 
         @livewire('common.display-status')
-        <livewire:scripts />
+        @include('partials.livewire-scripts')
         @stack('scripts')
     </body>
 @else
-    <body class="font-sans">
-        <a href="#main" class="sr-only">Skip to content</a>
-        <div x-data="{ menuOpen: window.innerWidth >= 1024 ? $persist(false) : false }">
-            <livewire:layouts.header />
-            <div class="lg:flex lg:flex-cols text-gray-900 bg-gray-100 dark:bg-gray-700 dark:text-gray-50 min-h-screen">
-                <livewire:layouts.menu />
-                <div class="w-full max-w-full overflow-scroll beautify-scrollbar">
-                    <div class="bg-white dark:bg-gray-800 p-4 w-full border-b-2">
-                        <h1 class="text-3xl my-2 capitalize font-semibold">@yield('page_heading')</h1>
-                        <div class="w-full">
-                            <x-show-set-school />
-                        </div>
-                        <div class="w-full">
-                            @isset($breadcrumbs)
-                                <x-breadcrumbs :paths="$breadcrumbs" />
-                            @endisset
-                        </div>
-                    </div>
-                    <main class="p-4" id="main">
-                        @yield('content')
-                    </main>
-                </div>
-            </div>
-        </div>
-        @livewire('common.display-status')
-        <livewire:scripts />
+    <body class="dashboard-ui font-sans">
+        @include('partials.dashboard-shell', ['dashboardTitle' => $__env->yieldContent('page_heading', 'Dashboard')])
+        @include('partials.livewire-scripts')
         @stack('scripts')
     </body>
 @endif

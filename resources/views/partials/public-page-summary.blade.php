@@ -11,7 +11,7 @@
                 <nav class="mb-2 text-xs font-semibold text-slate-500" aria-label="Breadcrumb">
                     <ol class="flex flex-wrap items-center gap-2">
                         <li>
-                            <a href="{{ route('home') }}" class="text-red-700 hover:underline">Home</a>
+                            <a href="{{ route('home') }}" class="text-sky-700 hover:underline">Home</a>
                         </li>
                         <li aria-hidden="true">/</li>
                         <li class="text-slate-700" aria-current="page">{{ $label }}</li>

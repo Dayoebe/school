@@ -2,7 +2,7 @@
 @section('title', 'Why '.config('public-school.school_name'))
 @section('content')
 <div class="bg-slate-50 text-slate-900">
-    @include('partials.watersprings-hero', ['eyebrow' => 'This is where your child belongs', 'title' => 'A school experience shaped around the whole child', 'description' => $publicSiteSettings['school_promise'].' '.$publicSiteSettings['school_name'].' brings learning, character, creativity and community together.'])
+    @include('partials.Elites-hero', ['eyebrow' => 'This is where your child belongs', 'title' => 'A school experience shaped around the whole child', 'description' => $publicSiteSettings['school_promise'].' '.$publicSiteSettings['school_name'].' brings learning, character, creativity and community together.'])
 
     <section class="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:px-8">
         <div class="grid grid-cols-2 gap-4">
@@ -52,6 +52,6 @@
             <div class="mt-6 flex flex-wrap gap-3 lg:mt-0"><a href="{{ route('contact') }}#visit" class="site-primary-bg rounded-xl px-6 py-3 font-bold text-white">Arrange a visit</a><a href="{{ route('admission') }}" class="rounded-xl border border-sky-200 bg-white px-6 py-3 font-bold text-sky-800">Explore admissions</a></div>
         </div>
     </section>
-    @include('partials.watersprings-faq')
+    @include('partials.Elites-faq')
 </div>
 @endsection
