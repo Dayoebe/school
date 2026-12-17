@@ -5,6 +5,13 @@
 
     RewriteEngine On
 
+    RewriteCond %{HTTP_HOST} ^www\.elitesinternationalcollege\.com$ [NC]
+    RewriteRule ^ https://elitesinternationalcollege.com%{REQUEST_URI} [R=301,L,NE]
+
+    RewriteCond %{HTTP_HOST} ^elitesinternationalcollege\.com$ [NC]
+    RewriteCond %{HTTPS} !=on
+    RewriteRule ^ https://elitesinternationalcollege.com%{REQUEST_URI} [R=301,L,NE]
+
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 

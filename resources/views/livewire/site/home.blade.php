@@ -57,7 +57,7 @@
                     @endauth
                 </div>
 
-                <div class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
                     <template x-for="stat in stats" :key="stat.label">
                         <div class="animate__animated animate__fadeInUp rounded-xl border border-white/20 p-3 text-white backdrop-blur-sm" :class="stat.cardClass">
                             <p class="text-xl font-black sm:text-2xl" :class="stat.valueClass">
@@ -77,7 +77,6 @@
                 <div class="flex gap-2 overflow-x-auto pb-1 text-xs font-semibold text-slate-700">
                     <a href="#programs" class="whitespace-nowrap rounded-full bg-red-100 px-4 py-2 text-red-700 transition hover:bg-red-200">Programs</a>
                     <a href="#experience" class="whitespace-nowrap rounded-full bg-orange-100 px-4 py-2 text-orange-700 transition hover:bg-orange-200">Experience</a>
-                    <a href="#results" class="whitespace-nowrap rounded-full bg-sky-100 px-4 py-2 text-sky-700 transition hover:bg-sky-200">Academic Results</a>
                     <a href="#events" class="whitespace-nowrap rounded-full bg-purple-100 px-4 py-2 text-purple-700 transition hover:bg-purple-200">Events</a>
                     <a href="#faq" class="whitespace-nowrap rounded-full bg-teal-100 px-4 py-2 text-teal-700 transition hover:bg-teal-200">FAQ</a>
                     <a href="#contact-quick" class="whitespace-nowrap rounded-full bg-rose-100 px-4 py-2 text-rose-700 transition hover:bg-rose-200">Contact</a>
@@ -151,49 +150,6 @@
                     </div>
                 </div>
 
-                <div class="mt-6 rounded-2xl border border-slate-200 bg-slate-900 p-5 text-white sm:p-6">
-                    <p class="text-xs uppercase tracking-wider text-violet-300">Student Voice</p>
-                    <div class="mt-3" x-transition>
-                        <p class="text-lg font-bold sm:text-xl" x-text="testimonials[testimonialIndex].quote"></p>
-                        <p class="mt-2 text-sm text-slate-300" x-text="testimonials[testimonialIndex].name"></p>
-                    </div>
-                    <div class="mt-4 flex gap-2">
-                        <template x-for="(item, index) in testimonials" :key="index">
-                            <button type="button" @click="testimonialIndex = index"
-                                :aria-label="'Show testimonial ' + (index + 1)"
-                                class="h-2.5 w-8 rounded-full transition"
-                                :class="testimonialIndex === index ? 'bg-violet-400' : 'bg-slate-600'"></button>
-                        </template>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section id="results" class="py-14">
-            <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-                <div class="animate__animated animate__fadeInUp mb-6">
-                    <p class="text-xs font-bold uppercase tracking-wider text-blue-700">Performance</p>
-                    <h2 class="mt-2 text-2xl font-black text-slate-900 sm:text-3xl">Strong academic outcomes every year</h2>
-                </div>
-
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <div class="rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-sm">
-                        <p class="text-3xl font-black text-teal-700">98%</p>
-                        <p class="mt-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Pass Rate</p>
-                    </div>
-                    <div class="rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-sm">
-                        <p class="text-3xl font-black text-cyan-700">75+</p>
-                        <p class="mt-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Subject Distinctions</p>
-                    </div>
-                    <div class="rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-sm">
-                        <p class="text-3xl font-black text-sky-700">40+</p>
-                        <p class="mt-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Scholarship Entries</p>
-                    </div>
-                    <div class="rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-sm">
-                        <p class="text-3xl font-black text-indigo-700">24/7</p>
-                        <p class="mt-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Parent Portal Access</p>
-                    </div>
-                </div>
             </div>
         </section>
 
@@ -211,30 +167,15 @@
                 </div>
 
                 <div class="space-y-3">
-                    <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:flex sm:items-center sm:justify-between">
-                        <div>
-                            <p class="text-xs font-semibold uppercase tracking-wider text-fuchsia-700">March 12</p>
-                            <h3 class="text-base font-bold text-slate-900">Open Day and Parent Briefing</h3>
-                            <p class="text-sm text-slate-600">Classroom tours, staff interaction, and annual goals update.</p>
-                        </div>
-                        <span class="mt-3 inline-flex rounded-full bg-fuchsia-100 px-3 py-1 text-xs font-bold text-fuchsia-700 sm:mt-0">Campus Event</span>
-                    </div>
-                    <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:flex sm:items-center sm:justify-between">
-                        <div>
-                            <p class="text-xs font-semibold uppercase tracking-wider text-pink-700">April 04</p>
-                            <h3 class="text-base font-bold text-slate-900">Inter-House Sports Festival</h3>
-                            <p class="text-sm text-slate-600">Track events, team games, and student awards.</p>
-                        </div>
-                        <span class="mt-3 inline-flex rounded-full bg-pink-100 px-3 py-1 text-xs font-bold text-pink-700 sm:mt-0">Sports</span>
-                    </div>
-                    <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:flex sm:items-center sm:justify-between">
-                        <div>
-                            <p class="text-xs font-semibold uppercase tracking-wider text-rose-700">May 18</p>
-                            <h3 class="text-base font-bold text-slate-900">STEM and Innovation Fair</h3>
-                            <p class="text-sm text-slate-600">Student project showcase across science, ICT, and robotics.</p>
-                        </div>
-                        <span class="mt-3 inline-flex rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-700 sm:mt-0">Innovation</span>
-                    </div>
+                    @forelse ($upcomingEvents as $event)
+                        <article class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-purple-700">{{ $event->starts_at?->format('M j, Y') }}</p>
+                            <h3 class="mt-1 text-base font-bold text-slate-900">{{ $event->title }}</h3>
+                            @if ($event->description)<p class="mt-1 text-sm text-slate-600">{{ $event->description }}</p>@endif
+                        </article>
+                    @empty
+                        <p class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-sm text-slate-600">No upcoming public events have been published.</p>
+                    @endforelse
                 </div>
             </div>
         </section>
@@ -311,13 +252,10 @@
             return {
                 activeProgram: 'junior',
                 activeFaq: null,
-                testimonialIndex: 0,
-                testimonialTimer: null,
                 stats: [
                     { label: 'Students', target: @js($statistics['students']), current: 0, prefix: '+', suffix: '', cardClass: 'bg-red-500/15', valueClass: 'text-red-200' },
-                    { label: 'Certified Teachers', target: @js($statistics['teachers']), current: 0, prefix: '+', suffix: '', cardClass: 'bg-orange-500/15', valueClass: 'text-orange-200' },
+                    { label: 'Staff Profiles', target: @js($statistics['staff']), current: 0, prefix: '+', suffix: '', cardClass: 'bg-orange-500/15', valueClass: 'text-orange-200' },
                     { label: 'Clubs & Activities', target: @js($statistics['clubs']), current: 0, prefix: '+', suffix: '', cardClass: 'bg-amber-500/15', valueClass: 'text-amber-200' },
-                    { label: 'Exam Success Rate', target: 98, current: 0, prefix: '', suffix: '%', cardClass: 'bg-yellow-500/15', valueClass: 'text-yellow-200' }
                 ],
                 colorPalette: [
                     { name: 'red', class: 'bg-red-100 text-red-700' },
@@ -391,15 +329,9 @@
                         ]
                     }
                 },
-                testimonials: [
-                    { quote: 'The teachers are supportive and the school keeps us focused with clear learning goals.', name: 'Parent, SS2 Student' },
-                    { quote: 'I improved my confidence in Math and English because every term has a clear improvement plan.', name: 'Student, JSS3' },
-                    { quote: 'The portal makes it easy to track results and stay connected with school progress.', name: 'Guardian, Senior School' }
-                ],
                 faqs: @js($homeFaqs),
                 init() {
                     this.animateStats();
-                    this.startTestimonialRotation();
                 },
                 animateStats() {
                     this.stats.forEach((stat) => {
@@ -413,11 +345,6 @@
                             }
                         }, 24);
                     });
-                },
-                startTestimonialRotation() {
-                    this.testimonialTimer = setInterval(() => {
-                        this.testimonialIndex = (this.testimonialIndex + 1) % this.testimonials.length;
-                    }, 5000);
                 }
             }
         }

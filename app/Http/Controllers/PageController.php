@@ -4,13 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Club;
 use App\Models\GalleryCategory;
+use App\Models\GalleryItem;
 use App\Models\School;
+use App\Models\SchoolEvent;
 use App\Models\StaffProfile;
 use App\Models\User;
+use App\Support\PublicSeo;
 use App\Support\SiteSettings;
 use Illuminate\Database\QueryException;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Str;
 
 class PageController extends Controller
 {
@@ -25,17 +26,29 @@ class PageController extends Controller
             fn () => $this->publicClubs()->limit(6)->get(),
             collect()
         );
+        $schoolId = $this->publicSchool()?->id ?? 0;
         $statistics = $this->publicContent(function (): array {
             $schoolId = $this->publicSchool()?->id ?? 0;
 
             return [
-                'students' => User::query()->where('school_id', $schoolId)->role('student')->count(),
-                'teachers' => User::query()->where('school_id', $schoolId)->role('teacher')->count(),
+                'students' => User::query()->where('school_id', $schoolId)->where('locked', false)->role('student')->count(),
+                'staff' => StaffProfile::query()->where('school_id', $schoolId)->where('is_public', true)
+                    ->whereHas('user', fn ($query) => $query->where('locked', false)->whereNull('deleted_at'))
+                    ->count(),
                 'clubs' => $this->publicClubs()->count(),
             ];
-        }, ['students' => 0, 'teachers' => 0, 'clubs' => 0]);
+        }, ['students' => 0, 'staff' => 0, 'clubs' => 0]);
+        $upcomingEvents = $this->publicContent(
+            fn () => SchoolEvent::query()->where('school_id', $schoolId)
+                ->published()
+                ->where('starts_at', '>=', now())
+                ->orderBy('starts_at')
+                ->limit(3)
+                ->get(),
+            collect()
+        );
 
-        return view('livewire.site.home', compact('clubs', 'statistics'));
+        return view('livewire.site.home', compact('clubs', 'statistics', 'upcomingEvents'));
     }
 
     public function about()
@@ -77,6 +90,7 @@ class PageController extends Controller
 
     public function gallery()
     {
+        $schoolId = $this->publicSchool()?->id ?? 0;
         $eventAlbums = $this->publicContent(function () {
             $school = $this->publicSchool();
 
@@ -95,8 +109,35 @@ class PageController extends Controller
                 ->orderBy('name')
                 ->get();
         }, collect());
+        $galleryItems = $this->publicContent(
+            fn () => GalleryItem::query()->withoutGlobalScope('school')
+                ->with(['category:id,name,slug,color,is_active', 'school:id,name'])
+                ->where('school_id', $schoolId)
+                ->where('is_active', true)
+                ->whereHas('category', fn ($query) => $query->where('is_active', true))
+                ->orderByDesc('is_featured')
+                ->orderBy('sort_order')
+                ->latest()
+                ->limit(120)
+                ->get()
+                ->map(fn (GalleryItem $item): array => [
+                    'id' => $item->id,
+                    'title' => $item->title,
+                    'caption' => $item->caption ?: 'Moments from student life and learning.',
+                    'url' => GalleryItem::transformUrl($item->media_url, 'c_fill,g_auto,f_auto,q_auto,w_900,h_620'),
+                    'full_url' => GalleryItem::transformUrl($item->media_url, 'c_limit,f_auto,q_auto,w_1800,h_1200'),
+                    'category' => $item->category?->name ?? 'General',
+                    'category_slug' => $item->category?->slug ?? 'general',
+                    'color' => $item->category?->color ?? 'slate',
+                    'school' => $item->school?->name,
+                    'featured' => (bool) $item->is_featured,
+                    'date' => $item->taken_on?->format('M d, Y') ?: $item->created_at?->format('M d, Y'),
+                ])
+                ->values(),
+            collect()
+        );
 
-        return view('livewire.site.gallery', compact('eventAlbums'));
+        return view('livewire.site.gallery', compact('eventAlbums', 'galleryItems'));
     }
 
     public function faceOfTheWeek()
@@ -112,7 +153,7 @@ class PageController extends Controller
     public function team()
     {
         $profiles = $this->publicContent(fn () => $this->publicStaff()->get(), collect());
-        $staffSlugs = $this->staffProfileSlugs($profiles);
+        $staffSlugs = PublicSeo::staffSlugMap($profiles);
         $staff = $profiles->groupBy(fn ($profile) => $profile->department?->name ?: 'Other Staff');
 
         return view('livewire.site.team', compact('staff', 'staffSlugs'));
@@ -128,38 +169,21 @@ class PageController extends Controller
             abort_unless($school && $legacyProfile, 404);
 
             return redirect()->route('team.show', [
-                'staffName' => $this->staffProfileSlugs($profiles)->get($legacyProfile->id),
+                'staffName' => PublicSeo::staffSlugMap($profiles)->get($legacyProfile->id),
                 'school_id' => $legacyProfile->school_id,
             ]);
         }
 
-        $profileId = $this->staffProfileSlugs($profiles)->search($staffName);
+        $staffSlugs = PublicSeo::staffSlugMap($profiles);
+        $profileId = $staffSlugs->search($staffName);
         abort_unless($school && $profileId !== false, 404);
 
         $staffProfile = $profiles->firstWhere('id', $profileId);
         abort_unless($school && $staffProfile->school_id === $school->id && $staffProfile->is_public, 404);
         $staffProfile->load(['user', 'department', 'school']);
+        $staffSlug = $staffSlugs->get($staffProfile->id);
 
-        return view('livewire.site.staff-profile', compact('staffProfile'));
-    }
-
-    protected function staffProfileSlugs(Collection $profiles): Collection
-    {
-        $usedSlugs = [];
-
-        return $profiles->mapWithKeys(function (StaffProfile $profile) use (&$usedSlugs): array {
-            $baseSlug = Str::slug($profile->user->name) ?: 'staff';
-            $slug = $baseSlug;
-            $suffix = 2;
-
-            while (isset($usedSlugs[$slug])) {
-                $slug = $baseSlug.'-'.$suffix++;
-            }
-
-            $usedSlugs[$slug] = true;
-
-            return [$profile->id => $slug];
-        });
+        return view('livewire.site.staff-profile', compact('staffProfile', 'staffSlug'));
     }
 
     protected function publicStaff()
@@ -167,8 +191,8 @@ class PageController extends Controller
         $school = $this->publicSchool();
 
         return StaffProfile::query()->with(['user', 'department'])->where('school_id', $school?->id ?? 0)
-            ->where('is_public', true)->whereHas('user', fn ($query) => $query->whereNull('deleted_at'))
-            ->orderBy('display_order')->orderBy('job_title');
+            ->where('is_public', true)->whereHas('user', fn ($query) => $query->where('locked', false)->whereNull('deleted_at'))
+            ->orderBy('display_order')->orderBy('job_title')->orderBy('id');
     }
 
     protected function publicSchool(): ?School

@@ -33,37 +33,7 @@
         'stone' => ['bg' => 'bg-stone-100', 'text' => 'text-stone-700', 'dot' => 'bg-stone-500', 'ring' => 'ring-stone-200'],
     ];
 
-    $dbItems = \App\Models\GalleryItem::query()
-        ->with([
-            'category:id,name,slug,color,is_active',
-            'school:id,name',
-        ])
-        ->where('is_active', true)
-        ->where('review_status', 'approved')
-        ->whereHas('category', fn ($query) => $query->where('is_active', true))
-        ->orderByDesc('is_featured')
-        ->orderBy('sort_order')
-        ->latest()
-        ->limit(120)
-        ->get()
-        ->map(function ($item) {
-            return [
-                'id' => $item->id,
-                'title' => $item->title,
-                'caption' => $item->caption ?: 'Moments from student life and learning.',
-                'url' => \App\Models\GalleryItem::transformUrl($item->media_url, 'c_fill,g_auto,f_auto,q_auto,w_900,h_620'),
-                'full_url' => \App\Models\GalleryItem::transformUrl($item->media_url, 'c_limit,f_auto,q_auto,w_1800,h_1200'),
-                'category' => $item->category?->name ?? 'General',
-                'category_slug' => $item->category?->slug ?? 'general',
-                'color' => $item->category?->color ?? 'slate',
-                'school' => $item->school?->name,
-                'featured' => (bool) $item->is_featured,
-                'date' => $item->taken_on?->format('M d, Y') ?: $item->created_at?->format('M d, Y'),
-            ];
-        })
-        ->values();
-
-    $galleryItems = $dbItems;
+    $galleryItems = collect($galleryItems ?? []);
     $categories = $galleryItems
         ->groupBy('category_slug')
         ->map(function ($group) {

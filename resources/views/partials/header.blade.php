@@ -17,7 +17,7 @@
 
     $settings = $publicSiteSettings ?? [];
     $schoolName = (string) data_get($settings, 'school_name', config('app.name', 'School Portal'));
-    $schoolLocation = (string) data_get($settings, 'school_location', 'Akure, Ondo State');
+    $schoolLocation = (string) data_get($settings, 'school_location', '');
 
     $contactAddress = (string) data_get($settings, 'contact.address', '');
     $contactPhonePrimary = (string) data_get($settings, 'contact.phone_primary', '');

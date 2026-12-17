@@ -11,8 +11,13 @@
     $currentRouteName = request()->route()?->getName();
     $metaLocale = str_replace('_', '-', app()->getLocale());
     $publicSeoPages = \App\Support\PublicSeo::pages($publicSettings);
-    $isSeoPublicPage = $isPublicMode && array_key_exists((string) $currentRouteName, $publicSeoPages);
-    $seoPageMeta = $isSeoPublicPage ? $publicSeoPages[(string) $currentRouteName] : null;
+    $isPublicStaffProfile = $isPublicMode && $currentRouteName === 'team.show'
+        && isset($staffProfile, $staffSlug);
+    $isSeoPublicPage = $isPublicMode
+        && (array_key_exists((string) $currentRouteName, $publicSeoPages) || $isPublicStaffProfile);
+    $seoPageMeta = $isPublicStaffProfile
+        ? \App\Support\PublicSeo::staffProfileMeta($staffProfile, $publicSettings, $staffSlug)
+        : ($isSeoPublicPage ? $publicSeoPages[(string) $currentRouteName] : null);
 
     $metaSiteName = \App\Support\PublicSeo::siteName($publicSettings);
     $metaDescription = $seoPageMeta['description'] ?? \App\Support\PublicSeo::limit((string) data_get($publicSettings, 'meta.description', 'School portal and services.'), 160);
@@ -52,12 +57,14 @@
 
     $metaOgImage = $seoPageMeta['image'] ?? $themeLogoMeta;
     $metaTitle = $seoPageMeta['title'] ?? \App\Support\PublicSeo::limit(trim($__env->yieldContent('title', $metaSiteName)) . ' | ' . $metaSiteName, 80);
-    $metaOgType = 'website';
+    $metaOgType = $isPublicStaffProfile ? 'profile' : 'website';
     $twitterCard = 'summary_large_image';
 
-    $jsonLdSchemas = $isSeoPublicPage
-        ? [\App\Support\PublicSeo::schema((string) $currentRouteName, $publicSettings, $publicSiteSchool ?? null)]
-        : [];
+    $jsonLdSchemas = $isPublicStaffProfile
+        ? [\App\Support\PublicSeo::staffProfileSchema($staffProfile, $seoPageMeta)]
+        : ($isSeoPublicPage
+            ? [\App\Support\PublicSeo::schema((string) $currentRouteName, $publicSettings, $publicSiteSchool ?? null)]
+            : []);
 @endphp
 
 <!DOCTYPE html>

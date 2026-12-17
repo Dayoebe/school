@@ -5,7 +5,9 @@ namespace App\Support;
 use App\Models\GalleryItem;
 use App\Models\School;
 use App\Models\SiteSetting;
+use App\Models\StaffProfile;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Throwable;
@@ -36,6 +38,8 @@ class PublicSeo
             : 'home';
 
         $siteName = self::siteName($settings);
+        $schoolLocation = self::plain((string) data_get($settings, 'school_location', ''));
+        $locationSuffix = $schoolLocation !== '' ? ' in '.$schoolLocation : '';
         $motto = self::plain((string) data_get($settings, 'school_motto', ''));
         $defaultDescription = self::plain((string) data_get($settings, 'meta.description', 'School portal and services.'));
 
@@ -48,9 +52,9 @@ class PublicSeo
             ],
             'academics' => [
                 'label' => 'Academics',
-                'title' => 'Classes and Curriculum in Akure | '.$siteName,
-                'description' => 'Explore early years, primary education and Elites International College Years 7, 8 and 9 in Akure.',
-                'summary' => 'Early years, primary classes, college Years 7–9, practical learning and clubs at Elites in Akure, Ondo State.',
+                'title' => 'Academics and Curriculum'.$locationSuffix.' | '.$siteName,
+                'description' => 'Explore junior and senior secondary education, learning pathways, and student support at '.$siteName.$locationSuffix.'.',
+                'summary' => 'Explore academic pathways, practical learning and student support at '.$siteName.$locationSuffix.'.',
                 'changefreq' => 'monthly',
                 'priority' => '0.9',
                 'schemaType' => 'WebPage',
@@ -75,9 +79,9 @@ class PublicSeo
             ],
             'why-elites' => [
                 'label' => 'Why Elites',
-                'title' => 'Why Choose '.$siteName.' in Akure, Ondo State?',
-                'description' => 'See how '.$siteName.' supports learners from the early years through college Year 9 with academics, character, technology and parent partnership.',
-                'summary' => 'A clear, evidence-minded guide for families choosing a school in Akure: teaching, student support, character, technology, activities, and parent partnership.',
+                'title' => 'Choosing a School'.$locationSuffix.' | '.$siteName,
+                'description' => 'Learn about the academic approach, student support, values, activities, and family partnership at '.$siteName.$locationSuffix.'.',
+                'summary' => 'Information for families considering '.$siteName.$locationSuffix.', including academics, student support, activities and admissions.',
                 'changefreq' => 'monthly',
                 'priority' => '0.9',
                 'schemaType' => 'AboutPage',
@@ -379,6 +383,113 @@ class PublicSeo
     /**
      * @return array<string, mixed>
      */
+    public static function staffProfileMeta(StaffProfile $profile, array $settings, string $staffSlug): array
+    {
+        $siteName = self::siteName($settings);
+        $name = self::plain((string) $profile->user?->name);
+        $description = self::plain((string) ($profile->bio ?: $profile->job_title));
+
+        return [
+            'routeName' => 'team.show',
+            'label' => $name,
+            'title' => self::limit($name.' | '.$siteName, 80),
+            'description' => self::limit($description !== '' ? $description : 'Meet '.$name.', '.$profile->job_title.' at '.$siteName.'.', 160),
+            'summary' => self::limit($name.' — '.$profile->job_title.' at '.$siteName.'.', 260),
+            'canonical' => route('team.show', ['staffName' => $staffSlug]),
+            'image' => $profile->user?->profile_photo_url ?: self::defaultImage($settings),
+            'changefreq' => 'monthly',
+            'priority' => '0.6',
+            'schemaType' => 'ProfilePage',
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function staffProfileSchema(StaffProfile $profile, array $meta): array
+    {
+        $organizationId = route('home').'#organization';
+        $websiteId = route('home').'#website';
+        $personId = $meta['canonical'].'#person';
+
+        return [
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                [
+                    '@type' => 'Person',
+                    '@id' => $personId,
+                    'name' => self::plain((string) $profile->user?->name),
+                    'jobTitle' => self::plain((string) $profile->job_title),
+                    'image' => $meta['image'],
+                    'description' => self::limit((string) ($profile->bio ?: $profile->job_title), 260),
+                    'worksFor' => ['@id' => $organizationId],
+                ],
+                [
+                    '@type' => 'ProfilePage',
+                    '@id' => $meta['canonical'].'#webpage',
+                    'url' => $meta['canonical'],
+                    'name' => $meta['title'],
+                    'description' => $meta['description'],
+                    'isPartOf' => ['@id' => $websiteId],
+                    'about' => ['@id' => $personId],
+                    'publisher' => ['@id' => $organizationId],
+                    'inLanguage' => str_replace('_', '-', app()->getLocale()),
+                ],
+                self::breadcrumbSchema($meta),
+            ],
+        ];
+    }
+
+    /**
+     * @param  Collection<int, StaffProfile>  $profiles
+     * @return Collection<int, string>
+     */
+    public static function staffSlugMap(Collection $profiles): Collection
+    {
+        $usedSlugs = [];
+
+        return $profiles->mapWithKeys(function (StaffProfile $profile) use (&$usedSlugs): array {
+            $baseSlug = Str::slug((string) $profile->user?->name) ?: 'staff';
+            $slug = $baseSlug;
+            $suffix = 2;
+
+            while (isset($usedSlugs[$slug])) {
+                $slug = $baseSlug.'-'.$suffix++;
+            }
+
+            $usedSlugs[$slug] = true;
+
+            return [$profile->id => $slug];
+        });
+    }
+
+    /**
+     * @return Collection<int, StaffProfile>
+     */
+    public static function publicStaffProfiles(): Collection
+    {
+        $school = SiteSettings::resolveSchool()
+            ?? School::query()->where('name', config('app.name'))->first()
+            ?? School::query()->latest('id')->first();
+
+        if (! $school) {
+            return collect();
+        }
+
+        return StaffProfile::query()
+            ->with('user')
+            ->where('school_id', $school->id)
+            ->where('is_public', true)
+            ->whereHas('user', fn ($query) => $query->where('locked', false)->whereNull('deleted_at'))
+            ->orderBy('display_order')
+            ->orderBy('job_title')
+            ->orderBy('id')
+            ->get();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
     public static function breadcrumbSchema(array $meta): array
     {
         return [
@@ -463,13 +574,54 @@ class PublicSeo
             'caption' => self::siteName($settings).' official logo and social preview image.',
         ]];
 
-        foreach ((array) data_get($settings, 'gallery', []) as $photo) {
+        $staffProfiles = self::publicStaffProfiles();
+        $staffSlugs = self::staffSlugMap($staffProfiles);
+
+        foreach ($staffProfiles as $profile) {
+            if (! filled($profile->user?->profile_photo_path)) {
+                continue;
+            }
+
+            $staffSlug = $staffSlugs->get($profile->id);
+            if (! $staffSlug) {
+                continue;
+            }
+
             $entries[] = [
-                'loc' => route('gallery'),
-                'image' => asset('images/Elites/'.$photo['file']),
-                'title' => $photo['title'],
-                'caption' => $photo['caption'],
+                'loc' => route('team.show', ['staffName' => $staffSlug]),
+                'image' => $profile->user->profile_photo_url,
+                'title' => self::plain((string) $profile->user->name).' profile photo',
+                'caption' => self::limit((string) ($profile->bio ?: $profile->job_title), 300),
             ];
+        }
+
+        $schoolId = SiteSettings::resolveSchool()?->id
+            ?? School::query()->where('name', config('app.name'))->value('id')
+            ?? School::query()->latest('id')->value('id');
+
+        if ($schoolId) {
+            GalleryItem::query()
+                ->withoutGlobalScope('school')
+                ->with('category')
+                ->where('school_id', $schoolId)
+                ->where('is_active', true)
+                ->whereHas('category', fn ($query) => $query->where('is_active', true))
+                ->orderByDesc('is_featured')
+                ->orderBy('sort_order')
+                ->limit(1000)
+                ->get()
+                ->each(function (GalleryItem $item) use (&$entries): void {
+                    if (! filled($item->media_url)) {
+                        return;
+                    }
+
+                    $entries[] = [
+                        'loc' => route('gallery'),
+                        'image' => GalleryItem::transformUrl($item->media_url, 'f_auto,q_auto'),
+                        'title' => self::plain((string) $item->title),
+                        'caption' => self::limit((string) ($item->caption ?: $item->title), 300),
+                    ];
+                });
         }
 
         return $entries;

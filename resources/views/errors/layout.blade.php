@@ -31,7 +31,7 @@
         <header class="topbar">
             <a class="brand" href="{{ url('/') }}">
                 <img src="{{ asset(config('app.logo', 'logo.png')) }}" alt="Elites logo" width="46" height="46">
-                <span><strong>Elites International School &amp; College</strong><small>Akure, Ondo State</small></span>
+                <span><strong>{{ config('public-school.school_name') }}</strong><small>{{ config('public-school.school_location') }}</small></span>
             </a>
             <a class="help-link" href="{{ url('/contact') }}">Need help?</a>
         </header>

@@ -38,6 +38,26 @@ class SeoController extends Controller
             ->values()
             ->all();
 
+        $staffProfiles = PublicSeo::publicStaffProfiles();
+        $staffSlugs = PublicSeo::staffSlugMap($staffProfiles);
+        foreach ($staffProfiles as $profile) {
+            $staffSlug = $staffSlugs->get($profile->id);
+            if (! $staffSlug) {
+                continue;
+            }
+
+            $lastModified = collect([$profile->updated_at, $profile->user?->updated_at])
+                ->filter()
+                ->max();
+
+            $pages[] = [
+                'loc' => route('team.show', ['staffName' => $staffSlug]),
+                'lastmod' => $lastModified?->toAtomString() ?? PublicSeo::lastModified('team'),
+                'changefreq' => 'monthly',
+                'priority' => '0.6',
+            ];
+        }
+
         return response()
             ->view('seo.sitemap-pages', [
                 'pages' => $pages,
@@ -143,7 +163,7 @@ class SeoController extends Controller
         $siteName = PublicSeo::siteName($settings);
         $pages = PublicSeo::pages($settings);
         $summary = PublicSeo::limit((string) data_get($settings, 'about_summary', $pages['home']['description']), 320);
-        $topics = $this->mainTopics();
+        $topics = $this->mainTopics($settings);
 
         $lines = [
             '# '.$siteName,
@@ -200,7 +220,7 @@ class SeoController extends Controller
             '- Authenticated portal features for school operations are private and should not be indexed or cited as public content.',
             '',
             '## Main Services and Topics',
-            ...array_map(static fn (string $topic): string => '- '.$topic, $this->mainTopics()),
+            ...array_map(static fn (string $topic): string => '- '.$topic, $this->mainTopics($settings)),
             '',
             '## Target Audience',
             '- Parents and guardians researching admission.',
@@ -278,13 +298,15 @@ class SeoController extends Controller
     /**
      * @return array<int, string>
      */
-    protected function mainTopics(): array
+    protected function mainTopics(array $settings): array
     {
+        $location = PublicSeo::plain((string) data_get($settings, 'school_location', ''));
+        $locationPhrase = $location !== '' ? ' '.$location : '';
+
         return [
-            'Early years, primary and junior secondary education in Akure',
+            'School education'.$locationPhrase,
             'Early Years and Foundation Stage',
             'Key Stage 1 and Key Stage 2',
-            'Elites International College Years 7, 8 and 9',
             'Admissions and student registration',
             'Academic pathways and exam preparation',
             'Practical learning, ICT and creative activities',
@@ -302,7 +324,7 @@ class SeoController extends Controller
     {
         $school = SiteSettings::resolveSchool($request);
 
-        return SiteSettings::forPublicSite();
+        return $school ? SiteSettings::forSchool($school->id) : SiteSettings::forPublicSite();
     }
 
     /**
