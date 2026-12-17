@@ -138,7 +138,7 @@
 
     <div class="print-container mx-auto p-4 print-border">
         <div class="absolute inset-0 flex items-center justify-center opacity-10 -z-100">
-            <img src="{{ asset('images/Elites/logo.png') }}" alt="Watermark" class="h-auto w-auto rotate-0">
+            <img src="{{ asset(config('app.logo', 'logo.png')) }}" alt="Watermark" class="h-auto w-auto rotate-0">
         </div>
         <div class="absolute bottom-4 right-4 opacity-80 -z-10">
             <div
@@ -149,7 +149,7 @@
 
         <div class="flex-header">
             <div class="flex items-center border-b border-blue-900 pb-2 mb-2">
-                <img src="{{ asset('images/Elites/logo.png') }}" alt="School Logo" class="h-20 w-20 object-contain ml-10">
+                <img src="{{ asset(config('app.logo', 'logo.png')) }}" alt="School Logo" class="h-20 w-20 object-contain ml-10">
                 <div class="text-center flex-1">
                     <h1 class="text-2xl font-bold text-blue-900 uppercase leading-tight">Elites INTERNATIONAL SCHOOL AKURE</h1>
                     <p class="text-sm uppercase tracking-wide text-gray-700">Under the leadership of God</p>

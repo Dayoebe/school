@@ -16,17 +16,17 @@
 
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="canonical" href="{{ url()->current() }}">
-    <link rel="icon" href="{{ asset('images/Elites/logo.png') }}" type="image/png">
-    <link rel="shortcut icon" href="{{ asset(config('app.favicon', 'images/Elites/logo.png')) }}" type="image/png">
+    <link rel="icon" href="{{ asset(config('app.favicon', 'logo.png')) }}" type="image/png">
+    <link rel="shortcut icon" href="{{ asset(config('app.favicon', 'logo.png')) }}" type="image/png">
     @include('partials.pwa-head', [
         'pwaThemeColor' => '#087eae',
         'pwaTitle' => $title ?? config('app.name', 'School Portal'),
-        'pwaIcon' => asset('images/Elites/logo.png'),
+        'pwaIcon' => asset(config('app.logo', 'logo.png')),
     ])
 
     <meta property="og:title" content="{{ $title ?? config('app.name', 'Elites International School Akure') }}">
     <meta property="og:description" content="Results dashboard for uploads, analytics, and class/student performance tracking.">
-    <meta property="og:image" content="{{ asset('images/Elites/logo.png') }}">
+    <meta property="og:image" content="{{ asset(config('app.logo', 'logo.png')) }}">
     <meta property="og:url" content="{{ url()->current() }}">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Elites International School Akure">
@@ -34,7 +34,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ $title ?? config('app.name', 'Elites International School Akure') }}">
     <meta name="twitter:description" content="Results dashboard for uploads, analytics, and class/student performance tracking.">
-    <meta name="twitter:image" content="{{ asset('images/Elites/logo.png') }}">
+    <meta name="twitter:image" content="{{ asset(config('app.logo', 'logo.png')) }}">
 
     <title>{{ $title ?? config('app.name', 'Elites International School Akure') }}</title>
 

@@ -172,7 +172,7 @@ class PublicSeo
     {
         $image = self::plain((string) data_get($settings, 'theme.logo_url', ''));
 
-        return $image !== '' ? self::absoluteUrl($image) : asset(config('app.logo', 'images/Elites/logo.png'));
+        return $image !== '' ? self::absoluteUrl($image) : asset(config('app.logo', 'logo.png'));
     }
 
     public static function absoluteUrl(?string $url): string
@@ -180,7 +180,7 @@ class PublicSeo
         $url = trim((string) $url);
 
         if ($url === '') {
-            return asset(config('app.logo', 'images/Elites/logo.png'));
+            return asset(config('app.logo', 'logo.png'));
         }
 
         if (Str::startsWith($url, ['http://', 'https://'])) {

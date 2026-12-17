@@ -9,7 +9,7 @@ return [
     'mission' => 'To provide a balanced education that develops knowledge, character, and confidence.',
     'vision' => 'To prepare students to contribute meaningfully to their communities and future careers.',
     'school_promise' => 'Every student is seen, supported, and challenged to grow.',
-    'theme' => ['primary_color' => '#dc2626', 'logo_url' => 'logo.png', 'favicon_url' => 'favicon/favicon.ico'],
+    'theme' => ['primary_color' => '#dc2626', 'logo_url' => 'logo.png', 'favicon_url' => 'logo.png'],
     'contact' => [
         'address' => '13 Chief Mbanefo E. Uduezue Street, Umubele, Awka, Anambra State, Nigeria',
         'phone_primary' => '+234 806 602 5508',

@@ -18,12 +18,12 @@ return [
     /**
      * Application logo.
      */
-    'logo' => env('LOGO_PATH'),
+    'logo' => env('LOGO_PATH', 'logo.png'),
 
     /**
      * Application logo.
      */
-    'favicon' => env('FAVICON_PATH', 'favicon/favicon.ico'),
+    'favicon' => env('FAVICON_PATH', 'logo.png'),
 
     /**
      * -----------------------------------------------------------------------

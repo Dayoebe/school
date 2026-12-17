@@ -181,6 +181,14 @@ Route::redirect('/images/Elites/logo.png', '/logo.png', 301)
     ->withoutMiddleware($statelessPublicFileMiddleware)
     ->name('assets.elites-logo');
 
+Route::redirect('/favicon.ico', '/logo.png', 301)
+    ->withoutMiddleware($statelessPublicFileMiddleware)
+    ->name('assets.favicon');
+
+Route::redirect('/favicon/favicon.ico', '/logo.png', 301)
+    ->withoutMiddleware($statelessPublicFileMiddleware)
+    ->name('assets.legacy-favicon');
+
 Route::get('/health', OperationalHealthController::class)
     ->withoutMiddleware($statelessPublicFileMiddleware)
     ->name('health');

@@ -16,18 +16,18 @@
 
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="canonical" href="{{ url()->current() }}">
-    <link rel="icon" href="{{ asset('images/Elites/logo.png') }}" type="image/png">
-    <link rel="shortcut icon" href="{{ asset(config('app.favicon', 'images/Elites/logo.png')) }}" type="image/png">
+    <link rel="icon" href="{{ asset(config('app.favicon', 'logo.png')) }}" type="image/png">
+    <link rel="shortcut icon" href="{{ asset(config('app.favicon', 'logo.png')) }}" type="image/png">
     @include('partials.pwa-head', [
         'pwaThemeColor' => '#0875a5',
         'pwaTitle' => $title ?? config('app.name', 'School Portal'),
-        'pwaIcon' => asset('images/Elites/logo.png'),
+        'pwaIcon' => asset(config('app.logo', 'logo.png')),
     ])
 
     <meta property="og:title" content="{{ $title ?? config('app.name', 'Elites International School Akure') }}">
     <meta property="og:description"
         content="Excellence in education, character, and leadership. Explore admissions, academics, and student life at Elites International School Akure.">
-    <meta property="og:image" content="{{ asset('images/Elites/logo.png') }}">
+    <meta property="og:image" content="{{ asset(config('app.logo', 'logo.png')) }}">
     <meta property="og:url" content="{{ url()->current() }}">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Elites International School Akure">
@@ -36,7 +36,7 @@
     <meta name="twitter:title" content="{{ $title ?? config('app.name', 'Elites International School Akure') }}">
     <meta name="twitter:description"
         content="Elites International School Akure — school administration and academic management.">
-    <meta name="twitter:image" content="{{ asset('images/Elites/logo.png') }}">
+    <meta name="twitter:image" content="{{ asset(config('app.logo', 'logo.png')) }}">
 
     <title>{{ $title ?? config('app.name', 'Elites International School Akure') }}</title>
 

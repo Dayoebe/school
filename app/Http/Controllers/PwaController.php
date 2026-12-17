@@ -45,12 +45,26 @@ class PwaController extends Controller
             'background_color' => '#ffffff',
             'theme_color' => $themeColor,
             'lang' => str_replace('_', '-', app()->getLocale()),
-            'icons' => [[
-                'src' => asset('images/Elites/app-icon.svg'),
-                'sizes' => 'any',
-                'type' => 'image/svg+xml',
-                'purpose' => 'any maskable',
-            ]],
+            'icons' => [
+                [
+                    'src' => asset('icons/pwa-192x192.png'),
+                    'sizes' => '192x192',
+                    'type' => 'image/png',
+                    'purpose' => 'any',
+                ],
+                [
+                    'src' => asset('icons/pwa-512x512.png'),
+                    'sizes' => '512x512',
+                    'type' => 'image/png',
+                    'purpose' => 'any',
+                ],
+                [
+                    'src' => asset('icons/pwa-512x512-maskable.png'),
+                    'sizes' => '512x512',
+                    'type' => 'image/png',
+                    'purpose' => 'maskable',
+                ],
+            ],
         ];
 
         return response()

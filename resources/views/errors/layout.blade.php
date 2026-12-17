@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex, nofollow, noarchive">
     <meta name="theme-color" content="#075985">
     <title>@yield('title', 'Something went wrong') | Elites</title>
-    <link rel="icon" href="{{ asset('images/Elites/logo.png') }}" type="image/png">
+    <link rel="icon" href="{{ asset(config('app.favicon', 'logo.png')) }}" type="image/png">
     <style>
         :root { color-scheme: light; --ink:#0f172a; --muted:#52627a; --line:#dbe7f0; --sky:#0875a5; --sky-dark:#075985; --paper:#f5f9fc; --amber:#fbbf24; }
         * { box-sizing: border-box; }
@@ -30,7 +30,7 @@
     <div class="shell">
         <header class="topbar">
             <a class="brand" href="{{ url('/') }}">
-                <img src="{{ asset('images/Elites/logo.png') }}" alt="Elites logo" width="46" height="46">
+                <img src="{{ asset(config('app.logo', 'logo.png')) }}" alt="Elites logo" width="46" height="46">
                 <span><strong>Elites International School &amp; College</strong><small>Akure, Ondo State</small></span>
             </a>
             <a class="help-link" href="{{ url('/contact') }}">Need help?</a>
