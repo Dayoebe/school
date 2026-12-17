@@ -22,14 +22,14 @@ class EncryptedDatabaseBackupService
         File::ensureDirectoryExists($directory, 0700, true);
 
         $plainPath = $this->temporaryPath('sql');
-        $encryptedPath = $directory.'/waterspring-db-'.now()->format('Ymd_His').'.sql.enc';
+        $encryptedPath = $directory.'/elite-db-'.now()->format('Ymd_His').'.sql.enc';
 
         try {
             $this->dumpMysql($connection, $plainPath);
             $this->encryptFile($plainPath, $encryptedPath);
 
             $manifest = [
-                'format' => 'waterspring-encrypted-backup-v1',
+                'format' => 'elite-encrypted-backup-v1',
                 'file' => basename($encryptedPath),
                 'created_at' => now()->toIso8601String(),
                 'source_database' => (string) $connection['database'],
@@ -65,9 +65,9 @@ class EncryptedDatabaseBackupService
 
         $connection = $this->connection();
         $plainPath = $this->temporaryPath('sql');
-        $database = 'waterspring_restore_test_'.strtolower(Str::random(12));
+        $database = 'elite_restore_test_'.strtolower(Str::random(12));
 
-        if (! preg_match('/^waterspring_restore_test_[a-z0-9]{12}$/', $database)) {
+        if (! preg_match('/^elite_restore_test_[a-z0-9]{12}$/', $database)) {
             throw new RuntimeException('Unsafe restore-test database name.');
         }
 
@@ -348,7 +348,7 @@ class EncryptedDatabaseBackupService
 
     private function temporaryPath(string $extension): string
     {
-        $path = tempnam(sys_get_temp_dir(), 'waterspring-backup-');
+        $path = tempnam(sys_get_temp_dir(), 'elite-backup-');
         if ($path === false) {
             throw new RuntimeException('Unable to create temporary backup file.');
         }
