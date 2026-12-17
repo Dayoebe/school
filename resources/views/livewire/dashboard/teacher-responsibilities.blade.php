@@ -71,21 +71,21 @@
                 </div>
 
                 <div class="flex flex-wrap gap-3">
-                    <div class="rounded-2xl bg-emerald-500 px-4 py-3 text-white">
+                    <div class="dashboard-section-heading rounded-2xl bg-emerald-500 px-4 py-3 text-white">
                         <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/70">School</p>
                         <p class="mt-1 text-sm font-semibold">{{ $academicContext['school_name'] ?? config('app.name') }}</p>
                     </div>
-                    <div class="rounded-2xl bg-blue-500 px-4 py-3 text-white">
+                    <div class="dashboard-section-heading rounded-2xl bg-blue-500 px-4 py-3 text-white">
                         <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/70">Academic Year</p>
                         <p class="mt-1 text-sm font-semibold">{{ $academicContext['academic_year'] ?? 'Not set' }}</p>
                     </div>
-                    <div class="rounded-2xl bg-amber-800 px-4 py-3 text-slate-950">
+                    <div class="dashboard-section-heading rounded-2xl bg-amber-800 px-4 py-3 text-slate-950">
                         <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-900/70">Term</p>
                         <p class="mt-1 text-sm font-semibold">{{ $academicContext['semester'] ?? 'Not set' }}</p>
                     </div>
                     <div class="rounded-2xl bg-slate-100 px-4 py-3 text-slate-900">
                         <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">Today</p>
-                        <p class="mt-1 text-sm font-semibold">{{ $academicContext['today'] ?? now()->format('D, M j, Y') }}</p>
+                        <p class="mt-1 text-sm font-semibold">@include('partials.live-dashboard-clock', ['fallback' => $academicContext['today'] ?? null])</p>
                     </div>
                 </div>
             </div>
@@ -407,6 +407,16 @@
                             <div class="mt-4 flex flex-wrap gap-2">
                                 <span class="rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white">{{ $child['class_name'] }}</span>
                                 <span class="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800">{{ $child['section_name'] }}</span>
+                            </div>
+                            <div class="mt-4 border-t border-rose-100 pt-4">
+                                <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Class subjects</p>
+                                <div class="mt-2 flex flex-wrap gap-2">
+                                    @forelse($child['subjects'] ?? [] as $subject)
+                                        <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">{{ $subject['name'] }}</span>
+                                    @empty
+                                        <span class="text-sm text-slate-500">No subjects are assigned to this class yet.</span>
+                                    @endforelse
+                                </div>
                             </div>
                         </div>
                     @endforeach

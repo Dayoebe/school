@@ -24,35 +24,33 @@ trait RestrictsTeacherPortalAccess
         return [
             'dashboard',
             'dashboard.responsibilities',
+            'class-pilot.workspace',
+            'personalised-learning.*',
+            'assignments.*',
+            'calendar.index',
+            'resources.index',
             'exams.index',
             'exams.create',
             'exams.store',
             'exam-slots.*',
-            'exam-records.*',
             'exam-papers.*',
-            'exams.result-checker',
             'results.index',
             'result',
             'result.upload.individual',
             'result.upload.bulk',
             'cbt.manage',
             'attendance.index',
-            'interventions.index',
             'behaviour-reports.index',
             'student-support.index',
-            'students.growth-timeline',
-            'students.portfolio',
-            'class-pilot.workspace',
-            'birthdays.index',
+            'interventions.index',
             'appointments.index',
-            'calendar.index',
-            'events.calendar',
             'clubs.index',
-            'house-points.index',
+            'recognitions.index',
             'dojo.index',
             'memory-books.index',
-            'recognitions.index',
-            'personalised-learning.*',
+            'students.growth-timeline',
+            'students.portfolio',
+            'birthdays.index',
             'syllabi.index',
             'syllabi.create',
             'syllabi.show',
@@ -70,7 +68,7 @@ trait RestrictsTeacherPortalAccess
     {
         $user = $this->resolveTeacherPortalUser($user);
 
-        if (!$this->isRestrictedTeacherPortalUser($user)) {
+        if (! $this->isRestrictedTeacherPortalUser($user)) {
             return true;
         }
 

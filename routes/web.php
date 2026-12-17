@@ -1,67 +1,89 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-
+use App\Http\Controllers\AdmissionDocumentController;
 // Livewire Components
-use App\Livewire\{
-    Subjects\ManageSubjects,
-    Subjects\SubjectDetail,
-    Subjects\AssignTeacher,
-    Teachers\ManageTeachers,
-    Teachers\TeacherDetail
-};
-use App\Livewire\AcademicYears\{
-    ManageAcademicYears,
-    ShowAcademicYear,
-    ManageSemesters
-};
-use App\Livewire\Cbt\{
-    CbtExamSelection,
-    CbtExamInterface,
-    CbtViewer,
-    CbtManagement
-};
-use App\Livewire\Fees\{
-    ManageFeeCategories,
-    ManageFees,
-    ManageFeeInvoices,
-    FeeInvoiceDetail
-};
-
+use App\Http\Controllers\AdmissionOfferController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CbtResultController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DatabaseBackupController;
+use App\Http\Controllers\ExamController;
+use App\Http\Controllers\ExamPaperController;
+use App\Http\Controllers\ExamPaperPortalController;
+use App\Http\Controllers\ExamSlotController;
+use App\Http\Controllers\FeeInvoiceController;
+use App\Http\Controllers\FeePaymentReceiptController;
+use App\Http\Controllers\FlutterwaveCallbackController;
+use App\Http\Controllers\FlutterwavePaymentController;
+use App\Http\Controllers\GradeSystemController;
+use App\Http\Controllers\LockUserAccountController;
+use App\Http\Controllers\MediaAssetController;
+use App\Http\Controllers\MyClassController;
+use App\Http\Controllers\NoticeController;
+use App\Http\Controllers\OperationalHealthController;
+use App\Http\Controllers\OperationalReadinessController;
+use App\Http\Controllers\PageController;
+use App\Http\Controllers\PaystackCallbackController;
+use App\Http\Controllers\PaystackPaymentController;
+use App\Http\Controllers\PersonalisedLearningCertificateController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PwaController;
+use App\Http\Controllers\ResultController;
+use App\Http\Controllers\SeoController;
+use App\Http\Middleware\EncryptCookies;
+use App\Http\Middleware\EnsureAcademicPeriodIsSet;
+use App\Http\Middleware\PreventBrowserCaching;
+use App\Http\Middleware\PreventPendingAccountAccess;
+use App\Http\Middleware\VerifyCsrfToken;
+use App\Livewire\AcademicYears\ManageAcademicYears;
+use App\Livewire\AcademicYears\ManageSemesters;
+use App\Livewire\AcademicYears\ShowAcademicYear;
 use App\Livewire\AccountApplications\ManageAccountApplications;
-use App\Livewire\Sections\{ManageSections, SectionDetail};
-use App\Livewire\Students\{ManageStudents, StudentDetail, PromoteStudents, GraduateStudents};
-use App\Livewire\Classes\{ManageClassGroups, ManageClasses};
-use App\Livewire\Admissions\ManageAdmissionRegistrations;
-use App\Livewire\Contacts\ManageContactMessages;
-use App\Livewire\Dashboard\TeacherResponsibilities;
-use App\Livewire\Gallery\ManageGallery;
-use App\Livewire\Syllabi\ManageSyllabi;
-use App\Livewire\Schemes\SchemeOfWorkHub;
-use App\Livewire\Behaviour\BehaviourReportHub;
-use App\Livewire\Support\StudentSupportHub;
-use App\Livewire\Students\GrowthTimeline;
-use App\Livewire\Students\PortfolioHub;
-use App\Livewire\ClassPilot\Workspace as ClassPilotWorkspace;
-use App\Livewire\OpenLearning\Workspace as OpenLearningWorkspace;
-use App\Livewire\Assignments\AssignmentHub;
-use App\Livewire\Staff\ManageStaffDirectory;
-use App\Livewire\Resources\ManageSchoolResources;
-use App\Livewire\Events\ManageEvents;
-use App\Livewire\Events\FamilyEvents;
-use App\Livewire\Events\SchoolCalendar;
 use App\Livewire\Administration\AuditLog;
+use App\Livewire\Admins\AdminDetail;
+use App\Livewire\Admins\ManageAdmins;
+use App\Livewire\Admissions\ManageAdmissionRegistrations;
 use App\Livewire\Appointments\AppointmentHub;
+use App\Livewire\Assignments\AssignmentHub;
+use App\Livewire\Attendance\ManageAttendance;
+use App\Livewire\Attendance\ParentStudentWelfare;
+use App\Livewire\Behaviour\BehaviourReportHub;
 use App\Livewire\Birthdays\BirthdayDirectory;
 use App\Livewire\Birthdays\ManageBirthdaySettings;
-use App\Livewire\Calendar\SchoolCalendar as AcademicCalendar;
+use App\Livewire\Broadcasts\ManageBroadcastMessages;
+use App\Livewire\Broadcasts\MyBroadcastInbox;
+use App\Livewire\Calendar\SchoolCalendar;
+use App\Livewire\Cbt\CbtExamInterface;
+use App\Livewire\Cbt\CbtExamSelection;
+use App\Livewire\Cbt\CbtManagement;
+use App\Livewire\Cbt\CbtViewer;
+use App\Livewire\Classes\ManageClasses;
+use App\Livewire\Classes\ManageClassGroups;
+use App\Livewire\ClassPilot\Workspace;
 use App\Livewire\Clubs\ClubHub;
+use App\Livewire\Contacts\ManageContactMessages;
+use App\Livewire\Dashboard\AnalyticsDashboard;
+use App\Livewire\Dashboard\EnrollmentAnalytics;
+use App\Livewire\Dashboard\ExecutiveReport;
+use App\Livewire\Dashboard\PerformanceTrends;
+use App\Livewire\Dashboard\TeacherResponsibilities;
+use App\Livewire\Discipline\ManageDisciplineIncidents;
 use App\Livewire\Dojo\DojoHub;
-use App\Livewire\Fees\ManageFeePayments;
-use App\Livewire\Houses\HousePointsHub;
+use App\Livewire\Events\FamilyEvents;
+use App\Livewire\Events\ManageEvents;
+use App\Livewire\Fees\FeeInvoiceDetail;
+use App\Livewire\Fees\ManageFeeCategories;
+use App\Livewire\Fees\ManageFeeInvoices;
+use App\Livewire\Fees\ManageFees;
+use App\Livewire\Gallery\ManageGallery;
+use App\Livewire\Interventions\SmartInterventionHub;
+use App\Livewire\Media\ManageMediaLibrary;
 use App\Livewire\MemoryBooks\MemoryBookStudio;
 use App\Livewire\Operations\OperationsHealthCentre;
+use App\Livewire\Parents\AssignStudentsToParent;
+use App\Livewire\Parents\ManageParents;
 use App\Livewire\Parents\ManageWeeklyDigest;
+use App\Livewire\Parents\ParentDetail;
 use App\Livewire\Parents\WeeklyDigest;
 use App\Livewire\PersonalisedLearning\AiLearningHub as PersonalisedLearningAi;
 use App\Livewire\PersonalisedLearning\AssessmentProgressHub as PersonalisedLearningProgress;
@@ -73,47 +95,47 @@ use App\Livewire\PersonalisedLearning\Requests as PersonalisedLearningRequests;
 use App\Livewire\PersonalisedLearning\TutorDirectory as PersonalisedLearningTutors;
 use App\Livewire\PersonalisedLearning\Workspace as PersonalisedLearningWorkspace;
 use App\Livewire\Recognitions\ManageRecognitions;
-use App\Livewire\Recognitions\PublicRecognitions;
 use App\Livewire\Resources\LibraryBorrowing;
-use App\Livewire\Subjects\FamilySubjects;
+use App\Livewire\Resources\ManageSchoolResources;
+use App\Livewire\Result\Index;
+use App\Livewire\Result\StudentHistory;
+use App\Livewire\Result\Upload\BulkUpload;
+use App\Livewire\Result\Upload\IndividualUpload;
+use App\Livewire\Result\View\ClassResults;
+use App\Livewire\Result\View\StudentResults;
+use App\Livewire\Result\View\SubjectResults;
+use App\Livewire\Schemes\SchemeOfWorkHub;
+use App\Livewire\Schools\ManageSchools;
+use App\Livewire\Schools\ManageSiteSettings;
+use App\Livewire\Schools\SchoolDetail;
+use App\Livewire\Sections\ManageSections;
+use App\Livewire\Sections\SectionDetail;
+use App\Livewire\Staff\ManageStaffDirectory;
+use App\Livewire\Students\GraduateStudents;
+use App\Livewire\Students\FormerStudents;
+use App\Livewire\Students\GrowthTimeline;
+use App\Livewire\Students\ManageStudents;
+use App\Livewire\Students\PortfolioHub;
+use App\Livewire\Students\PromoteStudents;
 use App\Livewire\Students\StudentCredentialReadiness;
+use App\Livewire\Students\StudentDetail;
+use App\Livewire\Subjects\AssignTeacher;
+use App\Livewire\Subjects\FamilySubjects;
+use App\Livewire\Subjects\ManageSubjects;
+use App\Livewire\Subjects\SubjectDetail;
+use App\Livewire\Support\StudentSupportHub;
+use App\Livewire\Syllabi\ManageSyllabi;
 use App\Livewire\Teachers\FamilyTeachers;
+use App\Livewire\Teachers\ManageTeachers;
+use App\Livewire\Teachers\TeacherDetail;
+use App\Livewire\Timetable\ManageTimetables;
 use App\Livewire\Transport\TransportHub;
-use App\Http\Controllers\FeePaymentReceiptController;
-use App\Http\Controllers\FlutterwaveCallbackController;
-use App\Http\Controllers\FlutterwavePaymentController;
-use App\Http\Controllers\PaystackCallbackController;
-use App\Http\Controllers\PaystackPaymentController;
-use App\Http\Controllers\PersonalisedLearningCertificateController;
-use App\Http\Middleware\EnsureAcademicYearIsSet;
-use App\Http\Middleware\EnsureSemesterIsSet;
-use App\Http\Controllers\OperationalHealthController;
-use App\Http\Controllers\OperationalReadinessController;
-
-// Controllers 
-use App\Http\Controllers\{
-    PageController,
-    PwaController,
-    SeoController,
-    AuthController,
-    DashboardController,
-    DatabaseBackupController,
-    CbtResultController,
-    ProfileController,
-    FeeInvoiceController,
-    MyClassController,
-    NoticeController,
-    ResultController,
-    ExamController,
-    ExamRecordController,
-    ExamSlotController,
-    GradeSystemController,
-    LockUserAccountController,
-    ExamPaperController,
-    ExamPaperPortalController,
-    AdmissionDocumentController,
-    AdmissionOfferController
-};
+use App\Livewire\Users\ManageUserRoles;
+use App\Models\User;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 /*
 |--------------------------------------------------------------------------
@@ -121,24 +143,23 @@ use App\Http\Controllers\{
 |--------------------------------------------------------------------------
 */
 
-$dashboardMiddleware = [
-    'auth:sanctum',
-    'verified',
-    'restrict.teacher.portal',
+$accountSecurityMiddleware = [
+    PreventBrowserCaching::class,
+    'auth',
+    PreventPendingAccountAccess::class,
     'App\Http\Middleware\PreventLockAccountAccess',
     'App\Http\Middleware\EnsureDefaultPasswordIsChanged',
     'App\Http\Middleware\PreventGraduatedStudent',
-    'App\Http\Middleware\EnsureSuperAdminHasSchoolId'
+    'restrict.teacher.portal',
 ];
 
-$adminMiddleware = [
-    'auth:sanctum',
-    'verified',
-    'restrict.teacher.portal',
-    'App\Http\Middleware\PreventLockAccountAccess',
-    'App\Http\Middleware\EnsureDefaultPasswordIsChanged',
-    'App\Http\Middleware\PreventGraduatedStudent'
+$schoolContextMiddleware = [
+    ...$accountSecurityMiddleware,
+    'App\Http\Middleware\EnsureSuperAdminHasSchoolId',
 ];
+
+$dashboardMiddleware = $schoolContextMiddleware;
+$adminMiddleware = $schoolContextMiddleware;
 
 Route::pattern('exam', '[0-9]+');
 
@@ -149,12 +170,16 @@ Route::pattern('exam', '[0-9]+');
 */
 
 $statelessPublicFileMiddleware = [
-    \App\Http\Middleware\EncryptCookies::class,
-    \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
-    \Illuminate\Session\Middleware\StartSession::class,
-    \Illuminate\View\Middleware\ShareErrorsFromSession::class,
-    \App\Http\Middleware\VerifyCsrfToken::class,
+    EncryptCookies::class,
+    AddQueuedCookiesToResponse::class,
+    StartSession::class,
+    ShareErrorsFromSession::class,
+    VerifyCsrfToken::class,
 ];
+
+Route::redirect('/images/Elites/logo.png', '/logo.png', 301)
+    ->withoutMiddleware($statelessPublicFileMiddleware)
+    ->name('assets.elites-logo');
 
 Route::get('/health', OperationalHealthController::class)
     ->withoutMiddleware($statelessPublicFileMiddleware)
@@ -174,10 +199,17 @@ Route::get('/robots.txt', [SeoController::class, 'robots'])->name('seo.robots')-
 Route::get('/llms.txt', [SeoController::class, 'llms'])->name('seo.llms')->withoutMiddleware($statelessPublicFileMiddleware);
 Route::get('/llms-full.txt', [SeoController::class, 'llmsFull'])->name('seo.llms-full')->withoutMiddleware($statelessPublicFileMiddleware);
 Route::get('/ai.txt', [SeoController::class, 'ai'])->name('seo.ai')->withoutMiddleware($statelessPublicFileMiddleware);
+Route::get('/media/{mediaAsset}', MediaAssetController::class)
+    ->whereNumber('mediaAsset')
+    ->middleware('throttle:120,1')
+    ->name('media-assets.show');
 
 Route::get('/', [PageController::class, 'home'])->name('home');
 Route::get('/about', [PageController::class, 'about'])->name('about');
 Route::get('/academics', [PageController::class, 'academics'])->name('academics');
+Route::get('/open-learning', [PageController::class, 'openLearning'])
+    ->middleware('throttle:120,1')
+    ->name('open-learning');
 Route::get('/why-elites', [PageController::class, 'whyElites'])->name('why-elites');
 Route::get('/contact', [PageController::class, 'contact'])->name('contact');
 Route::get('/admission', [PageController::class, 'admission'])->name('admission');
@@ -185,17 +217,17 @@ Route::get('/admission/offer/{reference}/{token}', [AdmissionOfferController::cl
     ->middleware('throttle:30,1')->name('admission.offer.show');
 Route::post('/admission/offer/{reference}/{token}', [AdmissionOfferController::class, 'accept'])
     ->middleware('throttle:10,1')->name('admission.offer.accept');
+Route::get('/prospectus', [PageController::class, 'prospectus'])->name('prospectus');
 Route::get('/gallery', [PageController::class, 'gallery'])->name('gallery');
+Route::get('/face-of-the-week', [PageController::class, 'faceOfTheWeek'])->name('face-of-the-week');
 Route::get('/team', [PageController::class, 'team'])->name('team');
-Route::get('/team/{staffProfile}', [PageController::class, 'staffProfile'])
-    ->whereNumber('staffProfile')->name('team.profile');
-Route::get('/recognitions', PublicRecognitions::class)->name('recognitions.public');
-Route::get('/personalised-learning/certificates/verify/{verificationId}', [PersonalisedLearningCertificateController::class, 'verify'])
-    ->middleware('throttle:60,1')
-    ->name('personalised-learning.certificates.verify');
-Route::get('/open-learning', OpenLearningWorkspace::class)
-    ->middleware('throttle:120,1')
-    ->name('open-learning');
+Route::get('/team/{staffProfile}', [PageController::class, 'staffProfile'])->whereNumber('staffProfile')->name('team.show');
+Route::get('/payments/paystack/callback', PaystackCallbackController::class)
+    ->middleware([PreventBrowserCaching::class, 'throttle:30,1'])
+    ->name('fee-payments.paystack.callback');
+Route::get('/payments/flutterwave/callback', FlutterwaveCallbackController::class)
+    ->middleware([PreventBrowserCaching::class, 'throttle:30,1'])
+    ->name('fee-payments.flutterwave.callback');
 
 /*
 |--------------------------------------------------------------------------
@@ -203,7 +235,7 @@ Route::get('/open-learning', OpenLearningWorkspace::class)
 |--------------------------------------------------------------------------
 */
 
-Route::middleware('guest')->group(function () {
+Route::middleware([PreventBrowserCaching::class, 'guest'])->group(function () {
     Route::get('login', [AuthController::class, 'showLoginForm'])->name('login');
     Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login');
 
@@ -216,19 +248,16 @@ Route::middleware('guest')->group(function () {
     Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:password-reset')->name('password.update');
 });
 
-
-
-
 // Account Applications (Full Livewire)
-Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Middleware\EnsureSuperAdminHasSchoolId', 'permission:read applicant'])
+Route::middleware([...$schoolContextMiddleware, 'permission:read applicant'])
     ->group(function () {
         Route::get('account-applications', ManageAccountApplications::class)
             ->name('account-applications.index')
-            ->can('viewAny', [App\Models\User::class, 'applicant']);
+            ->can('viewAny', [User::class, 'applicant']);
 
         Route::get('account-applications/rejected', ManageAccountApplications::class)
             ->name('account-applications.rejected-applications')
-            ->can('viewAny', [App\Models\User::class, 'applicant']);
+            ->can('viewAny', [User::class, 'applicant']);
 
         Route::get('account-applications/{applicant}', ManageAccountApplications::class)
             ->name('account-applications.show')
@@ -246,17 +275,69 @@ Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Midd
 */
 
 Route::post('logout', [AuthController::class, 'logout'])
-    ->middleware('auth')
+    ->middleware([PreventBrowserCaching::class, 'auth'])
     ->name('logout');
 
-Route::get('/payments/paystack/callback', PaystackCallbackController::class)
-    ->middleware('throttle:30,1')
-    ->name('fee-payments.paystack.callback');
-Route::get('/payments/flutterwave/callback', FlutterwaveCallbackController::class)
-    ->middleware('throttle:30,1')
-    ->name('fee-payments.flutterwave.callback');
+Route::get('/personalised-learning/certificates/verify/{verificationId}', [PersonalisedLearningCertificateController::class, 'verify'])
+    ->middleware('throttle:60,1')
+    ->name('personalised-learning.certificates.verify');
 
-Route::middleware(['auth', 'restrict.teacher.portal', 'App\Http\Middleware\EnsureSuperAdminHasSchoolId'])->group(function () {
+Route::middleware($schoolContextMiddleware)->group(function () {
+    Route::get('/birthdays', BirthdayDirectory::class)
+        ->middleware('permission:view birthdays')
+        ->name('birthdays.index');
+
+    Route::get('/dashboard/birthdays/settings', ManageBirthdaySettings::class)
+        ->middleware('permission:manage birthday settings')
+        ->name('birthdays.settings');
+
+    Route::get('/family/weekly-digest', WeeklyDigest::class)
+        ->middleware('permission:view parent digest')
+        ->name('parent-digest.index');
+
+    Route::get('/dashboard/communications/weekly-digest', ManageWeeklyDigest::class)
+        ->middleware('permission:manage parent digest')
+        ->name('parent-digest.manage');
+
+    Route::get('/family/events', FamilyEvents::class)
+        ->middleware('permission:respond school event')
+        ->name('family-events.index');
+
+    Route::get('/dashboard/events', ManageEvents::class)
+        ->middleware('permission:manage school events')
+        ->name('events.manage');
+
+    Route::get('/students/growth-timeline', GrowthTimeline::class)
+        ->middleware('permission:view student growth timeline|view own growth timeline|view child growth timeline')
+        ->name('students.growth-timeline');
+
+    Route::get('/students/portfolio', PortfolioHub::class)
+        ->middleware('permission:manage student portfolio|view own portfolio|view child portfolio')
+        ->name('students.portfolio');
+
+    Route::get('/student-life/house-points', fn () => redirect()->route('dojo.index'))
+        ->middleware('permission:view dojo');
+
+    Route::get('/student-life/dojo', DojoHub::class)
+        ->middleware('permission:view dojo')
+        ->name('dojo.index');
+
+    Route::get('/dashboard/intervention-alerts', SmartInterventionHub::class)
+        ->middleware('permission:access intervention alerts')
+        ->name('interventions.index');
+
+    Route::get('/school-memory-book', MemoryBookStudio::class)
+        ->middleware('permission:view memory book')
+        ->name('memory-books.index');
+
+    Route::get('/dashboard/operations-health', OperationsHealthCentre::class)
+        ->middleware('permission:view operations health centre')
+        ->name('operations-health.index');
+
+    Route::get('/recognitions/face-of-the-week', ManageRecognitions::class)
+        ->middleware('permission:read student recognition')
+        ->name('recognitions.index');
+
     Route::match(['GET', 'POST'], '/database/download', [DatabaseBackupController::class, 'download'])
         ->middleware('role:super-admin|super_admin')
         ->name('database.download');
@@ -269,39 +350,102 @@ Route::middleware(['auth', 'restrict.teacher.portal', 'App\Http\Middleware\Ensur
         ->middleware('permission:view dashboard')
         ->name('dashboard.responsibilities');
 
-    Route::get('/dashboard/class-pilot', ClassPilotWorkspace::class)
+    Route::get('/dashboard/class-pilot', Workspace::class)
         ->middleware('permission:access classpilot')
         ->name('class-pilot.workspace');
+
+    Route::get('/dashboard/personalised-learning', PersonalisedLearningWorkspace::class)
+        ->middleware('permission:view personalised learning|manage personalised learning programmes|coordinate personalised learning')
+        ->name('personalised-learning.index');
+
+    Route::get('/dashboard/personalised-learning/requests', PersonalisedLearningRequests::class)
+        ->middleware('permission:view personalised learning|request personalised learning|recommend personalised learning|review personalised learning requests|approve personalised learning|coordinate personalised learning')
+        ->name('personalised-learning.requests');
+
+    Route::get('/dashboard/personalised-learning/plans', PersonalisedLearningPlans::class)
+        ->middleware('permission:view personalised learning|manage personalised learning plans|manage assigned learning plans')
+        ->name('personalised-learning.plans');
+
+    Route::get('/dashboard/personalised-learning/tutors', PersonalisedLearningTutors::class)
+        ->middleware('permission:manage personalised learning tutors|manage personalised learning plans')
+        ->name('personalised-learning.tutors');
+
+    Route::get('/dashboard/personalised-learning/courses', PersonalisedLearningCourses::class)
+        ->middleware('permission:view personalised learning|manage personalised learning courses|deliver personalised learning')
+        ->name('personalised-learning.courses');
+
+    Route::get('/dashboard/personalised-learning/delivery', PersonalisedLearningDelivery::class)
+        ->middleware('permission:view personalised learning|manage personalised learning courses|deliver personalised learning')
+        ->name('personalised-learning.delivery');
+
+    Route::get('/dashboard/personalised-learning/progress', PersonalisedLearningProgress::class)
+        ->middleware('permission:view personalised learning|manage personalised learning courses|deliver personalised learning|manage personalised learning plans|manage assigned learning plans|view personalised learning reports')
+        ->name('personalised-learning.progress');
+
+    Route::get('/dashboard/personalised-learning/ai', PersonalisedLearningAi::class)
+        ->middleware('permission:use personalised learning ai tutor|manage personalised learning resources|manage personalised learning plans|manage assigned learning plans|deliver personalised learning')
+        ->name('personalised-learning.ai');
+
+    Route::get('/dashboard/personalised-learning/operations', PersonalisedLearningOperations::class)
+        ->middleware('permission:view personalised learning|manage personalised learning finance|view personalised learning reports')
+        ->name('personalised-learning.operations');
+
+    Route::get('/dashboard/personalised-learning/certificates/{certificate}/download', [PersonalisedLearningCertificateController::class, 'download'])
+        ->middleware('permission:view personalised learning|manage personalised learning plans|view personalised learning reports')
+        ->name('personalised-learning.certificates.download');
 
     Route::get('/dashboard/assignments', AssignmentHub::class)
         ->middleware([
             'permission:view assignment',
-            EnsureAcademicYearIsSet::class,
-            EnsureSemesterIsSet::class,
+            EnsureAcademicPeriodIsSet::class,
         ])
         ->name('assignments.index');
 
-    Route::get('/dashboard/analytics', \App\Livewire\Dashboard\AnalyticsDashboard::class)
+    Route::get('/dashboard/calendar', SchoolCalendar::class)
+        ->middleware('permission:read school calendar')
+        ->name('calendar.index');
+
+    Route::get('/dashboard/subjects', FamilySubjects::class)
+        ->middleware('permission:view dashboard')
+        ->name('subjects.family');
+
+    Route::get('/dashboard/teachers', FamilyTeachers::class)
+        ->middleware('permission:view dashboard')
+        ->name('teachers.family');
+
+    Route::get('/dashboard/resources', ManageSchoolResources::class)
+        ->middleware('permission:read school resources')
+        ->name('resources.index');
+
+    Route::get('/dashboard/library', LibraryBorrowing::class)
+        ->middleware('permission:read school resources')
+        ->name('library.borrowing');
+
+    Route::get('/dashboard/staff', ManageStaffDirectory::class)
+        ->middleware('permission:manage staff directory')
+        ->name('staff.index');
+
+    Route::get('/dashboard/analytics', AnalyticsDashboard::class)
         ->middleware('permission:read analytics dashboard')
         ->name('analytics.index');
 
-    Route::get('/dashboard/executive-report', \App\Livewire\Dashboard\ExecutiveReport::class)
+    Route::get('/dashboard/executive-report', ExecutiveReport::class)
         ->middleware('permission:read analytics dashboard')
         ->name('reports.executive');
 
-    Route::get('/dashboard/enrollment-analytics', \App\Livewire\Dashboard\EnrollmentAnalytics::class)
+    Route::get('/dashboard/enrollment-analytics', EnrollmentAnalytics::class)
         ->middleware('permission:read analytics dashboard')
         ->name('reports.enrollment-analytics');
 
-    Route::get('/dashboard/performance-trends', \App\Livewire\Dashboard\PerformanceTrends::class)
+    Route::get('/dashboard/performance-trends', PerformanceTrends::class)
         ->middleware('permission:read analytics dashboard')
         ->name('reports.performance-trends');
 
-    Route::get('/dashboard/portal-notices', \App\Livewire\Broadcasts\MyBroadcastInbox::class)
+    Route::get('/dashboard/portal-notices', MyBroadcastInbox::class)
         ->middleware('permission:view own broadcasts')
         ->name('broadcasts.inbox');
 
-    Route::get('/dashboard/parent/student-welfare', \App\Livewire\Attendance\ParentStudentWelfare::class)
+    Route::get('/dashboard/parent/student-welfare', ParentStudentWelfare::class)
         ->middleware('permission:read own child attendance|read own child discipline')
         ->name('parent.student-welfare');
 
@@ -313,93 +457,13 @@ Route::middleware(['auth', 'restrict.teacher.portal', 'App\Http\Middleware\Ensur
         ->middleware('permission:access student support')
         ->name('student-support.index');
 
-    Route::get('/students/growth-timeline', GrowthTimeline::class)
-        ->middleware('permission:view student growth timeline|view own growth timeline|view child growth timeline')
-        ->name('students.growth-timeline');
-
-    Route::get('/students/portfolio', PortfolioHub::class)
-        ->middleware('permission:manage student portfolio|view own portfolio|view child portfolio')
-        ->name('students.portfolio');
-
-    Route::get('/birthdays', BirthdayDirectory::class)
-        ->middleware('permission:view birthdays')
-        ->name('birthdays.index');
-    Route::get('/dashboard/birthdays/settings', ManageBirthdaySettings::class)
-        ->middleware('permission:manage birthday settings')
-        ->name('birthdays.settings');
-    Route::get('/family/weekly-digest', WeeklyDigest::class)
-        ->middleware('permission:view parent digest')
-        ->name('parent-digest.index');
-    Route::get('/dashboard/communications/weekly-digest', ManageWeeklyDigest::class)
-        ->middleware('permission:manage parent digest')
-        ->name('parent-digest.manage');
-    Route::get('/dashboard/calendar', AcademicCalendar::class)
-        ->middleware('permission:read school calendar')
-        ->name('calendar.index');
-    Route::get('/dashboard/subjects', FamilySubjects::class)
-        ->middleware('permission:view dashboard')
-        ->name('subjects.family');
-    Route::get('/dashboard/teachers', FamilyTeachers::class)
-        ->middleware('permission:view dashboard')
-        ->name('teachers.family');
-    Route::get('/dashboard/library', LibraryBorrowing::class)
-        ->middleware('permission:read school resources')
-        ->name('library.borrowing');
     Route::get('/dashboard/appointments', AppointmentHub::class)
         ->middleware('permission:manage parent teacher appointments|book parent teacher appointment')
         ->name('appointments.index');
+
     Route::get('/dashboard/transport', TransportHub::class)
         ->middleware('permission:manage school transport|view child transport')
         ->name('transport.index');
-    Route::get('/clubs', ClubHub::class)
-        ->middleware('permission:view clubs')
-        ->name('clubs.index');
-    Route::get('/student-life/house-points', HousePointsHub::class)
-        ->middleware('permission:view house points')
-        ->name('house-points.index');
-    Route::get('/student-life/dojo', DojoHub::class)
-        ->middleware('permission:view dojo')
-        ->name('dojo.index');
-    Route::get('/school-memory-book', MemoryBookStudio::class)
-        ->middleware('permission:view memory book')
-        ->name('memory-books.index');
-    Route::get('/dashboard/operations-health', OperationsHealthCentre::class)
-        ->middleware('permission:view operations health centre')
-        ->name('operations-health.index');
-    Route::get('/recognitions/face-of-the-week', ManageRecognitions::class)
-        ->middleware('permission:read student recognition')
-        ->name('recognitions.index');
-
-    Route::get('/dashboard/personalised-learning', PersonalisedLearningWorkspace::class)
-        ->middleware('permission:view personalised learning|manage personalised learning programmes|coordinate personalised learning')
-        ->name('personalised-learning.index');
-    Route::get('/dashboard/personalised-learning/requests', PersonalisedLearningRequests::class)
-        ->middleware('permission:view personalised learning|request personalised learning|recommend personalised learning|review personalised learning requests|approve personalised learning|coordinate personalised learning')
-        ->name('personalised-learning.requests');
-    Route::get('/dashboard/personalised-learning/plans', PersonalisedLearningPlans::class)
-        ->middleware('permission:view personalised learning|manage personalised learning plans|manage assigned learning plans')
-        ->name('personalised-learning.plans');
-    Route::get('/dashboard/personalised-learning/tutors', PersonalisedLearningTutors::class)
-        ->middleware('permission:manage personalised learning tutors|manage personalised learning plans')
-        ->name('personalised-learning.tutors');
-    Route::get('/dashboard/personalised-learning/courses', PersonalisedLearningCourses::class)
-        ->middleware('permission:view personalised learning|manage personalised learning courses|deliver personalised learning')
-        ->name('personalised-learning.courses');
-    Route::get('/dashboard/personalised-learning/delivery', PersonalisedLearningDelivery::class)
-        ->middleware('permission:view personalised learning|manage personalised learning courses|deliver personalised learning')
-        ->name('personalised-learning.delivery');
-    Route::get('/dashboard/personalised-learning/progress', PersonalisedLearningProgress::class)
-        ->middleware('permission:view personalised learning|manage personalised learning courses|deliver personalised learning|manage personalised learning plans|manage assigned learning plans|view personalised learning reports')
-        ->name('personalised-learning.progress');
-    Route::get('/dashboard/personalised-learning/ai', PersonalisedLearningAi::class)
-        ->middleware('permission:use personalised learning ai tutor|manage personalised learning resources|manage personalised learning plans|manage assigned learning plans|deliver personalised learning')
-        ->name('personalised-learning.ai');
-    Route::get('/dashboard/personalised-learning/operations', PersonalisedLearningOperations::class)
-        ->middleware('permission:view personalised learning|manage personalised learning finance|view personalised learning reports')
-        ->name('personalised-learning.operations');
-    Route::get('/dashboard/personalised-learning/certificates/{certificate}/download', [PersonalisedLearningCertificateController::class, 'download'])
-        ->middleware('permission:view personalised learning|manage personalised learning plans|view personalised learning reports')
-        ->name('personalised-learning.certificates.download');
 
     // Profile Management
     Route::get('/profile', [ProfileController::class, 'edit'])
@@ -452,7 +516,7 @@ Route::middleware(['auth', 'restrict.teacher.portal', 'App\Http\Middleware\Ensur
     Route::get('/subjects/{subjectId}', SubjectDetail::class)
         ->middleware('permission:read subject')
         ->name('subjects.show');
-    Route::get('/subjects/teacher/assign', \App\Livewire\Subjects\AssignTeacher::class)
+    Route::get('/subjects/teacher/assign', AssignTeacher::class)
         ->middleware('permission:update subject')
         ->name('subjects.assign-teacher');
     // Route::get('/subjects/assign-teacher', AssignTeacher::class)->name('subjects.assign-teacher');
@@ -463,21 +527,19 @@ Route::middleware(['auth', 'restrict.teacher.portal', 'App\Http\Middleware\Ensur
 |--------------------------------------------------------------------------
 */
 
-use App\Livewire\Parents\{ManageParents, ParentDetail, AssignStudentsToParent};
+Route::middleware($schoolContextMiddleware)->group(function () {
 
-Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Middleware\EnsureSuperAdminHasSchoolId'])->group(function () {
-    
     Route::prefix('parents')->group(function () {
         // Main parents page (list/create/edit all in one component)
         Route::get('/', ManageParents::class)
             ->middleware('permission:read parent')
             ->name('parents.index');
-        
+
         // Assign students - IMPORTANT: This must come BEFORE {parentId}
         Route::get('/{parent}/assign-students', AssignStudentsToParent::class)
             ->middleware('permission:update parent')
             ->name('parents.assign-student');
-        
+
         // View parent profile - This catches any ID that doesn't match above routes
         Route::get('/{parentId}', ParentDetail::class)
             ->middleware('permission:read parent')
@@ -491,7 +553,7 @@ Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Midd
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Middleware\EnsureSuperAdminHasSchoolId'])->prefix('fees')->group(function () {
+Route::middleware($schoolContextMiddleware)->prefix('fees')->group(function () {
 
     // Fee Categories
     Route::get('/fee-categories', ManageFeeCategories::class)
@@ -505,11 +567,11 @@ Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Midd
         ->name('fee-categories.edit');
 
     // Fees
-    Route::get('/', ManageFees::class)
-        ->middleware('permission:read fee')
+    Route::get('/', ManageFeeInvoices::class)
+        ->middleware('permission:read fee|read fee invoice')
         ->name('fees.index');
-    Route::get('/create', ManageFees::class)
-        ->middleware('permission:create fee')
+    Route::get('/create', ManageFeeInvoices::class)
+        ->middleware(['permission:create fee', 'permission:create fee invoice'])
         ->name('fees.create');
     Route::get('/{fee}/edit', ManageFees::class)
         ->middleware('permission:update fee')
@@ -533,9 +595,6 @@ Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Midd
     Route::get('/fee-invoices/{fee_invoice}/print', [FeeInvoiceController::class, 'print'])
         ->middleware('permission:read fee invoice')
         ->name('fee-invoices.print');
-    Route::get('/fee-payments', ManageFeePayments::class)
-        ->middleware('permission:read fee invoice')
-        ->name('fee-payments.index');
     Route::get('/fee-payments/{transaction}/receipt', [FeePaymentReceiptController::class, 'show'])
         ->middleware('permission:read fee invoice')
         ->name('fee-payments.receipt');
@@ -553,7 +612,7 @@ Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Midd
 |--------------------------------------------------------------------------
 */
 
-Route::prefix('teacher')->middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Middleware\EnsureSuperAdminHasSchoolId', 'permission:upload result'])->group(function () {
+Route::prefix('teacher')->middleware([...$schoolContextMiddleware, 'permission:upload result'])->group(function () {
     Route::get('results', fn () => redirect()->route('result.upload.individual'))->name('results.index');
 });
 
@@ -563,15 +622,15 @@ Route::prefix('teacher')->middleware(['auth', 'verified', 'restrict.teacher.port
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Middleware\EnsureSuperAdminHasSchoolId'])->prefix('cbt')->name('cbt.')->group(function () {
+Route::middleware($schoolContextMiddleware)->prefix('cbt')->name('cbt.')->group(function () {
     Route::get('/exams', CbtExamSelection::class)
-        ->middleware('permission:take cbt exam')
+        ->middleware(['role:student', 'permission:take cbt exam'])
         ->name('exams');
     Route::get('/exam/{assessment}', CbtExamInterface::class)
-        ->middleware('permission:take cbt exam')
+        ->middleware(['role:student', 'permission:take cbt exam'])
         ->name('exam.take');
     Route::get('/results', CbtViewer::class)
-        ->middleware('permission:view cbt result')
+        ->middleware(['role:student', 'permission:view cbt result'])
         ->name('viewer');
 
     Route::get('/manage', CbtManagement::class)
@@ -595,29 +654,10 @@ Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Midd
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Middleware\EnsureSuperAdminHasSchoolId'])->group(function () {
-    Route::get('/staff-directory', ManageStaffDirectory::class)
-        ->middleware('permission:manage staff directory')
-        ->name('staff-directory.index');
-
-    Route::get('/school-resources', ManageSchoolResources::class)
-        ->middleware('permission:read school resources')
-        ->name('school-resources.index');
-
-    Route::get('/school-events', ManageEvents::class)
-        ->middleware('permission:manage school events')
-        ->name('events.manage');
-
-    Route::get('/family-events', FamilyEvents::class)
-        ->middleware('permission:view family events')
-        ->name('events.family');
-
-    Route::get('/school-calendar', SchoolCalendar::class)
-        ->middleware('permission:view school events')
-        ->name('events.calendar');
-    Route::get('/audit-log', AuditLog::class)
-        ->middleware('permission:view audit log')
-        ->name('audit-log.index');
+Route::middleware($schoolContextMiddleware)->group(function () {
+    Route::get('/clubs', ClubHub::class)
+        ->middleware('permission:view clubs')
+        ->name('clubs.index');
 
     Route::get('/students', ManageStudents::class)
         ->middleware('permission:read student')
@@ -639,7 +679,7 @@ Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Midd
         ->name('admissions.registrations.index')
         ->middleware('permission:read admission registration');
     Route::get('/admissions/documents/{document}', AdmissionDocumentController::class)
-        ->middleware('permission:read admission registration')
+        ->whereNumber('document')
         ->name('admissions.documents.download');
 
     Route::get('/contacts/messages', ManageContactMessages::class)
@@ -659,6 +699,10 @@ Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Midd
         ->name('students.graduations')
         ->middleware('permission:view graduations');
 
+    Route::get('/students/former/archive', FormerStudents::class)
+        ->name('students.former')
+        ->middleware('permission:read student|view graduations');
+
     // Promotion routes
     Route::get('/students/promotions/manage', PromoteStudents::class)
         ->name('students.promote')
@@ -671,7 +715,7 @@ Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Midd
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Middleware\EnsureSuperAdminHasSchoolId'])->group(function () {
+Route::middleware($schoolContextMiddleware)->group(function () {
     Route::get('/sections', ManageSections::class)
         ->middleware('permission:read section')
         ->name('sections.index');
@@ -686,22 +730,22 @@ Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Midd
 |--------------------------------------------------------------------------
 */
 
-Route::prefix('results')->middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Middleware\EnsureSuperAdminHasSchoolId'])->group(function () {
-    Route::get('/', \App\Livewire\Result\Index::class)->name('result')->can('upload result');
+Route::prefix('results')->middleware($schoolContextMiddleware)->group(function () {
+    Route::get('/', Index::class)->name('result')->can('upload result');
 
-    Route::get('/upload/individual', \App\Livewire\Result\Upload\IndividualUpload::class)
+    Route::get('/upload/individual', IndividualUpload::class)
         ->name('result.upload.individual')->can('upload result');
-    Route::get('/upload/bulk', \App\Livewire\Result\Upload\BulkUpload::class)
+    Route::get('/upload/bulk', BulkUpload::class)
         ->name('result.upload.bulk')->can('upload result');
 
-    Route::get('/view/class', \App\Livewire\Result\View\ClassResults::class)
+    Route::get('/view/class', ClassResults::class)
         ->name('result.view.class')->can('view result');
-    Route::get('/view/subject', \App\Livewire\Result\View\SubjectResults::class)
+    Route::get('/view/subject', SubjectResults::class)
         ->name('result.view.subject')->can('view result');
-    Route::get('/view/student', \App\Livewire\Result\View\StudentResults::class)
+    Route::get('/view/student', StudentResults::class)
         ->name('result.view.student')->can('view result');
 
-    Route::get('/history', \App\Livewire\Result\StudentHistory::class)
+    Route::get('/history', StudentHistory::class)
         ->name('result.history')->can('view result');
     Route::get('/annual', [ResultController::class, 'annualClassResult'])
         ->name('result.annual')->can('view result');
@@ -724,20 +768,20 @@ Route::prefix('results')->middleware(['auth', 'verified', 'restrict.teacher.port
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['auth', 'verified', 'restrict.teacher.portal'])->group(function () {
-    
+Route::middleware($accountSecurityMiddleware)->group(function () {
+
     // Schools list
-    Route::get('/schools', \App\Livewire\Schools\ManageSchools::class)
+    Route::get('/schools', ManageSchools::class)
         ->middleware('permission:read school|create school|update school|delete school|manage school settings')
         ->name('schools.index');
-    
+
     // Website and school-specific public content settings.
-    Route::get('/schools/settings', \App\Livewire\Schools\ManageSiteSettings::class)
+    Route::get('/schools/settings', ManageSiteSettings::class)
         ->middleware('permission:manage school settings')
         ->name('schools.settings');
-    
+
     // School detail - comes LAST
-    Route::get('/schools/{schoolId}', \App\Livewire\Schools\SchoolDetail::class)
+    Route::get('/schools/{schoolId}', SchoolDetail::class)
         ->middleware('permission:read school')
         ->name('schools.show');
 });
@@ -748,21 +792,26 @@ Route::middleware(['auth', 'verified', 'restrict.teacher.portal'])->group(functi
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['auth', 'verified', 'restrict.teacher.portal', 'App\Http\Middleware\EnsureSuperAdminHasSchoolId'])->group(function () {
+Route::middleware($schoolContextMiddleware)->group(function () {
 
-    Route::get('/users/roles', \App\Livewire\Users\ManageUserRoles::class)
+    Route::get('/users/roles', ManageUserRoles::class)
         ->middleware('permission:manage user roles')
         ->name('users.roles');
 
-    Route::get('/admins', \App\Livewire\Admins\ManageAdmins::class)
+    Route::get('/audit-log', AuditLog::class)
+        ->middleware('permission:view audit log')
+        ->name('audit-log.index');
+
+    Route::get('/admins', ManageAdmins::class)
         ->middleware('permission:read admin|create admin|update admin|delete admin')
         ->name('admins.index');
-    Route::get('/admins/{adminId}', \App\Livewire\Admins\AdminDetail::class)
+    Route::get('/admins/{adminId}', AdminDetail::class)
+        ->whereNumber('adminId')
         ->middleware('permission:read admin')
         ->name('admins.show');
-        
+
     // Convenience routes for create/edit (they'll be handled by ManageAdmins component)
-    Route::get('/admins/create', function() {
+    Route::get('/admins/create', function () {
         return redirect()->route('admins.index', ['mode' => 'create']);
     })->middleware('permission:create admin')->name('admins.create');
 });
@@ -785,13 +834,13 @@ Route::middleware($dashboardMiddleware)->prefix('dashboard')->group(function () 
         ->name('academic-years.show')
         ->can('view', 'academicYear');
 
-    // Semester Management
-    Route::middleware('App\Http\Middleware\EnsureAcademicYearIsSet')->group(function () {
-        Route::get('semesters', ManageSemesters::class)
-            ->middleware('permission:read semester')
-            ->name('semesters.index')
-            ->can('viewAny', 'App\Models\Semester');
-    });
+    // Term Management
+    // Keep this page accessible before an academic year is selected so the
+    // menu does not silently redirect users away from the Terms screen.
+    Route::get('semesters', ManageSemesters::class)
+        ->middleware('permission:read semester')
+        ->name('semesters.index')
+        ->can('viewAny', 'App\Models\Semester');
 
     // Class Groups & Classes
     Route::get('class-groups', ManageClassGroups::class)
@@ -810,20 +859,20 @@ Route::middleware($dashboardMiddleware)->prefix('dashboard')->group(function () 
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['auth', 'restrict.teacher.portal', 'App\Http\Middleware\EnsureSuperAdminHasSchoolId'])->group(function () {
-    Route::get('/timetables', \App\Livewire\Timetable\ManageTimetables::class)
+Route::middleware($schoolContextMiddleware)->group(function () {
+    Route::get('/timetables', ManageTimetables::class)
         ->middleware('permission:read timetable')
         ->name('timetables.index');
 
-    Route::get('/timetables/create', \App\Livewire\Timetable\ManageTimetables::class)
+    Route::get('/timetables/create', ManageTimetables::class)
         ->middleware('permission:create timetable')
         ->name('timetables.create');
 
-    Route::get('/custom-timetable-items', \App\Livewire\Timetable\ManageTimetables::class)
+    Route::get('/custom-timetable-items', ManageTimetables::class)
         ->middleware('permission:read custom timetable item')
         ->name('custom-timetable-items.index');
 
-    Route::get('/custom-timetable-items/create', \App\Livewire\Timetable\ManageTimetables::class)
+    Route::get('/custom-timetable-items/create', ManageTimetables::class)
         ->middleware('permission:create custom timetable item')
         ->name('custom-timetable-items.create');
 
@@ -834,7 +883,6 @@ Route::middleware(['auth', 'restrict.teacher.portal', 'App\Http\Middleware\Ensur
 | SCHOOL ADMINISTRATION ROUTES
 |--------------------------------------------------------------------------
 */
-
 
 Route::middleware($adminMiddleware)->prefix('dashboard')->group(function () {
 
@@ -850,38 +898,32 @@ Route::middleware($adminMiddleware)->prefix('dashboard')->group(function () {
             ->whereNumber('notice');
 
         // Attendance & Discipline
-        Route::get('attendance', \App\Livewire\Attendance\ManageAttendance::class)
+        Route::get('attendance', ManageAttendance::class)
             ->middleware('permission:read attendance')
             ->name('attendance.index');
 
-        Route::get('discipline', \App\Livewire\Discipline\ManageDisciplineIncidents::class)
+        Route::get('discipline', ManageDisciplineIncidents::class)
             ->middleware('permission:read discipline incident')
             ->name('discipline.index');
 
-        Route::get('intervention-alerts', \App\Livewire\Interventions\SmartInterventionHub::class)
-            ->middleware('permission:access intervention alerts')
-            ->name('interventions.index');
-
         // Broadcast Messaging
-        Route::get('broadcasts', \App\Livewire\Broadcasts\ManageBroadcastMessages::class)
+        Route::get('broadcasts', ManageBroadcastMessages::class)
             ->middleware('permission:read broadcast message')
             ->name('broadcasts.manage');
 
         // Media Library
-        Route::get('media-library', \App\Livewire\Media\ManageMediaLibrary::class)
+        Route::get('media-library', ManageMediaLibrary::class)
             ->middleware('permission:manage media library')
             ->name('media-library.index');
 
         // Academic Year Dependent Routes
         Route::middleware([
             'App\Http\Middleware\EnsureAcademicYearIsSet',
-            'App\Http\Middleware\CreateCurrentAcademicYearRecord'
+            'App\Http\Middleware\CreateCurrentAcademicYearRecord',
         ])->group(function () {
 
-     
             // Semester Dependent Routes
             Route::middleware('App\Http\Middleware\EnsureSemesterIsSet')->group(function () {
-
 
                 // Syllabi (Full Livewire)
                 Route::get('syllabi', ManageSyllabi::class)
@@ -898,8 +940,6 @@ Route::middleware($adminMiddleware)->prefix('dashboard')->group(function () {
                     ->middleware('permission:view schemes of work')
                     ->name('schemes.index');
 
-   
-                
                 // Exams
                 Route::resource('exams', ExamController::class)
                     ->only(['index', 'show'])
@@ -925,17 +965,6 @@ Route::middleware($adminMiddleware)->prefix('dashboard')->group(function () {
                 Route::post('exams/{exam}/set-active-status', [ExamController::class, 'setExamActiveStatus'])
                     ->middleware('permission:update exam')
                     ->name('exams.set-active-status');
-                Route::post('exams/{exam}/set-publish-result-status', [ExamController::class, 'setPublishResultStatus'])
-                    ->middleware('permission:update exam')
-                    ->name('exams.set-publish-result-status');
-
-                Route::resource('exams/exam-records', ExamRecordController::class)
-                    ->only(['index'])
-                    ->middleware('permission:read exam record');
-                Route::resource('exams/exam-records', ExamRecordController::class)
-                    ->only(['create', 'store'])
-                    ->middleware('permission:create exam record');
-
                 Route::scopeBindings()->group(function () {
                     Route::resource('exams/{exam}/manage/exam-slots', ExamSlotController::class)
                         ->only(['index', 'show'])
@@ -977,33 +1006,23 @@ Route::middleware($adminMiddleware)->prefix('dashboard')->group(function () {
                 });
 
                 Route::get('exam-papers', [ExamPaperPortalController::class, 'index'])
-                    ->middleware('permission:view exam paper')
+                    ->middleware(['role:student|parent', 'permission:view exam paper'])
                     ->name('exam-papers.viewer');
                 Route::get('exam-papers/{examPaper}/print', [ExamPaperController::class, 'print'])
                     ->middleware('permission:read exam paper|view exam paper')
                     ->name('exam-papers.print');
 
-                // Exam Reports
-                Route::get('exams/tabulation-sheet', [ExamController::class, 'examTabulation'])
-                    ->middleware('permission:read exam')
-                    ->name('exams.tabulation');
-                Route::get('exams/semester-result-tabulation', [ExamController::class, 'semesterResultTabulation'])
-                    ->middleware('permission:read exam')
-                    ->name('exams.semester-result-tabulation');
                 Route::get('exams/academic-year-result-tabulation', [ExamController::class, 'academicYearResultTabulation'])
                     ->middleware('permission:read exam')
                     ->name('exams.academic-year-result-tabulation');
-                Route::get('exams/result-checker', [ExamController::class, 'resultChecker'])
-                    ->middleware('permission:check result')
-                    ->name('exams.result-checker');
 
                 // Grade Systems
                 Route::resource('grade-systems', GradeSystemController::class)
-                    ->only(['index', 'show'])
-                    ->middleware('permission:read grade system');
-                Route::resource('grade-systems', GradeSystemController::class)
                     ->only(['create', 'store'])
                     ->middleware('permission:create grade system');
+                Route::resource('grade-systems', GradeSystemController::class)
+                    ->only(['index', 'show'])
+                    ->middleware('permission:read grade system');
                 Route::resource('grade-systems', GradeSystemController::class)
                     ->only(['edit', 'update'])
                     ->middleware('permission:update grade system');

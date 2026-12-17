@@ -1,28 +1,34 @@
 <div>
-    <div class="fixed flex flex-col items-end top-0 right-0 w-screen lg:w-4/12" id="status-display">
+    <div class="pointer-events-none fixed inset-x-4 bottom-4 z-[100] flex flex-col items-end gap-3 sm:left-auto sm:w-full sm:max-w-sm"
+        id="status-display" aria-live="polite" aria-atomic="true">
         @if (session('danger'))
-            <x-alert colour="bg-red-500" title="Danger" icon="fa fa-do-ban" dismissOnTimeout="true" >
+            <x-alert colour="bg-red-600" title="Action required" icon="fas fa-circle-exclamation" :dismiss-on-timeout="true">
                 {{ session('danger') }}
             </x-alert>
         @endif
+        @if (session('error'))
+            <x-alert colour="bg-red-600" title="Something went wrong" icon="fas fa-circle-exclamation" :dismiss-on-timeout="true">
+                {{ session('error') }}
+            </x-alert>
+        @endif
         @if (session('success'))
-            <x-alert colour="bg-green-500" title="Success" icon="fa fa-check" dismissOnTimeout="true" >
+            <x-alert colour="bg-emerald-600" title="Success" icon="fas fa-circle-check" :dismiss-on-timeout="true">
                 {{ session('success') }}
             </x-alert>
         @endif
         @if (session('info'))
-            <x-alert colour="bg-yellow-500" title="info" dismissOnTimeout="true">
+            <x-alert colour="bg-amber-500" title="Information" icon="fas fa-circle-info" :dismiss-on-timeout="true">
                 {{ session('info') }}
             </x-alert>
         @endif
         @if (session('status'))
-            <x-alert colour="bg-green-500" title="Success" icon="fa fa-check" dismissOnTimeout="true" >
+            <x-alert colour="bg-emerald-600" title="Success" icon="fas fa-circle-check" :dismiss-on-timeout="true">
                 {{ session('status') }}
             </x-alert>
         @endif
-        <x-alert colour="bg-red-500" title="No Internet" :stack-icons="['fa fa-signal', 'fa fa-ban']" show="false">
+        <x-alert colour="bg-slate-900" title="No internet" :stack-icons="['fas fa-signal', 'fas fa-ban']" :show="false">
             <div  @offline.window="showAlert = true" @online.window="showAlert = false">
-                Your device is offline. Recently opened pages can still load, but server actions will wait until the internet returns.
+                Your device is offline. Public information may remain available, but secure portal pages and server actions need an internet connection.
             </div>
         </x-alert>
     </div>

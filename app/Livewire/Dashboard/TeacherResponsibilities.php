@@ -4,8 +4,8 @@ namespace App\Livewire\Dashboard;
 
 use App\Models\Result;
 use App\Models\User;
-use App\Support\TeacherResponsibilityBuilder;
 use App\Support\ResultPublicationStatus;
+use App\Support\TeacherResponsibilityBuilder;
 use App\Traits\RestrictsTeacherResultViewing;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
@@ -16,17 +16,27 @@ class TeacherResponsibilities extends Component
     use RestrictsTeacherResultViewing;
 
     public bool $isTeacher = false;
+
     public bool $isStudent = false;
+
     public bool $isParent = false;
+
     public bool $isStaff = false;
+
     public bool $isSuperAdmin = false;
 
     public array $teacherPanel = [];
+
     public array $studentPanel = [];
+
     public array $parentPanel = [];
+
     public array $staffPanel = [];
+
     public array $pageActions = [];
+
     public array $academicContext = [];
+
     public string $roleLabel = 'User';
 
     public function mount(): void
@@ -56,7 +66,7 @@ class TeacherResponsibilities extends Component
             'school_name' => $user->school?->name ?? config('app.name'),
             'academic_year' => $user->school?->academicYear?->name ?? 'Not set',
             'semester' => $user->school?->semester?->name ?? 'Not set',
-            'today' => Carbon::now()->format('D, M j, Y'),
+            'today' => Carbon::now('Africa/Lagos')->format('D, M j, Y · g:i:s A'),
         ];
 
         if ($this->isTeacher) {
@@ -73,7 +83,7 @@ class TeacherResponsibilities extends Component
 
         $this->pageActions = $this->buildPageActions($user);
 
-        if ($this->isStaff && !$this->isTeacher) {
+        if ($this->isStaff && ! $this->isTeacher) {
             $this->staffPanel = [
                 'action_count' => count($this->pageActions),
                 'actions' => $this->pageActions,
@@ -109,8 +119,9 @@ class TeacherResponsibilities extends Component
     {
         $studentRecord = $user->studentRecord;
 
-        if (!$studentRecord) {
+        if (! $studentRecord) {
             $this->studentPanel = [];
+
             return;
         }
 
@@ -133,11 +144,11 @@ class TeacherResponsibilities extends Component
                 (int) $currentSemesterId
             );
 
-        if (!$resultPublished) {
+        if (! $resultPublished) {
             $resultQuery->whereRaw('1 = 0');
         }
 
-        $subjects = $studentRecord->studentSubjects()
+        $subjects = $studentRecord->currentClassSubjectsQuery()
             ->orderBy('subjects.name')
             ->get(['subjects.id', 'subjects.name', 'subjects.short_name'])
             ->map(fn ($subject): array => [
@@ -171,14 +182,17 @@ class TeacherResponsibilities extends Component
 
         $this->parentPanel = [
             'total_children' => $children->count(),
-            'children' => $children->map(function (User $child): array {
+            'children' => $children->map(function (User $child) use ($user): array {
                 $record = $child->studentRecord;
+                $currentClass = $record?->getClassForYear($user->school?->academic_year_id) ?? $record?->baseClass;
+                $subjects = $record?->currentClassSubjectsQuery()->orderBy('subjects.name')->get(['subjects.id', 'subjects.name', 'subjects.short_name']) ?? collect();
 
                 return [
                     'name' => $child->name,
                     'admission_number' => $record?->admission_number ?: 'N/A',
-                    'class_name' => $record?->myClass?->name ?? 'Not assigned',
+                    'class_name' => $currentClass?->name ?? 'Not assigned',
                     'section_name' => $record?->section?->name ?? 'Not assigned',
+                    'subjects' => $subjects->map(fn ($subject) => ['id' => (int) $subject->id, 'name' => $subject->name, 'short_name' => $subject->short_name])->values()->all(),
                 ];
             })->values()->all(),
         ];
@@ -250,20 +264,19 @@ class TeacherResponsibilities extends Component
             ],
             [
                 'title' => 'Schemes of Work',
-                'description' => 'Plan and publish weekly teaching topics for assigned classes and subjects.',
+                'description' => 'Plan weekly topics and track completion for assigned classes and subjects.',
                 'icon' => 'fas fa-book-open-reader',
                 'route' => 'schemes.index',
                 'roles' => ['teacher'],
                 'permissions' => ['view schemes of work'],
-                'tone' => 'bg-indigo-700 text-white',
-                'requires_teaching_assignments' => true,
+                'tone' => 'bg-indigo-600 text-white',
             ],
             [
                 'title' => 'Timetable',
-                'description' => 'View the timetable for your classes and teaching schedule.',
+                'description' => 'View the timetable available for your classes or linked children.',
                 'icon' => 'fas fa-clock',
                 'route' => 'timetables.index',
-                'roles' => ['teacher', 'principal', 'admin', 'super-admin', 'super_admin', 'student'],
+                'roles' => ['teacher', 'principal', 'admin', 'super-admin', 'super_admin', 'student', 'parent'],
                 'permissions' => ['read timetable', 'create timetable'],
                 'tone' => 'bg-violet-600 text-white',
             ],
@@ -372,11 +385,11 @@ class TeacherResponsibilities extends Component
         $teachingAssignmentCount = (int) ($this->teacherPanel['teaching_assignments'] ?? 0);
 
         return array_values(array_filter($items, function (array $item) use ($managedClassCount, $teachingAssignmentCount, $user): bool {
-            if (empty($item['route']) || !Route::has($item['route'])) {
+            if (empty($item['route']) || ! Route::has($item['route'])) {
                 return false;
             }
 
-            if (!empty($item['roles']) && is_array($item['roles']) && !$user->hasAnyRole($item['roles'])) {
+            if (! empty($item['roles']) && is_array($item['roles']) && ! $user->hasAnyRole($item['roles'])) {
                 return false;
             }
 
@@ -388,7 +401,7 @@ class TeacherResponsibilities extends Component
                 return false;
             }
 
-            if (!empty($item['permissions'])) {
+            if (! empty($item['permissions'])) {
                 foreach ($item['permissions'] as $permission) {
                     if (is_string($permission) && $user->can($permission)) {
                         return true;
