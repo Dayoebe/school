@@ -32,7 +32,7 @@ class Graduation extends Model
      */
     public function studentRecord(): BelongsTo
     {
-        return $this->belongsTo(StudentRecord::class);
+        return $this->belongsTo(StudentRecord::class)->withoutGlobalScope('notGraduated');
     }
 
     /**
@@ -48,7 +48,7 @@ class Graduation extends Model
      */
     public function graduationClass(): BelongsTo
     {
-        return $this->belongsTo(MyClass::class, 'graduation_class_id');
+        return $this->belongsTo(MyClass::class, 'graduation_class_id')->withTrashed();
     }
 
     /**

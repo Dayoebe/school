@@ -58,15 +58,6 @@ class ManageSections extends Component
             })->with('sections')->get();
         }
         
-        // Debug: Uncomment to see what's happening
-        // dd([
-        //     'school_id' => $schoolId,
-        //     'school' => auth()->user()->school,
-        //     'classGroups' => auth()->user()->school->classGroups,
-        //     'classes_count' => $this->classes->count(),
-        //     'classes' => $this->classes,
-        // ]);
-        
         if ($this->classes->isNotEmpty()) {
             $this->selectedClass = $this->selectedClass ?? $this->classes->first()->id;
             $this->loadSections();

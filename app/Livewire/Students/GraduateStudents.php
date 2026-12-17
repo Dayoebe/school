@@ -65,7 +65,7 @@ class GraduateStudents extends Component
 
         $this->classes = MyClass::whereHas('classGroup', function ($query) {
             $query->where('school_id', auth()->user()->school_id);
-        })->with('sections')->orderBy('name')->get();
+        })->instructional()->with('sections')->orderBy('name')->get();
 
         $this->academicYears = AcademicYear::query()
             ->where('school_id', auth()->user()->school_id)
@@ -336,16 +336,6 @@ class GraduateStudents extends Component
                         'section_id' => null,
                     ]);
 
-                    // Move student to alumni class in academic year record
-                    DB::table('academic_year_student_record')
-                        ->where('student_record_id', $studentRecord->id)
-                        ->where('academic_year_id', $this->academicYearId)
-                        ->update([
-                            'my_class_id' => $this->alumniClass->id,
-                            'section_id' => null,
-                            'updated_at' => now(),
-                        ]);
-
                     $successCount++;
 
                 } catch (\Exception $e) {
@@ -362,7 +352,7 @@ class GraduateStudents extends Component
             $this->certificateNumbers = [];
             $this->loadGraduations();
 
-            session()->flash('success', "{$successCount} student(s) graduated successfully and moved to Alumni!");
+            session()->flash('success', "{$successCount} student(s) graduated successfully. Their final academic-year class records were preserved.");
 
         } catch (\Exception $e) {
             DB::rollBack();
@@ -429,16 +419,6 @@ public function viewGraduation($graduationId)
                     'my_class_id' => $graduation->graduation_class_id,
                     'section_id' => $graduation->graduation_section_id,
                 ]);
-    
-                // Restore academic year record
-                DB::table('academic_year_student_record')
-                    ->where('student_record_id', $studentRecord->id)
-                    ->where('academic_year_id', $graduation->academic_year_id)
-                    ->update([
-                        'my_class_id' => $graduation->graduation_class_id,
-                        'section_id' => $graduation->graduation_section_id,
-                        'updated_at' => now(),
-                    ]);
     
                 // Delete graduation record
                 $graduation->delete();

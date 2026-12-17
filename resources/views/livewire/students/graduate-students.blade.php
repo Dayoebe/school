@@ -2,9 +2,9 @@
     <div class="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4 sm:px-6 lg:px-8">
         <!-- Page Title -->
         <div class="mb-8 text-center">
-            <h1 class="text-4xl font-extrabold text-gray-900 dark:text-white">
+            <h2 class="text-4xl font-extrabold text-gray-900 dark:text-white">
                 <i class="fas fa-graduation-cap mr-3"></i>Graduate Students
-            </h1>
+            </h2>
             <p class="mt-3 text-lg text-gray-600 dark:text-gray-400">
                 Manage student graduations and alumni records
             </p>
@@ -216,25 +216,30 @@
 
                 @if($graduations->count() > 0)
                     @foreach($graduations as $graduation)
+                        @php
+                            $studentName = $graduation->studentRecord?->user?->name ?? 'Student unavailable';
+                            $graduationClassName = $graduation->graduationClass?->name ?? 'Class unavailable';
+                            $academicYearName = $graduation->academicYear?->name ?? 'Academic year unavailable';
+                        @endphp
                         <div class="bg-white dark:bg-gray-800 rounded-xl shadow border border-gray-200 dark:border-gray-700 p-6 hover:shadow-lg transition-shadow">
                             <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                                 <div class="flex-1">
                                     <div class="flex items-center gap-4 mb-4">
                                         <div class="w-16 h-16 bg-gradient-to-br from-green-500 to-emerald-600 rounded-full flex items-center justify-center text-white font-bold text-xl shadow-lg">
-                                            {{ strtoupper(substr($graduation->studentRecord->user->name, 0, 2)) }}
+                                            {{ strtoupper(substr($studentName, 0, 2)) }}
                                         </div>
                                         <div>
-                                            <h3 class="text-xl font-bold text-gray-900 dark:text-white">{{ $graduation->studentRecord->user->name }}</h3>
+                                            <h3 class="text-xl font-bold text-gray-900 dark:text-white">{{ $studentName }}</h3>
                                             <p class="text-sm text-gray-600 dark:text-gray-400">{{ $graduation->certificate_number }}</p>
                                         </div>
                                     </div>
                                     <div class="flex flex-wrap gap-4 text-sm text-gray-600 dark:text-gray-400">
-                                        <span><i class="fas fa-school mr-1"></i>{{ $graduation->graduationClass->name }}</span>
+                                        <span><i class="fas fa-school mr-1"></i>{{ $graduationClassName }}</span>
                                         @if($graduation->graduationSection)
                                             <span>• {{ $graduation->graduationSection->name }}</span>
                                         @endif
-                                        <span>• <i class="fas fa-calendar mr-1"></i>{{ $graduation->academicYear->name }}</span>
-                                        <span>• {{ $graduation->graduation_date->format('M d, Y') }}</span>
+                                        <span>• <i class="fas fa-calendar mr-1"></i>{{ $academicYearName }}</span>
+                                        <span>• {{ $graduation->graduation_date?->format('M d, Y') ?? 'Date unavailable' }}</span>
                                     </div>
                                     @if($graduation->remarks)
                                         <p class="mt-2 text-sm text-gray-700 dark:text-gray-300 italic">Remarks: {{ $graduation->remarks }}</p>

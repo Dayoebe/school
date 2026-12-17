@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\PersonalisedLearning\Certificate;
 use App\Traits\InSchool;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -14,7 +15,7 @@ class StudentPortfolioItem extends Model
 
     protected $fillable = [
         'school_id', 'student_id', 'student_activity_record_id', 'academic_year_id', 'semester_id',
-        'subject_id', 'category', 'title', 'description', 'submission_source', 'status', 'visibility',
+        'subject_id', 'pl_learning_plan_id', 'pl_course_id', 'pl_certificate_id', 'category', 'title', 'description', 'submission_source', 'status', 'visibility',
         'teacher_comment', 'submitted_by', 'reviewed_by', 'reviewed_at', 'archived_by', 'archived_at',
     ];
 
@@ -63,5 +64,10 @@ class StudentPortfolioItem extends Model
     public function scopeApproved(Builder $query): Builder
     {
         return $query->where('status', 'approved')->whereNotNull('reviewed_at');
+    }
+
+    public function personalisedCertificate(): BelongsTo
+    {
+        return $this->belongsTo(Certificate::class, 'pl_certificate_id');
     }
 }

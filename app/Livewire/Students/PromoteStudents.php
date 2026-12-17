@@ -52,7 +52,7 @@ class PromoteStudents extends Component
     {
         $this->classes = MyClass::whereHas('classGroup', function ($query) {
             $query->where('school_id', auth()->user()->school_id);
-        })->with('sections')->orderBy('name')->get();
+        })->instructional()->with('sections')->orderBy('name')->get();
 
         $this->academicYears = AcademicYear::query()
             ->where('school_id', auth()->user()->school_id)
@@ -144,8 +144,8 @@ class PromoteStudents extends Component
             return;
         }
 
-        if ($this->isAlumniClass($this->newClass)) {
-            session()->flash('error', 'Use Graduate Students to move students into Alumni. Promotions cannot target Alumni.');
+        if ($this->isLifecycleClass($this->newClass)) {
+            session()->flash('error', 'Promotions can only target an academic class. Use student status or graduation workflows for lifecycle changes.');
             return;
         }
 
@@ -351,8 +351,8 @@ class PromoteStudents extends Component
             return;
         }
 
-        if ($this->isAlumniClass($this->newClass)) {
-            session()->flash('error', 'Use Graduate Students to move students into Alumni. Promotions cannot target Alumni.');
+        if ($this->isLifecycleClass($this->newClass)) {
+            session()->flash('error', 'Promotions can only target an academic class. Use student status or graduation workflows for lifecycle changes.');
             return;
         }
 
@@ -714,22 +714,20 @@ class PromoteStudents extends Component
             ->exists();
     }
 
-    protected function isAlumniClass($classId): bool
+    protected function isLifecycleClass($classId): bool
     {
         if (!$classId) {
             return false;
         }
 
-        return MyClass::query()
+        $class = MyClass::query()
             ->where('id', $classId)
             ->whereHas('classGroup', function ($query) {
                 $query->where('school_id', auth()->user()->school_id);
             })
-            ->where(function ($query) {
-                $query->where('name', 'Alumni')
-                    ->orWhere('name', 'like', 'Alumni%');
-            })
-            ->exists();
+            ->first();
+
+        return $class?->isInstructional() === false;
     }
 
     protected function movementType($oldClassId, $newClassId): string

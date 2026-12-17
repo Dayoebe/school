@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class StudentPeriodStatus extends Model
 {
-    public const EXCLUDED_STATUSES = ['withdrawn', 'transferred', 'inactive', 'suspended'];
+    public const EXCLUDED_STATUSES = ['withdrawn', 'transferred', 'expelled', 'inactive', 'suspended'];
 
     protected $fillable = [
         'school_id',

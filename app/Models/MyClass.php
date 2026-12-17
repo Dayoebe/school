@@ -4,9 +4,9 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -16,33 +16,70 @@ class MyClass extends Model
     use HasFactory;
     use SoftDeletes;
 
-    protected const ACTIVE_STUDENT_CLASS_CODES = [
-        'JSS1',
-        'JSS2',
-        'JSS3',
-        'SS1',
-        'SS2',
-        'SS3',
-        'SSS1',
-        'SSS2',
-        'SSS3',
+    public const LIFECYCLE_STATUS_LABELS = [
+        'alumni' => 'Alumni',
+        'withdrawn' => 'Drop Out',
+        'expelled' => 'Expelled',
+        'transferred' => 'Transferred',
     ];
 
     protected $fillable = ['name', 'class_group_id'];
 
     public function scopeInstructional($query)
     {
-        return $query->whereIn(
-            DB::raw("UPPER(REPLACE(name, ' ', ''))"),
-            self::ACTIVE_STUDENT_CLASS_CODES
-        );
+        $normalizedName = $this->normalizedNameExpression($query->getModel()->qualifyColumn('name'));
+
+        return $query
+            ->whereRaw("{$normalizedName} NOT LIKE 'ALUMNI%'")
+            ->whereRaw("{$normalizedName} NOT IN ('DROPOUT', 'WITHDRAWN', 'EXPEL', 'EXPELLED', 'TRANSFER', 'TRANSFERRED')");
+    }
+
+    public function scopeLifecycle($query)
+    {
+        $normalizedName = $this->normalizedNameExpression($query->getModel()->qualifyColumn('name'));
+
+        return $query->where(function ($query) use ($normalizedName) {
+            $query->whereRaw("{$normalizedName} LIKE 'ALUMNI%'")
+                ->orWhereRaw("{$normalizedName} IN ('DROPOUT', 'WITHDRAWN', 'EXPEL', 'EXPELLED', 'TRANSFER', 'TRANSFERRED')");
+        });
     }
 
     public function isInstructional(): bool
     {
-        $normalizedName = strtoupper(str_replace(' ', '', (string) $this->name));
+        return $this->lifecycleStatus() === null;
+    }
 
-        return in_array($normalizedName, self::ACTIVE_STUDENT_CLASS_CODES, true);
+    public function lifecycleStatus(): ?string
+    {
+        $normalizedName = self::normalizeName($this->name);
+
+        if (str_starts_with($normalizedName, 'ALUMNI')) {
+            return 'alumni';
+        }
+
+        return match ($normalizedName) {
+            'DROPOUT', 'WITHDRAWN' => 'withdrawn',
+            'EXPEL', 'EXPELLED' => 'expelled',
+            'TRANSFER', 'TRANSFERRED' => 'transferred',
+            default => null,
+        };
+    }
+
+    public static function lifecycleStatusForName(?string $name): ?string
+    {
+        $class = new self(['name' => $name]);
+
+        return $class->lifecycleStatus();
+    }
+
+    private static function normalizeName(?string $name): string
+    {
+        return preg_replace('/[^A-Z0-9]/', '', strtoupper(trim((string) $name))) ?? '';
+    }
+
+    private function normalizedNameExpression(string $column): string
+    {
+        return "UPPER(REPLACE(REPLACE(REPLACE(TRIM({$column}), ' ', ''), '-', ''), '_', ''))";
     }
 
     public function school()
@@ -63,6 +100,11 @@ class MyClass extends Model
     public function studentRecords()
     {
         return $this->hasMany(StudentRecord::class);
+    }
+
+    public function recognitions(): HasMany
+    {
+        return $this->hasMany(StudentRecognition::class);
     }
 
     /**
@@ -87,7 +129,7 @@ class MyClass extends Model
      */
     public function addTeacher($teacherId)
     {
-        if (!$this->hasTeacher($teacherId)) {
+        if (! $this->hasTeacher($teacherId)) {
             $this->teachers()->attach($teacherId);
         }
     }
@@ -153,50 +195,48 @@ class MyClass extends Model
     /**
      * 🔥 RECOMMENDED: Get students in this class for a specific academic year
      * This is the correct way to query students after promotions
-     * 
-     * @param int|null $academicYearId If null, uses current academic year
-     * @return Collection
+     *
+     * @param  int|null  $academicYearId  If null, uses current academic year
      */
     public function studentsForAcademicYear($academicYearId = null): Collection
     {
         $studentIds = $this->getStudentRecordIds($academicYearId);
-    
+
         if ($studentIds->isEmpty()) {
-            return new Collection();
+            return new Collection;
         }
-    
+
         $students = User::query()
             ->inSchool()
             ->whereNull('deleted_at')
-            ->whereHas('studentRecord', function($query) use ($studentIds) {
+            ->whereHas('studentRecord', function ($query) use ($studentIds) {
                 $query->whereIn('id', $studentIds);
             })
             ->with(['studentRecord.myClass', 'studentRecord.section'])
             ->orderBy('name')
             ->get();
-    
+
         return $students;
     }
 
     /**
      * Get students in this class and section for a specific academic year
-     * 
-     * @param int|null $academicYearId
-     * @param int|null $sectionId
-     * @return Collection
+     *
+     * @param  int|null  $academicYearId
+     * @param  int|null  $sectionId
      */
     public function studentsForAcademicYearAndSection($academicYearId = null, $sectionId = null): Collection
     {
         $studentIds = $this->resolveStudentRecordIdsForAcademicYear($academicYearId, $sectionId);
 
         if ($studentIds->isEmpty()) {
-            return new Collection();
+            return new Collection;
         }
 
         $students = User::query()
             ->inSchool()
             ->whereNull('deleted_at')
-            ->whereHas('studentRecord', function($query) use ($studentIds) {
+            ->whereHas('studentRecord', function ($query) use ($studentIds) {
                 $query->whereIn('id', $studentIds);
             })
             ->with(['studentRecord.myClass', 'studentRecord.section'])
@@ -208,9 +248,8 @@ class MyClass extends Model
 
     /**
      * Count students in this class for current academic year
-     * 
-     * @param int|null $academicYearId
-     * @return int
+     *
+     * @param  int|null  $academicYearId
      */
     public function studentsCount($academicYearId = null): int
     {
@@ -220,9 +259,8 @@ class MyClass extends Model
     /**
      * Get student record IDs for this class in a specific academic year
      * Useful for queries
-     * 
-     * @param int|null $academicYearId
-     * @return Collection
+     *
+     * @param  int|null  $academicYearId
      */
     public function getStudentRecordIds($academicYearId = null): Collection
     {
@@ -231,10 +269,9 @@ class MyClass extends Model
 
     /**
      * Check if a student is in this class for a specific academic year
-     * 
-     * @param int $studentRecordId
-     * @param int|null $academicYearId
-     * @return bool
+     *
+     * @param  int  $studentRecordId
+     * @param  int|null  $academicYearId
      */
     public function hasStudent($studentRecordId, $academicYearId = null): bool
     {
@@ -244,11 +281,11 @@ class MyClass extends Model
 
     protected function resolveStudentRecordIdsForAcademicYear($academicYearId = null, $sectionId = null)
     {
-        if (!$academicYearId) {
+        if (! $academicYearId) {
             $academicYearId = auth()->user()?->school->academic_year_id;
         }
 
-        if (!$academicYearId) {
+        if (! $academicYearId) {
             return collect();
         }
 
@@ -270,6 +307,12 @@ class MyClass extends Model
             ->select('student_records.id')
             ->join('users', 'users.id', '=', 'student_records.user_id')
             ->where('student_records.my_class_id', $this->id)
+            ->whereNotExists(function ($query) use ($academicYearId) {
+                $query->selectRaw('1')
+                    ->from('academic_year_student_record as selected_year_placement')
+                    ->whereColumn('selected_year_placement.student_record_id', 'student_records.id')
+                    ->where('selected_year_placement.academic_year_id', $academicYearId);
+            })
             ->where('student_records.is_graduated', false)
             ->whereNull('users.deleted_at')
             ->when($schoolId, fn ($query) => $query->where('users.school_id', $schoolId))

@@ -5,9 +5,11 @@ namespace App\Livewire\Classes;
 use App\Models\ClassGroup;
 use App\Models\MyClass;
 use App\Models\Section;
+use App\Models\StudentPeriodStatus;
 use App\Models\Subject;
 use App\Models\StudentRecord;
 use App\Models\User;
+use App\Support\StudentPeriodActivity;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -29,6 +31,8 @@ class ManageClasses extends Component
     // ============================================
     public $name = '';
     public $class_group_id = null;
+    public $showInlineGroupForm = false;
+    public $newClassGroupName = '';
 
     // ============================================
     // STUDENT MANAGEMENT
@@ -85,6 +89,12 @@ class ManageClasses extends Component
 
                     $normalizedValue = trim((string) $value);
 
+                    if (MyClass::lifecycleStatusForName($normalizedValue) !== null) {
+                        $fail('This name is reserved for a student lifecycle status, not an academic class.');
+
+                        return;
+                    }
+
                     $query = MyClass::withTrashed()
                         ->where('class_group_id', $this->class_group_id)
                         ->where('name', $normalizedValue);
@@ -124,15 +134,60 @@ class ManageClasses extends Component
     // ============================================
     public function showList()
     {
-        $this->reset(['view', 'name', 'class_group_id', 'selectedClass', 'selectedStudents', 'selectAll']);
+        $this->reset(['view', 'name', 'class_group_id', 'showInlineGroupForm', 'newClassGroupName', 'selectedClass', 'selectedStudents', 'selectAll']);
         $this->view = 'list';
     }
 
     public function showCreate()
     {
         $this->authorize('create', MyClass::class);
-        $this->reset(['name', 'class_group_id']);
+        $this->reset(['name', 'class_group_id', 'showInlineGroupForm', 'newClassGroupName']);
         $this->view = 'create';
+    }
+
+    public function openInlineGroupForm(): void
+    {
+        $this->authorize('create', ClassGroup::class);
+        $this->resetValidation('newClassGroupName');
+        $this->showInlineGroupForm = true;
+    }
+
+    public function cancelInlineGroupForm(): void
+    {
+        $this->reset(['showInlineGroupForm', 'newClassGroupName']);
+        $this->resetValidation('newClassGroupName');
+    }
+
+    public function createInlineClassGroup(): void
+    {
+        $this->authorize('create', ClassGroup::class);
+        $this->newClassGroupName = trim($this->newClassGroupName);
+        $schoolId = (int) auth()->user()->school_id;
+
+        $this->validate([
+            'newClassGroupName' => [
+                'required',
+                'string',
+                'max:100',
+                \Illuminate\Validation\Rule::unique('class_groups', 'name')->where('school_id', $schoolId),
+            ],
+        ], [
+            'newClassGroupName.unique' => 'A class group with this name already exists in your school.',
+        ]);
+
+        try {
+            $group = ClassGroup::create([
+                'name' => $this->newClassGroupName,
+                'school_id' => $schoolId,
+            ]);
+        } catch (\Illuminate\Database\UniqueConstraintViolationException $exception) {
+            $this->addError('newClassGroupName', 'A class group with this name already exists in your school.');
+            return;
+        }
+
+        $this->class_group_id = $group->id;
+        $this->cancelInlineGroupForm();
+        session()->flash('success', 'Class group created and selected. You can now finish creating the class.');
     }
 
     public function showEdit($id)
@@ -286,6 +341,12 @@ class ManageClasses extends Component
             ->select('student_records.id', 'student_records.section_id')
             ->join('users', 'users.id', '=', 'student_records.user_id')
             ->where('student_records.my_class_id', $classId)
+            ->whereNotExists(function ($query) use ($currentAcademicYearId) {
+                $query->selectRaw('1')
+                    ->from('academic_year_student_record as current_year_placement')
+                    ->whereColumn('current_year_placement.student_record_id', 'student_records.id')
+                    ->where('current_year_placement.academic_year_id', $currentAcademicYearId);
+            })
             ->where('student_records.is_graduated', false)
             ->whereNull('users.deleted_at')
             ->where('users.school_id', auth()->user()->school_id)
@@ -301,7 +362,14 @@ class ManageClasses extends Component
             }
         }
 
-        $studentRecordIds = $pivotData->pluck('student_record_id');
+        $studentRecordIds = StudentPeriodActivity::filterIncluded(
+            $pivotData->pluck('student_record_id')->map(fn ($id) => (int) $id),
+            (int) auth()->user()->school_id,
+            (int) $currentAcademicYearId,
+            auth()->user()->school?->semester_id ? (int) auth()->user()->school->semester_id : null
+        );
+
+        $pivotData = $pivotData->only($studentRecordIds->all());
     
         if ($studentRecordIds->isEmpty()) {
             return collect();
@@ -470,6 +538,18 @@ class ManageClasses extends Component
         $targetClass = $this->getClassForCurrentSchool($this->targetClassId);
         $targetSectionId = null;
 
+        if ($targetClass->lifecycleStatus() === 'alumni') {
+            session()->flash('error', 'Use Graduate Students to move learners into Alumni so graduation history and certificates are recorded correctly.');
+
+            return;
+        }
+
+        if ($targetClass->lifecycleStatus()) {
+            $this->moveStudentsToLifecycleStatus($targetClass);
+
+            return;
+        }
+
         if ($this->targetSectionId) {
             $targetSection = Section::where('id', $this->targetSectionId)
                 ->where('my_class_id', $targetClass->id)
@@ -518,6 +598,61 @@ class ManageClasses extends Component
         }
 
         session()->flash('success', $movedCount . ' students moved successfully!');
+        $this->reset(['selectedStudents', 'selectAll', 'targetClassId', 'targetSectionId']);
+        $this->showView($this->selectedClass->id);
+    }
+
+    private function moveStudentsToLifecycleStatus(MyClass $destination): void
+    {
+        $academicYearId = auth()->user()->school?->academic_year_id;
+        $status = $destination->lifecycleStatus();
+
+        if (! $academicYearId || ! $status || ! in_array($status, StudentPeriodStatus::EXCLUDED_STATUSES, true)) {
+            session()->flash('error', 'The selected lifecycle destination is not valid.');
+
+            return;
+        }
+
+        $movedCount = 0;
+
+        DB::transaction(function () use ($academicYearId, $status, $destination, &$movedCount) {
+            foreach ($this->selectedStudents as $studentRecordId) {
+                $student = $this->getStudentRecordForCurrentSchool($studentRecordId);
+
+                if (! $student) {
+                    continue;
+                }
+
+                $belongsToSelectedClass = DB::table('academic_year_student_record')
+                    ->where('student_record_id', $studentRecordId)
+                    ->where('academic_year_id', $academicYearId)
+                    ->where('my_class_id', $this->selectedClass->id)
+                    ->exists();
+
+                if (! $belongsToSelectedClass) {
+                    continue;
+                }
+
+                StudentPeriodStatus::query()->updateOrCreate(
+                    [
+                        'student_record_id' => $student->id,
+                        'academic_year_id' => $academicYearId,
+                    ],
+                    [
+                        'school_id' => auth()->user()->school_id,
+                        'semester_id' => auth()->user()->school?->semester_id,
+                        'status' => $status,
+                        'reason' => 'Moved to '.$destination->name.' by '.auth()->user()->name,
+                        'notes' => 'Original academic-year class placement was preserved.',
+                        'recorded_by' => auth()->id(),
+                    ]
+                );
+
+                $movedCount++;
+            }
+        });
+
+        session()->flash('success', $movedCount.' student(s) marked as '.$destination->name.'. Their academic-year class history was preserved.');
         $this->reset(['selectedStudents', 'selectAll', 'targetClassId', 'targetSectionId']);
         $this->showView($this->selectedClass->id);
     }
@@ -808,12 +943,15 @@ class ManageClasses extends Component
         $classes = MyClass::whereHas('classGroup', fn($q) => 
                 $q->where('school_id', auth()->user()->school_id)
             )
+            ->instructional()
             ->with(['classGroup', 'subjects'])
             ->when($this->search, fn($q) => $q->where('name', 'like', "%{$this->search}%"))
             ->paginate(12);
     
         $classGroups = ClassGroup::query()
             ->where('school_id', auth()->user()->school_id)
+            ->withCount(['classes' => fn ($query) => $query->instructional()])
+            ->orderBy('name')
             ->get();
         
         $students = null;
@@ -823,18 +961,43 @@ class ManageClasses extends Component
     
         $allClasses = MyClass::whereHas('classGroup', fn($q) => 
             $q->where('school_id', auth()->user()->school_id)
-        )->get();
+        )->instructional()->orderBy('name')->get();
+
+        $lifecycleDestinations = MyClass::query()
+            ->whereHas('classGroup', fn ($query) => $query->where('school_id', auth()->user()->school_id))
+            ->lifecycle()
+            ->get()
+            ->filter(fn (MyClass $class) => $class->lifecycleStatus() !== 'alumni')
+            ->sortBy('name')
+            ->values();
     
         $teachers = User::role('teacher')
             ->where('school_id', auth()->user()->school_id)
             ->get();
+
+        $schoolId = (int) auth()->user()->school_id;
+        $academicYearId = auth()->user()->school?->academic_year_id;
+        $activeStudentIds = StudentRecord::activeStudentRecordIdsForSchoolAcademicYear($schoolId, $academicYearId);
+
+        if ($academicYearId) {
+            $activeStudentIds = StudentPeriodActivity::filterIncluded(
+                $activeStudentIds,
+                $schoolId,
+                (int) $academicYearId,
+                auth()->user()->school?->semester_id ? (int) auth()->user()->school->semester_id : null
+            );
+        }
     
         return view('livewire.classes.manage-classes', [
             'classes' => $classes,
             'classGroups' => $classGroups,
             'students' => $students,
             'allClasses' => $allClasses,
+            'lifecycleDestinations' => $lifecycleDestinations,
             'teachers' => $teachers,
+            'totalClasses' => MyClass::whereHas('classGroup', fn($q) => $q->where('school_id', auth()->user()->school_id))->instructional()->count(),
+            'totalClassGroups' => $classGroups->count(),
+            'totalStudents' => $activeStudentIds->count(),
         ])->layout('layouts.dashboard');
     }
 }

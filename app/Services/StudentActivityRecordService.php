@@ -3,8 +3,11 @@
 namespace App\Services;
 
 use App\Models\AcademicYear;
+use App\Models\Club;
+use App\Models\SchoolEvent;
 use App\Models\Semester;
 use App\Models\StudentActivityRecord;
+use App\Models\StudentRecognition;
 use App\Models\Subject;
 use App\Models\User;
 use App\Support\ContentVisibility;
@@ -51,7 +54,7 @@ class StudentActivityRecordService
         }
         app(AuditTrail::class)->record((int) $actor->school_id, 'student_records', 'student_record.created', 'A student activity record was created.', $record, null, ['classification' => $classification, 'status' => $record->approval_status], ['student_id' => $student->id], $actor);
 
-        return $record->fresh(['media']);
+        return $record->fresh(['media', 'recognition']);
     }
 
     public function review(StudentActivityRecord $record, User $actor, string $decision, ?string $note = null): void
@@ -70,9 +73,27 @@ class StudentActivityRecordService
         app(AuditTrail::class)->record((int) $actor->school_id, 'student_records', 'student_record.reviewed', 'A student activity record was reviewed.', $record, ['status' => $old], ['status' => $decision], actor: $actor);
     }
 
+    public function syncRecognition(StudentRecognition $recognition): StudentActivityRecord
+    {
+        return StudentActivityRecord::query()->updateOrCreate(
+            ['student_recognition_id' => $recognition->id],
+            [
+                'school_id' => $recognition->school_id, 'student_id' => $recognition->student_id,
+                'classification' => 'verified', 'category' => 'recognition', 'title' => null, 'description' => null,
+                'occurred_on' => $recognition->week_start_date, 'academic_year_id' => $recognition->academic_year_id,
+                'semester_id' => $recognition->semester_id, 'approval_status' => $recognition->status === 'published' ? 'approved' : 'pending',
+                'submitted_by' => $recognition->created_by, 'observed_by' => $recognition->created_by,
+                'approved_by' => $recognition->published_by, 'approved_at' => $recognition->published_at,
+                'eligible_timeline' => true, 'eligible_portfolio' => false, 'eligible_celebration' => true,
+                'eligible_digest' => true, 'eligible_display' => $recognition->public_display_approved,
+                'eligible_house_points' => false, 'eligible_memory_book' => true,
+            ],
+        );
+    }
+
     private function eligibility(array $data): array
     {
-        return collect(['timeline', 'portfolio', 'celebration', 'digest', 'display', 'memory_book'])
+        return collect(['timeline', 'portfolio', 'celebration', 'digest', 'display', 'house_points', 'memory_book'])
             ->mapWithKeys(fn ($flag) => ['eligible_'.$flag => (bool) ($data['eligible_'.$flag] ?? false)])->all();
     }
 
@@ -80,7 +101,7 @@ class StudentActivityRecordService
     {
         return [
             'eligible_timeline' => true, 'eligible_portfolio' => false, 'eligible_celebration' => false,
-            'eligible_digest' => false, 'eligible_display' => false,
+            'eligible_digest' => false, 'eligible_display' => false, 'eligible_house_points' => false,
             'eligible_memory_book' => false,
         ];
     }
@@ -92,6 +113,8 @@ class StudentActivityRecordService
         abort_unless($valid(AcademicYear::class, $data['academic_year_id'] ?? null), 422, 'The selected academic year is invalid.');
         abort_unless($valid(Semester::class, $data['semester_id'] ?? null), 422, 'The selected term is invalid.');
         abort_unless($valid(Subject::class, $data['subject_id'] ?? null), 422, 'The selected subject is invalid.');
+        abort_unless($valid(Club::class, $data['club_id'] ?? null), 422, 'The selected club is invalid.');
+        abort_unless($valid(SchoolEvent::class, $data['school_event_id'] ?? null), 422, 'The selected event is invalid.');
         if (($data['academic_year_id'] ?? null) && ($data['semester_id'] ?? null)) {
             abort_unless(Semester::query()->whereKey($data['semester_id'])->where('academic_year_id', $data['academic_year_id'])->exists(), 422, 'The selected term does not belong to that academic year.');
         }

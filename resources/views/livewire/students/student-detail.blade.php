@@ -8,7 +8,7 @@
                      class="w-32 h-32 rounded-full border-4 border-white shadow-lg object-cover">
                 
                 <div class="flex-1 text-white text-center md:text-left">
-                    <h1 class="text-3xl font-bold mb-2">{{ $student->name }}</h1>
+                    <h2 class="text-3xl font-bold mb-2">{{ $student->name }}</h2>
                     <div class="flex flex-wrap gap-4 justify-center md:justify-start text-sm">
                         <span class="flex items-center">
                             <i class="fas fa-envelope mr-2"></i>{{ $student->email }}
@@ -54,10 +54,20 @@
                     class="px-6 py-4 font-semibold transition whitespace-nowrap">
                 <i class="fas fa-graduation-cap mr-2"></i>Academic Info
             </button>
+            <button @click="activeTab = 'parent'"
+                    :class="activeTab === 'parent' ? 'border-b-2 border-indigo-600 text-indigo-600' : 'text-gray-600 hover:text-indigo-600'"
+                    class="px-6 py-4 font-semibold transition whitespace-nowrap">
+                <i class="fas fa-people-roof mr-2"></i>Parent
+            </button>
             <button @click="activeTab = 'fees'" 
                     :class="activeTab === 'fees' ? 'border-b-2 border-indigo-600 text-indigo-600' : 'text-gray-600 hover:text-indigo-600'"
                     class="px-6 py-4 font-semibold transition whitespace-nowrap">
                 <i class="fas fa-money-bill-wave mr-2"></i>Fee Invoices
+            </button>
+            <button @click="activeTab = 'recognitions'"
+                    :class="activeTab === 'recognitions' ? 'border-b-2 border-amber-500 text-amber-700' : 'text-gray-600 hover:text-amber-700'"
+                    class="px-6 py-4 font-semibold transition whitespace-nowrap">
+                <i class="fas fa-award mr-2"></i>Recognitions
             </button>
         </div>
 
@@ -130,6 +140,27 @@
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <div x-show="activeTab === 'parent'" x-transition>
+                @if($student->parents->isNotEmpty())
+                    @foreach($student->parents as $parent)
+                        <a href="{{ route('parents.show', $parent->id) }}" class="flex max-w-2xl flex-col gap-4 rounded-2xl border border-sky-200 bg-sky-50 p-5 transition hover:border-sky-400 hover:shadow-md sm:flex-row sm:items-center">
+                            <img src="{{ $parent->profile_photo_url }}" alt="{{ $parent->name }}" class="h-16 w-16 rounded-full border-2 border-white object-cover shadow">
+                            <div class="min-w-0 flex-1">
+                                <p class="text-xs font-bold uppercase tracking-[0.18em] text-sky-700">Linked parent or guardian</p>
+                                <h3 class="mt-1 text-xl font-bold text-gray-900">{{ $parent->name }}</h3>
+                                <p class="mt-1 text-sm text-gray-600">{{ $parent->email }}@if($parent->phone) · {{ $parent->phone }}@endif</p>
+                            </div>
+                            <span class="font-semibold text-sky-700">View profile <i class="fas fa-arrow-right ml-1"></i></span>
+                        </a>
+                    @endforeach
+                @else
+                    <div class="rounded-2xl border border-dashed border-gray-300 bg-gray-50 px-6 py-12 text-center">
+                        <i class="fas fa-people-roof text-4xl text-gray-300"></i>
+                        <p class="mt-3 font-semibold text-gray-700">No parent has been linked to this student.</p>
+                    </div>
+                @endif
             </div>
 
             <!-- Academic Tab -->
@@ -251,6 +282,7 @@
                                     <select wire:model="enrollmentStatus" class="w-full rounded-xl border-gray-300 px-3 py-2.5 text-sm">
                                         <option value="withdrawn">Withdrawn</option>
                                         <option value="transferred">Transferred to another school</option>
+                                        <option value="expelled">Expelled</option>
                                         <option value="inactive">Inactive</option>
                                         <option value="suspended">Suspended</option>
                                     </select>
@@ -318,6 +350,15 @@
                         </div>
                     @endif
                 </div>
+            </div>
+
+            <div x-show="activeTab === 'recognitions'" x-transition>
+                <div class="mb-6"><h3 class="text-xl font-bold text-gray-900">Face of the Week history</h3><p class="mt-1 text-sm text-gray-600">Published recognitions permanently associated with this student.</p></div>
+                @if($recognitions->isEmpty())
+                    <div class="rounded-2xl border border-dashed border-gray-300 bg-gray-50 p-10 text-center"><i class="fas fa-award text-4xl text-amber-300"></i><p class="mt-3 font-semibold text-gray-700">No published recognitions yet.</p></div>
+                @else
+                    <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">@foreach($recognitions as $recognition)<x-recognition-card :recognition="$recognition" compact />@endforeach</div>
+                @endif
             </div>
 
             <!-- Fees Tab -->

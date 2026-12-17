@@ -3,6 +3,8 @@
 namespace App\Livewire\Students;
 
 use App\Models\AcademicYear;
+use App\Models\Club;
+use App\Models\SchoolEvent;
 use App\Models\Semester;
 use App\Models\StudentActivityRecord;
 use App\Models\Subject;
@@ -55,6 +57,8 @@ class GrowthTimeline extends Component
 
     public bool $eligibleDisplay = false;
 
+    public bool $eligibleHousePoints = false;
+
     public bool $eligibleMemoryBook = false;
 
     public string $categoryFilter = 'all';
@@ -90,24 +94,24 @@ class GrowthTimeline extends Component
             'category' => ['required', Rule::in(array_keys($this->categories()))],
             'title' => ['required', 'string', 'max:180'], 'description' => ['required', 'string', 'min:10', 'max:5000'],
             'occurredOn' => ['required', 'date', 'before_or_equal:today'], 'academicYearId' => ['nullable', 'integer'],
-            'semesterId' => ['nullable', 'integer'], 'subjectId' => ['nullable', 'integer'],
-            'sport' => ['nullable', 'string', 'max:120'],
+            'semesterId' => ['nullable', 'integer'], 'subjectId' => ['nullable', 'integer'], 'clubId' => ['nullable', 'integer'],
+            'sport' => ['nullable', 'string', 'max:120'], 'schoolEventId' => ['nullable', 'integer'],
             'evidence' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf,doc,docx,ppt,pptx,txt,mp4,webm', 'max:25600'],
             'eligibleTimeline' => ['boolean'], 'eligiblePortfolio' => ['boolean'], 'eligibleCelebration' => ['boolean'],
-            'eligibleDigest' => ['boolean'], 'eligibleDisplay' => ['boolean'], 'eligibleMemoryBook' => ['boolean'],
+            'eligibleDigest' => ['boolean'], 'eligibleDisplay' => ['boolean'], 'eligibleHousePoints' => ['boolean'], 'eligibleMemoryBook' => ['boolean'],
         ]);
         $records->create($student, $user, [
             'classification' => $validated['classification'], 'category' => $validated['category'], 'title' => $validated['title'],
             'description' => $validated['description'], 'occurred_on' => $validated['occurredOn'],
             'academic_year_id' => $validated['academicYearId'] ?: null, 'semester_id' => $validated['semesterId'] ?: null,
-            'subject_id' => $validated['subjectId'] ?: null, 'club_id' => null,
-            'sport' => $validated['sport'], 'school_event_id' => null,
+            'subject_id' => $validated['subjectId'] ?: null, 'club_id' => $validated['clubId'] ?: null,
+            'sport' => $validated['sport'], 'school_event_id' => $validated['schoolEventId'] ?: null,
             'eligible_timeline' => $validated['eligibleTimeline'], 'eligible_portfolio' => $validated['eligiblePortfolio'],
             'eligible_celebration' => $validated['eligibleCelebration'], 'eligible_digest' => $validated['eligibleDigest'],
-            'eligible_display' => $validated['eligibleDisplay'],
+            'eligible_display' => $validated['eligibleDisplay'], 'eligible_house_points' => $validated['eligibleHousePoints'],
             'eligible_memory_book' => $validated['eligibleMemoryBook'],
         ], $this->evidence);
-        $this->reset(['title', 'description', 'subjectId', 'clubId', 'sport', 'schoolEventId', 'evidence', 'eligiblePortfolio', 'eligibleCelebration', 'eligibleDigest', 'eligibleDisplay', 'eligibleMemoryBook']);
+        $this->reset(['title', 'description', 'subjectId', 'clubId', 'sport', 'schoolEventId', 'evidence', 'eligiblePortfolio', 'eligibleCelebration', 'eligibleDigest', 'eligibleDisplay', 'eligibleHousePoints', 'eligibleMemoryBook']);
         $this->occurredOn = today()->toDateString();
         session()->flash('success', $isStudent ? 'Your record was submitted for review.' : 'Student record saved successfully.');
     }
@@ -131,7 +135,7 @@ class GrowthTimeline extends Component
 
     private function recordQuery(User $student)
     {
-        $query = StudentActivityRecord::query()->with(['academicYear', 'semester', 'subject', 'media'])->where('student_id', $student->id)->where('eligible_timeline', true);
+        $query = StudentActivityRecord::query()->with(['recognition', 'academicYear', 'semester', 'subject', 'club', 'event', 'media'])->where('student_id', $student->id)->where('eligible_timeline', true);
         if (auth()->user()->hasRole('parent')) {
             $query->approved();
         } elseif (auth()->user()->hasRole('student')) {
@@ -157,8 +161,8 @@ class GrowthTimeline extends Component
         $years = AcademicYear::query()->orderByDesc('start_year')->get();
         $semesters = Semester::query()->orderBy('academic_year_id')->orderBy('name')->get();
         $subjects = Subject::query()->active()->orderBy('name')->get();
-        $clubs = collect();
-        $events = collect();
+        $clubs = Club::query()->where('is_active', true)->orderBy('name')->get();
+        $events = SchoolEvent::query()->orderByDesc('starts_at')->limit(100)->get();
         $canContribute = $student && (auth()->user()->hasRole('student') || $access->canContribute(auth()->user(), $student));
         $categories = $this->categories();
 
