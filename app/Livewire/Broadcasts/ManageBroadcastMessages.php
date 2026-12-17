@@ -2,14 +2,13 @@
 
 namespace App\Livewire\Broadcasts;
 
-use App\Mail\BroadcastMessageMail;
+use App\Jobs\SendBroadcastMessageEmail;
 use App\Models\BroadcastMessage;
 use App\Models\MyClass;
 use App\Models\Section;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -36,10 +35,6 @@ class ManageBroadcastMessages extends Component
     public bool $sendPortal = true;
 
     public bool $sendEmail = false;
-
-    public bool $sendSms = false;
-
-    public string $smsInfoMessage = '';
 
     /** @var array<int, array<string, mixed>> */
     public array $classes = [];
@@ -96,10 +91,9 @@ class ManageBroadcastMessages extends Component
             'targetRole' => ['nullable', 'string', 'required_if:targetType,role'],
             'sendPortal' => ['boolean'],
             'sendEmail' => ['boolean'],
-            'sendSms' => ['boolean'],
         ]);
 
-        if (!$this->sendPortal && !$this->sendEmail && !$this->sendSms) {
+        if (!$this->sendPortal && !$this->sendEmail) {
             $this->addError('sendPortal', 'Select at least one delivery channel.');
             return;
         }
@@ -114,9 +108,6 @@ class ManageBroadcastMessages extends Component
         $schoolId = (int) auth()->user()?->school_id;
         $now = now();
 
-        $smsEnabled = (bool) config('services.sms.enabled', false);
-        $smsStatus = $this->sendSms ? ($smsEnabled ? 'queued' : 'not_configured') : null;
-
         $broadcastMessage = BroadcastMessage::query()->create([
             'school_id' => $schoolId,
             'title' => trim($validated['title']),
@@ -125,16 +116,15 @@ class ManageBroadcastMessages extends Component
             'target_meta' => $targetMeta,
             'send_portal' => $this->sendPortal,
             'send_email' => $this->sendEmail,
-            'send_sms' => $this->sendSms,
+            'send_sms' => false,
             'sent_at' => $now,
-            'sms_status' => $smsStatus,
+            'sms_status' => null,
             'created_by' => auth()->id(),
         ]);
 
         $channels = array_values(array_filter([
             $this->sendPortal ? 'portal' : null,
             $this->sendEmail ? 'email' : null,
-            $this->sendSms ? 'sms' : null,
         ]));
 
         $recipientRows = [];
@@ -150,7 +140,7 @@ class ManageBroadcastMessages extends Component
                 'portal_delivered_at' => $this->sendPortal ? $now : null,
                 'email_delivered_at' => null,
                 'sms_delivered_at' => null,
-                'sms_status' => $smsStatus,
+                'sms_status' => null,
                 'created_at' => $now,
                 'updated_at' => $now,
             ];
@@ -158,41 +148,14 @@ class ManageBroadcastMessages extends Component
 
         DB::table('broadcast_message_recipients')->insert($recipientRows);
 
-        $emailDeliveredUserIds = [];
-
         if ($this->sendEmail) {
             foreach ($recipients as $recipient) {
-                if (!$recipient->email) {
+                if (! $recipient->email) {
                     continue;
                 }
 
-                try {
-                    Mail::to($recipient->email)->send(new BroadcastMessageMail($broadcastMessage, $recipient));
-                    $emailDeliveredUserIds[] = $recipient->id;
-                } catch (\Throwable $exception) {
-                    report($exception);
-                }
+                SendBroadcastMessageEmail::dispatch($broadcastMessage->id, $recipient->id);
             }
-        }
-
-        if ($emailDeliveredUserIds !== []) {
-            DB::table('broadcast_message_recipients')
-                ->where('broadcast_message_id', $broadcastMessage->id)
-                ->whereIn('user_id', $emailDeliveredUserIds)
-                ->update([
-                    'email_delivered_at' => now(),
-                    'updated_at' => now(),
-                ]);
-
-            $broadcastMessage->update([
-                'email_sent_at' => now(),
-            ]);
-        }
-
-        if ($this->sendSms && !$smsEnabled) {
-            $this->smsInfoMessage = 'SMS delivery is not configured. Message was saved for portal/email only.';
-        } else {
-            $this->smsInfoMessage = '';
         }
 
         $this->reset([
@@ -202,14 +165,13 @@ class ManageBroadcastMessages extends Component
             'targetSectionId',
             'targetRole',
             'sendEmail',
-            'sendSms',
         ]);
         $this->targetType = 'school';
         $this->sendPortal = true;
         $this->targetRole = 'student';
         $this->loadSections();
 
-        session()->flash('success', 'Broadcast sent to ' . count($recipientRows) . ' recipients.');
+        session()->flash('success', 'Broadcast queued for '.count($recipientRows).' recipients.');
     }
 
     protected function resolveRecipients(): Collection
@@ -251,13 +213,6 @@ class ManageBroadcastMessages extends Component
         $parentUserIds = [];
         if ($studentUserIds !== []) {
             $parentUserIds = DB::table('parent_records')
-                ->where(function ($query) {
-                    $query->whereNull('active_from')->orWhereDate('active_from', '<=', today());
-                })
-                ->where(function ($query) {
-                    $query->whereNull('active_until')->orWhereDate('active_until', '>=', today());
-                })
-                ->whereNotNull('verified_at')
                 ->whereIn('student_id', $studentUserIds)
                 ->pluck('user_id')
                 ->all();
@@ -377,9 +332,6 @@ class ManageBroadcastMessages extends Component
                 },
                 'recipients as email_recipient_count' => function ($query): void {
                     $query->whereNotNull('email_delivered_at');
-                },
-                'recipients as sms_recipient_count' => function ($query): void {
-                    $query->whereNotNull('sms_delivered_at');
                 },
             ])
             ->when($this->search !== '', function ($query): void {

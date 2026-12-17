@@ -21,7 +21,7 @@ class DojoSignificantAchievement extends Notification
         return [
             'type' => 'dojo_significant_achievement', 'award_id' => $this->awardId, 'student_id' => $this->studentId,
             'student_name' => $this->studentName, 'category' => $this->category, 'points' => $this->points,
-            'message' => "{$this->studentName} earned {$this->points} Dojo points for {$this->category}.",
+            'message' => "{$this->studentName} earned {$this->points} Elites Dojo points for {$this->category}.",
             'url' => route('dojo.index'),
         ];
     }

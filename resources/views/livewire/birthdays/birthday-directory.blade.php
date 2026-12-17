@@ -10,7 +10,7 @@
             <div class="pointer-events-none absolute -right-8 -top-10 h-40 w-40 rounded-full border-[22px] border-amber-300/10" aria-hidden="true"></div>
             <div class="relative flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                 <div>
-                    <p class="text-xs font-black uppercase tracking-[0.22em] text-amber-300">{{ auth()->user()?->school?->name ?? config('app.name') }} celebrations</p>
+                    <p class="text-xs font-black uppercase tracking-[0.22em] text-amber-300">Elites celebrations</p>
                     <h1 class="mt-2 text-3xl font-black sm:text-4xl">Birthdays worth celebrating</h1>
                     <p class="mt-3 max-w-2xl text-sm leading-6 text-sky-100">Only day and month are shown. Contact details and birth years remain private.</p>
                 </div>

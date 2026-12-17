@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\InSchool;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,14 +11,28 @@ use LogicException;
 
 class ContentReview extends Model
 {
+    use InSchool;
+
     protected $fillable = [
-        'school_id', 'subject_type', 'subject_id', 'workflow', 'status', 'submission_version',
-        'submitted_by', 'submitted_at', 'decided_by', 'decided_at', 'decision_note', 'snapshot',
+        'school_id',
+        'subject_type',
+        'subject_id',
+        'workflow',
+        'status',
+        'submission_version',
+        'submitted_by',
+        'submitted_at',
+        'decided_by',
+        'decided_at',
+        'decision_note',
+        'snapshot',
     ];
 
     protected $casts = [
-        'submission_version' => 'integer', 'submitted_at' => 'datetime',
-        'decided_at' => 'datetime', 'snapshot' => 'array',
+        'submission_version' => 'integer',
+        'submitted_at' => 'datetime',
+        'decided_at' => 'datetime',
+        'snapshot' => 'array',
     ];
 
     protected static function booted(): void
@@ -27,6 +42,7 @@ class ContentReview extends Model
                 throw new LogicException('A decided content review is immutable. Submit a new version instead.');
             }
         });
+
         static::deleting(fn () => throw new LogicException('Content review history cannot be deleted.'));
     }
 
@@ -43,11 +59,6 @@ class ContentReview extends Model
     public function decisionMaker(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by')->withTrashed();
-    }
-
-    public function scopeForSchool(Builder $query, int $schoolId): Builder
-    {
-        return $query->where('school_id', $schoolId);
     }
 
     public function scopePending(Builder $query): Builder

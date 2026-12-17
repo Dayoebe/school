@@ -6,14 +6,12 @@ use App\Models\InterventionRule;
 use App\Models\StudentInterventionAlert;
 use App\Models\User;
 use App\Services\InterventionAlertService;
-use App\Traits\ResolvesAccessibleStudents;
+use App\Services\StudentRecordAccessService;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
 
 class SmartInterventionHub extends Component
 {
-    use ResolvesAccessibleStudents;
-
     public ?int $selectedAlertId = null;
 
     public string $statusFilter = 'active';
@@ -59,29 +57,12 @@ class SmartInterventionHub extends Component
     {
         abort_unless(auth()->user()->can('manage intervention rules'), 403);
         $data = $this->validate([
-            'ruleName' => ['required', 'string', 'max:160'],
-            'indicator' => ['required', Rule::in(array_keys($this->indicators()))],
-            'operator' => ['required', Rule::in(['>=', '>', '<=', '<', '='])],
-            'threshold' => ['required', 'numeric', 'min:0', 'max:1000'],
-            'lookbackDays' => ['required', 'integer', 'min:1', 'max:365'],
-            'minimumExpectedRecords' => ['required', 'integer', 'min:1', 'max:500'],
-            'severity' => ['required', Rule::in(['low', 'medium', 'high', 'urgent'])],
-            'ruleExplanation' => ['required', 'string', 'min:10', 'max:3000'],
+            'ruleName' => ['required', 'string', 'max:160'], 'indicator' => ['required', Rule::in(array_keys($this->indicators()))],
+            'operator' => ['required', Rule::in(['>=', '>', '<=', '<', '='])], 'threshold' => ['required', 'numeric', 'min:0', 'max:1000'],
+            'lookbackDays' => ['required', 'integer', 'min:1', 'max:365'], 'minimumExpectedRecords' => ['required', 'integer', 'min:1', 'max:500'],
+            'severity' => ['required', Rule::in(['low', 'medium', 'high', 'urgent'])], 'ruleExplanation' => ['required', 'string', 'min:10', 'max:3000'],
         ]);
-
-        InterventionRule::create([
-            'school_id' => auth()->user()->school_id,
-            'name' => trim($data['ruleName']),
-            'indicator' => $data['indicator'],
-            'operator' => $data['operator'],
-            'threshold' => $data['threshold'],
-            'lookback_days' => $data['lookbackDays'],
-            'minimum_expected_records' => $data['minimumExpectedRecords'],
-            'severity' => $data['severity'],
-            'explanation' => trim($data['ruleExplanation']),
-            'created_by' => auth()->id(),
-        ]);
-
+        InterventionRule::create(['school_id' => auth()->user()->school_id, 'name' => trim($data['ruleName']), 'indicator' => $data['indicator'], 'operator' => $data['operator'], 'threshold' => $data['threshold'], 'lookback_days' => $data['lookbackDays'], 'minimum_expected_records' => $data['minimumExpectedRecords'], 'severity' => $data['severity'], 'explanation' => trim($data['ruleExplanation']), 'created_by' => auth()->id()]);
         $this->reset(['ruleName', 'ruleExplanation']);
         session()->flash('success', 'Transparent alert rule saved. It supports human review only.');
     }
@@ -122,19 +103,9 @@ class SmartInterventionHub extends Component
     public function addFollowUp(): void
     {
         $alert = $this->selectedAlert();
-        $data = $this->validate([
-            'followUpOwnerId' => ['required', 'integer'],
-            'followUpTitle' => ['required', 'string', 'max:180'],
-            'followUpNotes' => ['nullable', 'string', 'max:3000'],
-            'followUpDueOn' => ['required', 'date', 'after_or_equal:today'],
-        ]);
+        $data = $this->validate(['followUpOwnerId' => ['required', 'integer'], 'followUpTitle' => ['required', 'string', 'max:180'], 'followUpNotes' => ['nullable', 'string', 'max:3000'], 'followUpDueOn' => ['required', 'date', 'after_or_equal:today']]);
         $owner = $this->staffUsers()->findOrFail($data['followUpOwnerId']);
-        $followUp = $alert->followUps()->create([
-            'owner_id' => $owner->id,
-            'title' => trim($data['followUpTitle']),
-            'notes' => trim($data['followUpNotes']) ?: null,
-            'due_on' => $data['followUpDueOn'],
-        ]);
+        $followUp = $alert->followUps()->create(['owner_id' => $owner->id, 'title' => trim($data['followUpTitle']), 'notes' => trim($data['followUpNotes']), 'due_on' => $data['followUpDueOn']]);
         $alert->update(['status' => 'in_progress']);
         $alert->updates()->create(['author_id' => auth()->id(), 'event' => 'follow_up', 'note' => "Assigned '{$followUp->title}' to {$owner->name}, due {$followUp->due_on->format('j M Y')}."]);
         $this->reset(['followUpOwnerId', 'followUpTitle', 'followUpNotes']);
@@ -183,41 +154,32 @@ class SmartInterventionHub extends Component
 
     private function visibleAlerts()
     {
-        return StudentInterventionAlert::query()
-            ->where('school_id', auth()->user()->school_id)
-            ->whereIn('student_id', $this->portalAccessibleStudentsQuery()->pluck('users.id'));
+        $studentIds = app(StudentRecordAccessService::class)->permittedStudents(auth()->user(), 'timeline')->pluck('id');
+
+        return StudentInterventionAlert::query()->where('school_id', auth()->user()->school_id)->whereIn('student_id', $studentIds);
     }
 
     private function staffUsers()
     {
-        return User::query()->where('school_id', auth()->user()->school_id)
-            ->whereHas('roles', fn ($query) => $query->whereIn('name', ['teacher', 'principal', 'admin', 'super-admin', 'super_admin']));
+        return User::query()->where('school_id', auth()->user()->school_id)->whereHas('roles', fn ($q) => $q->whereIn('name', ['teacher', 'principal', 'admin', 'super-admin', 'super_admin']));
     }
 
     public function indicators(): array
     {
-        return [
-            'attendance_absences' => 'Absence count',
-            'attendance_lateness' => 'Lateness count',
-            'assessment_average' => 'Approved result average',
-        ];
+        return ['attendance_absences' => 'Absence count', 'attendance_lateness' => 'Lateness count', 'missing_assignments' => 'Missing assignment count', 'assessment_average' => 'Approved assessment average'];
     }
 
     public function render()
     {
         $alerts = $this->visibleAlerts()->with(['student:id,name', 'rule:id,name,indicator,operator,threshold,explanation'])
-            ->when($this->statusFilter === 'active', fn ($query) => $query->whereNotIn('status', ['dismissed', 'resolved']))
-            ->when($this->statusFilter !== 'active' && $this->statusFilter !== 'all', fn ($query) => $query->where('status', $this->statusFilter))
-            ->when($this->severityFilter !== '', fn ($query) => $query->where('severity', $this->severityFilter))
-            ->latest('detected_at')->get();
-        $alert = $this->selectedAlertId
-            ? $this->visibleAlerts()->with(['student:id,name', 'rule', 'followUps.owner:id,name', 'updates.author:id,name'])->find($this->selectedAlertId)
-            : null;
+            ->when($this->statusFilter === 'active', fn ($q) => $q->whereNotIn('status', ['dismissed', 'resolved']))
+            ->when($this->statusFilter !== 'active' && $this->statusFilter !== 'all', fn ($q) => $q->where('status', $this->statusFilter))
+            ->when($this->severityFilter !== '', fn ($q) => $q->where('severity', $this->severityFilter))->latest('detected_at')->get();
+        $alert = $this->selectedAlertId ? $this->visibleAlerts()->with(['student:id,name', 'rule', 'followUps.owner:id,name', 'updates.author:id,name'])->find($this->selectedAlertId) : null;
         $rules = InterventionRule::query()->where('school_id', auth()->user()->school_id)->orderBy('name')->get();
         $staff = $this->staffUsers()->orderBy('name')->get(['id', 'name']);
         $indicators = $this->indicators();
 
-        return view('livewire.interventions.smart-intervention-hub', compact('alerts', 'alert', 'rules', 'staff', 'indicators'))
-            ->layout('layouts.dashboard')->title('Smart Intervention Alerts');
+        return view('livewire.interventions.smart-intervention-hub', compact('alerts', 'alert', 'rules', 'staff', 'indicators'))->layout('layouts.dashboard')->title('Smart Intervention Alerts');
     }
 }

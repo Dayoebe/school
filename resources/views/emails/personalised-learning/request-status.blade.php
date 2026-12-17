@@ -12,7 +12,7 @@ Learning pathway: **{{ $learningRequest->pathway?->name }}**
 @endif
 
 @if($learningRequest->status === 'awaiting_parent_consent' && $recipient->hasRole('parent'))
-Please review the proposed support and record your consent decision securely in your school dashboard.
+Please review the proposed support and record your consent decision securely in your Elites dashboard.
 @elseif($learningRequest->status === 'approved')
 The request has completed its required consent and approval stages. The school will confirm activation and scheduling.
 @elseif($learningRequest->status === 'assessment_required')
@@ -26,6 +26,5 @@ View request
 For student privacy, confidential observations are never included in email.
 
 Regards,
-
 {{ config('app.name') }}
 </x-mail::message>

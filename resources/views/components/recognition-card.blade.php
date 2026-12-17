@@ -31,7 +31,7 @@
             <div data-recognition-share data-name="{{ $recognition->student?->name }}" data-class="{{ $recognition->myClass?->name }}"
                 data-category="{{ $recognition->category_label }}" data-week="{{ $recognition->week_start_date->format('M j') }}–{{ $recognition->week_end_date->format('M j, Y') }}"
                 data-message="{{ $recognition->congratulatory_message }}" data-photo="{{ $recognition->photo_url }}"
-                data-logo="{{ auth()->user()?->school?->logo_url ?? asset(config('public-school.theme.logo_url', 'logo.png')) }}" class="mt-5 flex flex-wrap gap-2">
+                data-logo="{{ auth()->user()?->school?->logo_url ?? asset(config('app.logo', 'images/Elites/logo.png')) }}" class="mt-5 flex flex-wrap gap-2">
                 <button type="button" onclick="window.downloadRecognitionCard(this.closest('[data-recognition-share]'), 'download')" class="inline-flex items-center gap-2 rounded-xl bg-sky-900 px-4 py-2 text-sm font-bold text-white hover:bg-sky-800"><i class="fas fa-download"></i> Download graphic</button>
                 <button type="button" onclick="window.downloadRecognitionCard(this.closest('[data-recognition-share]'), 'share')" class="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-600"><i class="fas fa-share-nodes"></i> Share</button>
                 <button type="button" onclick="navigator.clipboard.writeText(@js(route('face-of-the-week'))).then(() => this.textContent = 'Link copied')" class="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50"><i class="fas fa-link"></i> Copy link</button>

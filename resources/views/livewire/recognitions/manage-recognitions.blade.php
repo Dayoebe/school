@@ -93,7 +93,7 @@
                     ctx.fillStyle = '#bae6fd'; ctx.font = '600 30px sans-serif'; ctx.fillText(data.class + '  •  ' + data.week, 120, 1055);
                     ctx.fillStyle = '#fcd34d'; ctx.font = '700 28px sans-serif'; wrap(data.category, 120, 1110, 840, 36, 2);
                     ctx.fillStyle = '#fff'; ctx.font = '500 27px sans-serif'; wrap(data.message, 120, 1200, 840, 36, 3);
-                    ctx.fillStyle = '#7dd3fc'; ctx.font = '600 22px sans-serif'; ctx.fillText('WATERSPRINGS INTERNATIONAL SCHOOL', 120, 1310);
+                    ctx.fillStyle = '#7dd3fc'; ctx.font = '600 22px sans-serif'; ctx.fillText('Elites INTERNATIONAL SCHOOL', 120, 1310);
                     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1)); const file = new File([blob], 'face-of-the-week-' + data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.png', {type:'image/png'});
                     if (action === 'share' && navigator.share && navigator.canShare && navigator.canShare({files:[file]})) await navigator.share({title:'Face of the Week', text:data.name + ' — ' + data.category, files:[file], url:'{{ route('face-of-the-week') }}'}); else { const link = document.createElement('a'); link.download = file.name; link.href = URL.createObjectURL(blob); link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000); }
                 } catch (error) { alert('The share card could not be generated. Check that both the student photograph and school logo are accessible, then try again.'); }

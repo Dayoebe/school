@@ -257,7 +257,7 @@ class DojoService
             $recognition = StudentRecognition::query()->firstOrCreate([
                 'school_id' => $winner->school_id, 'my_class_id' => $winner->my_class_id, 'week_start_date' => $winner->week_start_date, 'student_id' => $studentId,
             ], ['academic_year_id' => $winner->academic_year_id, 'semester_id' => $winner->semester_id, 'category' => 'custom',
-                'custom_category' => 'Dojo', 'reason' => "Earned {$summary->total_points} approved Dojo points through academic achievement and positive character this week.",
+                'custom_category' => 'Elites Dojo', 'reason' => "Earned {$summary->total_points} approved Dojo points through academic achievement and positive character this week.",
                 'congratulatory_message' => 'Congratulations on being selected as your class Face of the Week through consistent achievement and positive contribution.',
                 'week_end_date' => $winner->week_closes_at->toDateString(), 'status' => 'draft', 'public_display_approved' => false, 'created_by' => $reviewer->id]);
             $winner->update(['selected_student_id' => $student->id, 'status' => 'approved', 'reviewed_by' => $reviewer->id,
