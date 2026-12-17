@@ -20,9 +20,17 @@ class AssignmentQuestion extends Model
         'long_essay' => 'Long essay',
     ];
 
-    protected $fillable = ['assignment_id', 'question_type', 'prompt', 'options', 'correct_answers', 'points', 'explanation', 'position', 'is_required'];
+    protected $fillable = [
+        'assignment_id', 'question_type', 'prompt', 'options', 'correct_answers',
+        'points', 'explanation', 'position', 'is_required',
+    ];
 
-    protected $casts = ['options' => 'array', 'correct_answers' => 'array', 'points' => 'decimal:2', 'is_required' => 'boolean'];
+    protected $casts = [
+        'options' => 'array',
+        'correct_answers' => 'array',
+        'points' => 'decimal:2',
+        'is_required' => 'boolean',
+    ];
 
     public function assignment(): BelongsTo
     {
@@ -46,9 +54,10 @@ class AssignmentQuestion extends Model
             return null;
         }
 
-        $normalize = fn ($values) => collect(is_array($values) ? $values : [$values])
-            ->map(fn ($value) => mb_strtolower(trim((string) $value)))->filter()->sort()->values()->all();
-        $isCorrect = $normalize($answer) === $normalize($this->correct_answers ?? []);
+        $given = is_array($answer) ? $answer : [$answer];
+        $correct = $this->correct_answers ?? [];
+        $normalize = fn ($values) => collect($values)->map(fn ($value) => mb_strtolower(trim((string) $value)))->filter()->sort()->values()->all();
+        $isCorrect = $normalize($given) === $normalize($correct);
 
         return ['is_correct' => $isCorrect, 'score' => $isCorrect ? (float) $this->points : 0.0];
     }

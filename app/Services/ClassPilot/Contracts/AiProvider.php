@@ -4,7 +4,7 @@ namespace App\Services\ClassPilot\Contracts;
 
 interface AiProvider
 {
-    public function generate(string $system, string $prompt): array;
+    public function generate(string $system, string $prompt, ?array $schema = null): array;
 
     public function name(): string;
 

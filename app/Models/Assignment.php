@@ -11,12 +11,14 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Assignment extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory;
+    use SoftDeletes;
 
     protected $fillable = [
         'school_id', 'academic_year_id', 'semester_id', 'my_class_id', 'subject_id',
         'teacher_id', 'title', 'instructions', 'due_at', 'max_score',
         'attachment_path', 'attachment_name', 'published_at', 'notifications_enabled',
+        'audience_type', 'audience_name',
     ];
 
     protected $casts = [
@@ -59,7 +61,8 @@ class Assignment extends Model
     public function recipients(): BelongsToMany
     {
         return $this->belongsToMany(StudentRecord::class, 'assignment_recipients')
-            ->withPivot('assigned_at')->withTimestamps();
+            ->withPivot('assigned_at')
+            ->withTimestamps();
     }
 
     public function submissions(): HasMany

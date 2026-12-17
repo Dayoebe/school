@@ -10,9 +10,16 @@ class AssignmentAnswer extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['assignment_submission_id', 'assignment_question_id', 'answer', 'score', 'is_correct', 'feedback'];
+    protected $fillable = [
+        'assignment_submission_id', 'assignment_question_id', 'answer',
+        'score', 'is_correct', 'feedback',
+    ];
 
-    protected $casts = ['answer' => 'array', 'score' => 'decimal:2', 'is_correct' => 'boolean'];
+    protected $casts = [
+        'answer' => 'array',
+        'score' => 'decimal:2',
+        'is_correct' => 'boolean',
+    ];
 
     public function submission(): BelongsTo
     {

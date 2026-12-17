@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -16,6 +17,14 @@ class TimetableTimeSlot extends Model
         'start_time',
         'stop_time',
         'timetable_id',
+        'label',
+        'is_break',
+        'sort_order',
+    ];
+
+    protected $casts = [
+        'is_break' => 'boolean',
+        'sort_order' => 'integer',
     ];
 
     protected $getDateFormat = 'H:i';
@@ -23,7 +32,7 @@ class TimetableTimeSlot extends Model
     public function startTime(): Attribute
     {
         return new Attribute(
-            get: fn ($value) => \Carbon\Carbon::parse($value)->format($this->getDateFormat),
+            get: fn ($value) => Carbon::parse($value)->format($this->getDateFormat),
             set: fn ($value) => $value,
         );
     }
@@ -31,7 +40,7 @@ class TimetableTimeSlot extends Model
     public function stopTime(): Attribute
     {
         return new Attribute(
-            get: fn ($value) => \Carbon\Carbon::parse($value)->format($this->getDateFormat),
+            get: fn ($value) => Carbon::parse($value)->format($this->getDateFormat),
             set: fn ($value) => $value,
         );
     }
@@ -51,7 +60,14 @@ class TimetableTimeSlot extends Model
 
     public function weekdays(): BelongsToMany
     {
-        //get pivot table as timetableRecords
-        return $this->belongsToMany(Weekday::class)->as('timetableRecord')->withPivot(['timetable_time_slot_weekdayable_id', 'timetable_time_slot_weekdayable_type'])->withTimestamps()->using(TimetableRecord::class);
+        // get pivot table as timetableRecords
+        return $this->belongsToMany(Weekday::class)->as('timetableRecord')->withPivot([
+            'timetable_time_slot_weekdayable_id',
+            'timetable_time_slot_weekdayable_type',
+            'teacher_id',
+            'is_locked',
+            'source',
+            'block_uuid',
+        ])->withTimestamps()->using(TimetableRecord::class);
     }
 }

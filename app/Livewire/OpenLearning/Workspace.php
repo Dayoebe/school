@@ -97,6 +97,7 @@ class Workspace extends Component
 
         $this->phase = 'lesson';
         $this->generateSection($state, $topic, $store, $tutor);
+        $this->reveal('lesson-section');
     }
 
     public function continueLesson(CurriculumCatalog $catalog, SessionStore $store, Tutor $tutor): void
@@ -108,6 +109,7 @@ class Workspace extends Component
         if ($current >= count($state['section_plan'] ?? [])) {
             $store->put($state);
             $this->notice = 'Lesson complete. Review any section, explore beyond the classroom, or take an assessment.';
+            $this->reveal('learning-workspace');
 
             return;
         }
@@ -116,11 +118,13 @@ class Workspace extends Component
         $store->put($state);
         if (isset($state['sections'][(string) $state['current_section']])) {
             $this->notice = null;
+            $this->reveal('lesson-section');
 
             return;
         }
 
         $this->generateSection($state, $topic, $store, $tutor);
+        $this->reveal('lesson-section');
     }
 
     public function previousSection(SessionStore $store): void
@@ -132,6 +136,7 @@ class Workspace extends Component
         $state['current_section'] = max(1, (int) $state['current_section'] - 1);
         $store->put($state);
         $this->notice = null;
+        $this->reveal('lesson-section');
     }
 
     public function retryCurrentSection(CurriculumCatalog $catalog, SessionStore $store, Tutor $tutor): void
@@ -142,6 +147,7 @@ class Workspace extends Component
         }
 
         $this->generateSection($state, $topic, $store, $tutor);
+        $this->reveal('lesson-section');
     }
 
     public function revisitSection(int $section, SessionStore $store): void
@@ -154,18 +160,41 @@ class Workspace extends Component
         $store->put($state);
         $this->phase = 'lesson';
         $this->notice = null;
+        $this->reveal('lesson-section');
     }
 
-    public function changeStyle(string $style, SessionStore $store): void
-    {
+    public function changeStyle(
+        string $style,
+        CurriculumCatalog $catalog,
+        SessionStore $store,
+        Tutor $tutor,
+    ): void {
         abort_unless(in_array($style, ['beginner', 'detailed', 'practical', 'examination'], true), 422);
-        $this->teachingStyle = $style;
-        $state = $store->current();
-        if ($state !== []) {
-            $state['teaching_style'] = $style;
-            $store->put($state);
-            $this->notice = 'Teaching style changed. Your lesson progress and conversation have been preserved.';
+
+        [$state, $topic] = $this->active($catalog, $store);
+        $previousStyle = (string) ($state['teaching_style'] ?? 'beginner');
+
+        if ($style === $previousStyle && isset($state['sections'][(string) $state['current_section']])) {
+            $this->teachingStyle = $style;
+            $this->notice = 'This section is already using the selected teaching style.';
+            $this->reveal('lesson-section');
+
+            return;
         }
+
+        $this->teachingStyle = $style;
+        $state['teaching_style'] = $style;
+        $this->generateSection($state, $topic, $store, $tutor);
+
+        if ($this->error !== null) {
+            $this->teachingStyle = $previousStyle;
+            $this->reveal('learning-workspace');
+
+            return;
+        }
+
+        $this->notice = 'Teaching style changed and the current section has been refreshed. Your lesson progress and conversation have been preserved.';
+        $this->reveal('lesson-section');
     }
 
     public function quickAction(string $intent, CurriculumCatalog $catalog, SessionStore $store, Tutor $tutor): void
@@ -239,12 +268,14 @@ class Workspace extends Component
     public function assessmentPrevious(): void
     {
         $this->assessmentIndex = max(0, $this->assessmentIndex - 1);
+        $this->reveal('assessment-question');
     }
 
     public function assessmentNext(SessionStore $store): void
     {
         $count = count(data_get($store->current(), 'assessment.questions', []));
         $this->assessmentIndex = min(max(0, $count - 1), $this->assessmentIndex + 1);
+        $this->reveal('assessment-question');
     }
 
     public function submitAssessment(string $token, CurriculumCatalog $catalog, SessionStore $store, AssessmentMarker $marker): void
@@ -311,7 +342,7 @@ class Workspace extends Component
         $state['saved_record_id'] = $record->id;
         $store->put($state);
         $store->claim($user->id);
-        $this->notice = 'Your learning progress has been saved to your Water Spring account.';
+        $this->notice = 'Your learning progress has been saved to your Elites account.';
         $this->showSavePrompt = false;
     }
 
@@ -370,7 +401,7 @@ class Workspace extends Component
             'aiConfigured' => $tutor->configured(),
             'eligibleToSave' => $this->eligibleToSave(),
             'progress' => $this->progress($state),
-        ])->layout('layouts.app')->title('Open Learning');
+        ]);
     }
 
     private function validateSelection(): array
@@ -420,6 +451,8 @@ class Workspace extends Component
             $store->put($state);
             $this->notice = null;
         });
+
+        $this->reveal($this->error === null ? 'latest-learning-response' : 'learning-workspace');
     }
 
     private function run(callable $callback): void
@@ -431,6 +464,11 @@ class Workspace extends Component
         } catch (ClassPilotException $exception) {
             $this->error = $exception->getMessage();
         }
+    }
+
+    private function reveal(string $targetId): void
+    {
+        $this->dispatch('open-learning-content-ready', targetId: $targetId);
     }
 
     private function syncFromState(array $state): void

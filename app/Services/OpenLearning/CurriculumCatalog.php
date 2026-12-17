@@ -25,7 +25,7 @@ class CurriculumCatalog
         return School::query()
             ->whereNotNull('academic_year_id')
             ->whereNotNull('semester_id')
-            ->where('name', 'like', 'Elites International School%')
+            ->where('name', 'like', 'Elites%')
             ->orderBy('id')
             ->first();
     }

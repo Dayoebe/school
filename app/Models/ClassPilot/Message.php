@@ -22,4 +22,9 @@ class Message extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    public function feedback()
+    {
+        return $this->hasMany(MessageFeedback::class);
+    }
 }

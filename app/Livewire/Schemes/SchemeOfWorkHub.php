@@ -405,7 +405,7 @@ class SchemeOfWorkHub extends Component
     protected function visibleSchemesQuery(): Builder
     {
         $user = auth()->user();
-        $query = SchemeOfWork::query()->where('school_id', $user->school_id)->where('academic_year_id', $user->school?->academic_year_id)->where('semester_id', $user->school?->semester_id);
+        $query = SchemeOfWork::query()->where('academic_year_id', $user->school?->academic_year_id)->where('semester_id', $user->school?->semester_id);
         if ($user->can('manage schemes of work')) {
             return $query;
         }
@@ -415,9 +415,6 @@ class SchemeOfWorkHub extends Component
         $studentId = $user->hasRole('student') ? $user->id : $this->selectedWardId;
         $student = $studentId ? User::query()->whereKey($studentId)->where('school_id', $user->school_id)->first() : null;
         if ($user->hasRole('parent')) {
-            if (! $this->selectedWardId) {
-                return $query->whereRaw('1 = 0');
-            }
             abort_unless($student && $user->children()->whereKey($student->id)->exists(), 403);
         }
         $classId = $student?->studentRecord?->my_class_id;

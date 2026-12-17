@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 class Subject extends Model
 {
-    use HasFactory, SoftDeletes, InSchool;
+    use HasFactory, InSchool, SoftDeletes;
 
     protected $fillable = [
         'name',
@@ -32,7 +32,7 @@ class Subject extends Model
     {
         // Auto-assign subject to students when assigned to a class
         static::created(function ($subject) {
-            if (!$subject->is_legacy) {
+            if (! $subject->is_legacy) {
                 $subject->autoAssignToClassStudents();
             }
         });
@@ -54,6 +54,7 @@ class Subject extends Model
         if ($this->is_legacy && $this->merged_into_subject_id) {
             return Subject::find($this->merged_into_subject_id);
         }
+
         return $this;
     }
 
@@ -90,7 +91,7 @@ class Subject extends Model
      */
     public function generalTeachers()
     {
-        return $this->teachers()->wherePivot('is_general', true);
+        return $this->teachers()->wherePivot('is_general', '=', true);
     }
 
     /**
@@ -101,8 +102,8 @@ class Subject extends Model
     {
         // First try to get class-specific teacher
         $classTeacher = $this->teachers()
-            ->wherePivot('my_class_id', $classId)
-            ->wherePivot('is_general', false)
+            ->wherePivot('my_class_id', '=', $classId)
+            ->wherePivot('is_general', '=', false)
             ->first();
 
         if ($classTeacher) {
@@ -119,9 +120,9 @@ class Subject extends Model
     public function getTeachersForClass($classId)
     {
         return $this->teachers()
-            ->where(function($query) use ($classId) {
-                $query->wherePivot('my_class_id', $classId)
-                      ->orWherePivot('is_general', true);
+            ->where(function ($query) use ($classId) {
+                $query->wherePivot('my_class_id', '=', $classId)
+                    ->orWherePivot('is_general', true);
             })
             ->get();
     }
@@ -180,7 +181,7 @@ class Subject extends Model
         $this->classes()->syncWithoutDetaching([
             $classId => [
                 'school_id' => $this->school_id,
-            ]
+            ],
         ]);
 
         // Auto-assign to students in that class
@@ -193,7 +194,7 @@ class Subject extends Model
     public function removeFromClass($classId)
     {
         $this->classes()->detach($classId);
-        
+
         // Optionally remove from students in that class
         $this->removeFromClassStudents($classId);
     }
@@ -204,13 +205,13 @@ class Subject extends Model
     public function autoAssignToClassStudents($specificClassId = null, $academicYearId = null): int
     {
         $currentAcademicYearId = $academicYearId ?? auth()->user()?->school?->academic_year_id;
-        
-        if (!$currentAcademicYearId) {
+
+        if (! $currentAcademicYearId) {
             return 0;
         }
 
-        $classIds = $specificClassId 
-            ? [$specificClassId] 
+        $classIds = $specificClassId
+            ? [$specificClassId]
             : $this->classes->pluck('id')->toArray();
 
         if (empty($classIds)) {
@@ -248,8 +249,8 @@ class Subject extends Model
     protected function removeFromClassStudents($classId)
     {
         $currentAcademicYearId = auth()->user()?->school->academic_year_id;
-        
-        if (!$currentAcademicYearId) {
+
+        if (! $currentAcademicYearId) {
             return;
         }
 
@@ -271,8 +272,7 @@ class Subject extends Model
         StudentRecord $student,
         ?int $classId = null,
         ?int $sectionId = null
-    ): bool
-    {
+    ): bool {
         return DB::table('student_subject')->updateOrInsert(
             [
                 'student_record_id' => $student->id,

@@ -12,6 +12,8 @@ class TimetableRecord extends Pivot
 
     protected $table = 'timetable_time_slot_weekday';
 
+    protected $casts = ['is_locked' => 'boolean'];
+
     public function timetableRecordableType(): Attribute
     {
         return new Attribute(
@@ -35,8 +37,9 @@ class TimetableRecord extends Pivot
     {
         return $this->morphTo('timetable_time_slot_weekdayable');
     }
+
     public function timetable_time_slot_weekdayable()
-{
-    return $this->morphTo();
-}
+    {
+        return $this->morphTo();
+    }
 }

@@ -18,6 +18,19 @@ class Timetable extends Model
         'description',
         'semester_id',
         'my_class_id',
+        'status',
+        'revision',
+        'generation_settings',
+        'validation_report',
+        'published_at',
+        'published_by',
+    ];
+
+    protected $casts = [
+        'revision' => 'integer',
+        'generation_settings' => 'array',
+        'validation_report' => 'array',
+        'published_at' => 'datetime',
     ];
 
     public function semester(): BelongsTo

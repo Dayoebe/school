@@ -2,7 +2,7 @@
     <div class="border-b border-gray-200 px-6 py-4">
         <div class="flex items-center justify-between">
             <h2 class="text-2xl font-bold text-gray-900">
-                <i class="fas fa-calendar-alt mr-2"></i>Timetables
+                <i class="fas fa-calendar-alt mr-2"></i>{{ auth()->user()->hasAnyRole(['student', 'parent']) ? 'View Timetable' : 'Manage Timetables' }}
             </h2>
             @if($canCreateTimetable)
                 <button wire:click="switchMode('create')"
@@ -54,6 +54,7 @@
                             <th class="px-4 py-3 text-left text-sm font-semibold text-gray-700">Description</th>
                             <th class="px-4 py-3 text-left text-sm font-semibold text-gray-700">Class</th>
                             <th class="px-4 py-3 text-left text-sm font-semibold text-gray-700">Time Slots</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-700">Status</th>
                             <th class="px-4 py-3 text-right text-sm font-semibold text-gray-700">Actions</th>
                         </tr>
                     </thead>
@@ -68,6 +69,7 @@
                                         {{ $timetable->timeSlots->count() }} slots
                                     </span>
                                 </td>
+                                <td class="px-4 py-4 text-sm"><span class="rounded-full px-2 py-1 text-xs font-bold {{ ($timetable->status ?? 'draft') === 'published' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">{{ ucfirst($timetable->status ?? 'draft') }}</span></td>
                                 <td class="px-4 py-4 text-right text-sm">
                                     <div class="inline-flex gap-2">
                                         @if($canReadTimetable)
@@ -105,7 +107,7 @@
             <div class="rounded-lg bg-gray-50 py-12 text-center">
                 <i class="fas fa-calendar-times mb-4 text-5xl text-gray-300"></i>
                 <h3 class="text-xl font-semibold text-gray-700">No Timetables Found</h3>
-                <p class="mt-1 text-gray-500">Create a timetable to get started.</p>
+                <p class="mt-1 text-gray-500">{{ $canCreateTimetable ? 'Create a timetable to get started.' : 'No timetable has been published for this class and term yet.' }}</p>
             </div>
         @endif
 

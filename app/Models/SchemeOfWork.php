@@ -20,11 +20,38 @@ class SchemeOfWork extends Model
 
     protected $casts = ['published_at' => 'datetime'];
 
-    public function academicYear() { return $this->belongsTo(AcademicYear::class); }
-    public function school() { return $this->belongsTo(School::class); }
-    public function semester() { return $this->belongsTo(Semester::class); }
-    public function schoolClass() { return $this->belongsTo(MyClass::class, 'my_class_id'); }
-    public function subject() { return $this->belongsTo(Subject::class); }
-    public function teacher() { return $this->belongsTo(User::class, 'teacher_id'); }
-    public function topics() { return $this->hasMany(SchemeTopic::class); }
+    public function academicYear()
+    {
+        return $this->belongsTo(AcademicYear::class);
+    }
+
+    public function school()
+    {
+        return $this->belongsTo(School::class);
+    }
+
+    public function semester()
+    {
+        return $this->belongsTo(Semester::class);
+    }
+
+    public function schoolClass()
+    {
+        return $this->belongsTo(MyClass::class, 'my_class_id');
+    }
+
+    public function subject()
+    {
+        return $this->belongsTo(Subject::class);
+    }
+
+    public function teacher()
+    {
+        return $this->belongsTo(User::class, 'teacher_id');
+    }
+
+    public function topics()
+    {
+        return $this->hasMany(SchemeTopic::class);
+    }
 }

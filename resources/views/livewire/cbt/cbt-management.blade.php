@@ -47,9 +47,9 @@
                     </span>
                 </div>
 
-                <h1 class="mt-4 text-3xl font-black leading-tight sm:text-4xl">
+                <h2 class="mt-4 text-3xl font-black leading-tight sm:text-4xl">
                     Manage sealed papers, student access, and results from one screen.
-                </h1>
+                </h2>
                 <p class="mt-3 max-w-3xl text-sm leading-7 text-slate-200 sm:text-base">
                     Create assessments, vet question banks, control publication to students, and open participant eligibility without switching layouts across devices.
                 </p>
@@ -59,11 +59,11 @@
                         <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-red-100">Access Rule</p>
                         <p class="mt-1 text-sm font-semibold">{{ $canLockAssessments ? 'Super Admin Controls Sealing' : 'Teacher Limited Access' }}</p>
                     </div>
-                    <div class="rounded-2xl bg-orange-500 px-4 py-3 text-white">
+                    <div class="dashboard-section-heading rounded-2xl bg-orange-500 px-4 py-3 text-white">
                         <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-orange-100">Current Page</p>
                         <p class="mt-1 text-sm font-semibold">{{ $pageAssessmentCount }} Assessment{{ $pageAssessmentCount === 1 ? '' : 's' }}</p>
                     </div>
-                    <div class="rounded-2xl bg-amber-500 px-4 py-3 text-slate-950">
+                    <div class="dashboard-section-heading rounded-2xl bg-amber-500 px-4 py-3 text-slate-950">
                         <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-amber-900/70">Question Flow</p>
                         <p class="mt-1 text-sm font-semibold">Draft, seal, publish</p>
                     </div>
@@ -424,6 +424,33 @@
                                     class="inline-flex items-center justify-center rounded-xl border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm font-medium text-cyan-700 transition-colors hover:bg-cyan-100">
                                     <i class="fas fa-file-lines mr-2"></i>Print Subject Results
                                 </a>
+                            @endif
+
+                            @if($canPublishCbtResults && $assessment->results_published_at)
+                                <div class="rounded-xl border border-violet-200 bg-violet-50 p-3 sm:col-span-2">
+                                    <div class="mb-3">
+                                        <p class="text-sm font-bold text-violet-950">Send to official report card</p>
+                                        <p class="mt-1 text-xs leading-5 text-violet-700">The student's best attempt is scaled to the selected report-card component: CA 1–4 (10 marks each) or Exam (60). Re-importing updates the selected column.</p>
+                                    </div>
+                                    <div class="grid gap-2 sm:grid-cols-[1fr_auto]">
+                                        <select wire:model="resultImportTargets.{{ $assessment->id }}" class="rounded-xl border-violet-200 bg-white px-3 py-2.5 text-sm text-slate-800 focus:border-violet-500 focus:ring-violet-500">
+                                            <option value="exam_score">Exam score (60 marks)</option>
+                                            <option value="ca1_score">CA 1 (10 marks)</option>
+                                            <option value="ca2_score">CA 2 (10 marks)</option>
+                                            <option value="ca3_score">CA 3 (10 marks)</option>
+                                            <option value="ca4_score">CA 4 (10 marks)</option>
+                                        </select>
+                                        <button type="button"
+                                            wire:click="importResultsToReportCard({{ $assessment->id }})"
+                                            wire:confirm="Transfer the best CBT attempt for every submitted student? Existing scores in the selected report-card column will be replaced."
+                                            wire:loading.attr="disabled"
+                                            wire:target="importResultsToReportCard({{ $assessment->id }})"
+                                            class="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-violet-800 disabled:opacity-50">
+                                            <i class="fas fa-arrow-right-to-bracket mr-2"></i>Transfer scores
+                                        </button>
+                                    </div>
+                                    @error('importTarget')<p class="mt-2 text-xs font-semibold text-red-600">{{ $message }}</p>@enderror
+                                </div>
                             @endif
 
                             @if($assessment->can_manage_content)

@@ -2,42 +2,50 @@
 
 namespace App\Livewire\Subjects;
 
-use App\Models\Subject;
 use App\Models\MyClass;
+use App\Models\Subject;
 use App\Models\User;
-use Livewire\Component;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Livewire\Component;
 
 class AssignTeacher extends Component
 {
     public $selectedSubject = null;
+
     public $selectedTeacher = null;
+
     public $selectedClasses = [];
+
     public $isGeneralAssignment = true;
-    
+
     public $searchSubject = '';
+
     public $searchTeacher = '';
-    
+
     public $bulkMode = false;
+
     public $bulkSubjects = [];
+
     public $bulkTeacher = null;
+
     public $bulkClasses = [];
+
     public $bulkIsGeneral = true;
 
     public function mount()
     {
-        if (!auth()->user()->can('update subject')) {
+        if (! auth()->user()->can('update subject')) {
             abort(403, 'Unauthorized action.');
         }
     }
-    
+
     public function assign()
     {
-        if (!auth()->user()->can('update subject')) {
+        if (! auth()->user()->can('update subject')) {
             abort(403, 'Unauthorized action.');
         }
-        
+
         $this->validate([
             'selectedSubject' => 'required|exists:subjects,id',
             'selectedTeacher' => 'required|exists:users,id',
@@ -48,8 +56,9 @@ class AssignTeacher extends Component
         $subject = Subject::query()
             ->with('classes')
             ->find($this->selectedSubject);
-        if (!$subject) {
+        if (! $subject) {
             session()->flash('error', 'Selected subject is not in your current school.');
+
             return;
         }
 
@@ -57,26 +66,29 @@ class AssignTeacher extends Component
             ->where('school_id', auth()->user()->school_id)
             ->where('id', $this->selectedTeacher)
             ->exists();
-        if (!$teacherExists) {
+        if (! $teacherExists) {
             session()->flash('error', 'Selected teacher is not in your current school.');
+
             return;
         }
 
         $selectedClassIds = $this->getValidClassIdsForCurrentSchool($this->selectedClasses);
 
-        if (!$this->isGeneralAssignment && count($selectedClassIds) !== count($this->selectedClasses)) {
+        if (! $this->isGeneralAssignment && count($selectedClassIds) !== count($this->selectedClasses)) {
             $this->addError('selectedClasses', 'One or more selected classes are not in your current school.');
+
             return;
         }
 
-        if (!$this->isGeneralAssignment) {
+        if (! $this->isGeneralAssignment) {
             $invalidClassIds = array_diff($selectedClassIds, $this->getAssignableClassIdsForSubject($subject));
             if ($invalidClassIds !== []) {
                 $this->addError('selectedClasses', 'One or more selected classes are not assigned to this subject.');
+
                 return;
             }
         }
-        
+
         DB::transaction(function () use ($subject, $selectedClassIds) {
             if ($this->isGeneralAssignment) {
                 $subject->assignTeacher(
@@ -89,8 +101,8 @@ class AssignTeacher extends Component
             }
 
             foreach ($selectedClassIds as $classId) {
-                if (!in_array($classId, $this->getAssignableClassIdsForSubject($subject), true)) {
-                    throw new \Exception("Subject is not assigned to one or more selected classes");
+                if (! in_array($classId, $this->getAssignableClassIdsForSubject($subject), true)) {
+                    throw new \Exception('Subject is not assigned to one or more selected classes');
                 }
 
                 $subject->assignTeacher(
@@ -100,23 +112,23 @@ class AssignTeacher extends Component
                 );
             }
         });
-        
-        $assignmentType = $this->isGeneralAssignment 
-            ? 'all classes' 
+
+        $assignmentType = $this->isGeneralAssignment
+            ? 'all classes'
             : $this->formatClassSelectionSummary($selectedClassIds);
-            
+
         session()->flash('success', "Teacher assigned successfully for {$assignmentType}!");
-        
+
         $this->reset(['selectedSubject', 'selectedTeacher', 'selectedClasses', 'isGeneralAssignment']);
         $this->isGeneralAssignment = true;
     }
-    
+
     public function bulkAssignTeacher()
     {
-        if (!auth()->user()->can('update subject')) {
+        if (! auth()->user()->can('update subject')) {
             abort(403, 'Unauthorized action.');
         }
-        
+
         $this->validate([
             'bulkSubjects' => 'required|array|min:1',
             'bulkSubjects.*' => 'exists:subjects,id',
@@ -129,15 +141,17 @@ class AssignTeacher extends Component
             ->where('school_id', auth()->user()->school_id)
             ->where('id', $this->bulkTeacher)
             ->exists();
-        if (!$teacherExists) {
+        if (! $teacherExists) {
             session()->flash('error', 'Selected teacher is not in your current school.');
+
             return;
         }
 
         $bulkClassIds = $this->getValidClassIdsForCurrentSchool($this->bulkClasses);
 
-        if (!$this->bulkIsGeneral && count($bulkClassIds) !== count($this->bulkClasses)) {
+        if (! $this->bulkIsGeneral && count($bulkClassIds) !== count($this->bulkClasses)) {
             $this->addError('bulkClasses', 'One or more selected classes are not in your current school.');
+
             return;
         }
 
@@ -149,7 +163,7 @@ class AssignTeacher extends Component
                 $subject = Subject::query()
                     ->with(['classes', 'myClass'])
                     ->find($subjectId);
-                
+
                 if ($subject) {
                     if ($this->bulkIsGeneral) {
                         $subject->assignTeacher(
@@ -158,14 +172,16 @@ class AssignTeacher extends Component
                             true
                         );
                         $assignedCount++;
+
                         continue;
                     }
 
                     $assignableClassIds = $this->getAssignableClassIdsForSubject($subject);
 
                     foreach ($bulkClassIds as $classId) {
-                        if (!in_array($classId, $assignableClassIds, true)) {
+                        if (! in_array($classId, $assignableClassIds, true)) {
                             $skippedCount++;
+
                             continue;
                         }
 
@@ -180,31 +196,31 @@ class AssignTeacher extends Component
             }
         });
 
-        $assignmentType = $this->bulkIsGeneral 
-            ? 'all classes' 
+        $assignmentType = $this->bulkIsGeneral
+            ? 'all classes'
             : $this->formatClassSelectionSummary($bulkClassIds);
-            
+
         $message = "Teacher assignments updated successfully for {$assignmentType}. {$assignedCount} assignment(s) saved.";
-        
+
         if ($skippedCount > 0) {
             $message .= " ({$skippedCount} skipped - subject not available in one or more selected classes)";
         }
-        
+
         session()->flash('success', $message);
 
         $this->reset(['bulkMode', 'bulkSubjects', 'bulkTeacher', 'bulkClasses', 'bulkIsGeneral']);
         $this->bulkIsGeneral = true;
     }
-    
+
     public function removeTeacher($subjectId, $teacherId, $classId = null)
     {
-        if (!auth()->user()->can('update subject')) {
+        if (! auth()->user()->can('update subject')) {
             abort(403, 'Unauthorized action.');
         }
-        
+
         DB::transaction(function () use ($subjectId, $teacherId, $classId) {
             $subject = Subject::query()->find($subjectId);
-            if (!$subject) {
+            if (! $subject) {
                 return;
             }
 
@@ -212,33 +228,33 @@ class AssignTeacher extends Component
                 ->where('school_id', auth()->user()->school_id)
                 ->where('id', $teacherId)
                 ->exists();
-            if (!$teacherExists) {
+            if (! $teacherExists) {
                 return;
             }
-            
+
             if ($classId) {
-                if (!$this->classBelongsToCurrentSchool($classId)) {
+                if (! $this->classBelongsToCurrentSchool($classId)) {
                     return;
                 }
 
                 // Remove class-specific assignment
-                $subject->teachers()->wherePivot('user_id', $teacherId)
-                    ->wherePivot('my_class_id', $classId)
+                $subject->teachers()->wherePivot('user_id', '=', $teacherId)
+                    ->wherePivot('my_class_id', '=', $classId)
                     ->detach($teacherId);
             } else {
                 // Remove general assignment
-                $subject->teachers()->wherePivot('user_id', $teacherId)
-                    ->wherePivot('is_general', true)
+                $subject->teachers()->wherePivot('user_id', '=', $teacherId)
+                    ->wherePivot('is_general', '=', true)
                     ->detach($teacherId);
             }
         });
-        
+
         session()->flash('success', 'Teacher removed successfully!');
     }
-    
+
     public function toggleBulkMode()
     {
-        $this->bulkMode = !$this->bulkMode;
+        $this->bulkMode = ! $this->bulkMode;
         $this->reset(['bulkSubjects', 'bulkTeacher', 'bulkClasses', 'bulkIsGeneral']);
         $this->bulkIsGeneral = true;
     }
@@ -270,16 +286,16 @@ class AssignTeacher extends Component
 
         $this->bulkClasses[] = (int) $classId;
     }
-    
+
     public function toggleBulkSubject($subjectId)
     {
         if (in_array($subjectId, $this->bulkSubjects)) {
-            $this->bulkSubjects = array_values(array_filter($this->bulkSubjects, fn($id) => $id != $subjectId));
+            $this->bulkSubjects = array_values(array_filter($this->bulkSubjects, fn ($id) => $id != $subjectId));
         } else {
             $this->bulkSubjects[] = $subjectId;
         }
     }
-    
+
     public function updatedSelectedSubject()
     {
         $this->selectedClasses = [];
@@ -289,7 +305,7 @@ class AssignTeacher extends Component
     {
         $classes = $this->classOptionsQuery()->get();
 
-        if (!$this->selectedSubject) {
+        if (! $this->selectedSubject) {
             return $classes;
         }
 
@@ -298,7 +314,7 @@ class AssignTeacher extends Component
             ->with('classes')
             ->find((int) $this->selectedSubject);
 
-        if (!$subject) {
+        if (! $subject) {
             return collect();
         }
 
@@ -307,7 +323,7 @@ class AssignTeacher extends Component
             ->map(fn ($id) => (int) $id)
             ->all();
 
-        if ($subject->my_class_id && !in_array((int) $subject->my_class_id, $subjectClassIds, true)) {
+        if ($subject->my_class_id && ! in_array((int) $subject->my_class_id, $subjectClassIds, true)) {
             $subjectClassIds[] = (int) $subject->my_class_id;
         }
 
@@ -320,8 +336,8 @@ class AssignTeacher extends Component
             ->active()
             ->when($this->searchSubject, function ($query) {
                 $query->where(function ($q) {
-                    $q->where('name', 'like', '%' . $this->searchSubject . '%')
-                        ->orWhere('short_name', 'like', '%' . $this->searchSubject . '%');
+                    $q->where('name', 'like', '%'.$this->searchSubject.'%')
+                        ->orWhere('short_name', 'like', '%'.$this->searchSubject.'%');
                 });
             })
             ->with(['classes', 'teachers'])
@@ -333,7 +349,7 @@ class AssignTeacher extends Component
         return User::role('teacher')
             ->where('school_id', auth()->user()->school_id)
             ->when($this->searchTeacher, function ($query) {
-                $query->where('name', 'like', '%' . $this->searchTeacher . '%');
+                $query->where('name', 'like', '%'.$this->searchTeacher.'%');
             })
             ->orderBy('name');
     }
@@ -367,7 +383,7 @@ class AssignTeacher extends Component
 
     protected function getClassNameForCurrentSchool($classId): string
     {
-        if (!$classId) {
+        if (! $classId) {
             return 'all classes';
         }
 
@@ -397,7 +413,7 @@ class AssignTeacher extends Component
     {
         $classIds = $subject->classes->pluck('id')->map(fn ($id) => (int) $id)->all();
 
-        if ($subject->my_class_id && !in_array((int) $subject->my_class_id, $classIds, true)) {
+        if ($subject->my_class_id && ! in_array((int) $subject->my_class_id, $classIds, true)) {
             $classIds[] = (int) $subject->my_class_id;
         }
 
@@ -422,7 +438,7 @@ class AssignTeacher extends Component
             return implode(', ', $classNames);
         }
 
-        return count($classNames) . ' classes';
+        return count($classNames).' classes';
     }
 
     public function render()
@@ -437,7 +453,7 @@ class AssignTeacher extends Component
                     ['href' => route('dashboard'), 'text' => 'Dashboard'],
                     ['href' => route('subjects.index'), 'text' => 'Subjects'],
                     ['href' => route('subjects.assign-teacher'), 'text' => 'Assign Teacher', 'active' => true],
-                ]
+                ],
             ])
             ->title('Assign Teacher to Subjects');
     }

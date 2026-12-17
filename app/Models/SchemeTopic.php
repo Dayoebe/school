@@ -17,6 +17,13 @@ class SchemeTopic extends Model
 
     protected $casts = ['scheduled_for' => 'date', 'completed_at' => 'datetime'];
 
-    public function scheme() { return $this->belongsTo(SchemeOfWork::class, 'scheme_of_work_id'); }
-    public function completedBy() { return $this->belongsTo(User::class, 'completed_by'); }
+    public function scheme()
+    {
+        return $this->belongsTo(SchemeOfWork::class, 'scheme_of_work_id');
+    }
+
+    public function completedBy()
+    {
+        return $this->belongsTo(User::class, 'completed_by');
+    }
 }

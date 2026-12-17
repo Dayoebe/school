@@ -12,13 +12,13 @@
             @endif
 
             @if (session()->has('warning'))
-                <div class="mb-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
+                <div class="dashboard-section-heading mb-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
                     <i class="fas fa-triangle-exclamation mr-2"></i>{{ session('warning') }}
                 </div>
             @endif
 
             @if (session()->has('message'))
-                <div class="mb-3 rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-800 dark:border-green-800 dark:bg-green-900/30 dark:text-green-200">
+                <div class="dashboard-section-heading mb-3 rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-800 dark:border-green-800 dark:bg-green-900/30 dark:text-green-200">
                     <i class="fas fa-circle-check mr-2"></i>{{ session('message') }}
                 </div>
             @endif
@@ -36,7 +36,7 @@
                         <i class="fas fa-graduation-cap text-4xl"></i>
                     </div>
                 </div>
-                <h1 class="text-3xl md:text-4xl font-bold text-center mb-2">{{ $assessment->title }}</h1>
+                <h2 class="text-3xl md:text-4xl font-bold text-center mb-2">{{ $assessment->title }}</h2>
                 @if($assessment->description)
                 <p class="text-center text-blue-100 text-lg">{{ $assessment->description }}</p>
                 @endif
@@ -103,7 +103,7 @@
                         @endif
 
                         @if (session()->has('warning'))
-                            <div class="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
+                            <div class="dashboard-section-heading rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
                                 <i class="fas fa-triangle-exclamation mr-2"></i>{{ session('warning') }}
                             </div>
                         @endif
@@ -129,7 +129,7 @@
                     <div class="w-32 h-32 mx-auto bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm mb-6">
                         <i class="fas fa-hourglass-half text-7xl text-white"></i>
                     </div>
-                    <h1 class="text-4xl font-bold text-white mb-2">Exam Submitted</h1>
+                    <h2 class="text-4xl font-bold text-white mb-2">Exam Submitted</h2>
                     <p class="text-xl text-white/90">{{ $assessment->title }}</p>
                 </div>
             @else
@@ -138,9 +138,9 @@
                     <div class="w-32 h-32 mx-auto bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm mb-6">
                         <i class="fas {{ $results['passed'] ? 'fa-check-circle' : 'fa-times-circle' }} text-7xl text-white"></i>
                     </div>
-                    <h1 class="text-4xl font-bold text-white mb-2">
+                    <h2 class="text-4xl font-bold text-white mb-2">
                         {{ $results['passed'] ? 'Congratulations!' : 'Keep Trying!' }}
-                    </h1>
+                    </h2>
                     <p class="text-xl text-white/90">{{ $assessment->title }}</p>
                 </div>
             @endif
@@ -450,21 +450,6 @@
                                     <div class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{ $question['points'] ?? 1 }}</div>
                                 </div>
                             </div>
-
-                            {{-- Instruction --}}
-                            @if(!empty($question['explanation']))
-                            <div class="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 md:p-5 dark:border-amber-800 dark:bg-amber-900/20">
-                                <div class="mb-2 flex items-center gap-2 text-amber-900 dark:text-amber-200">
-                                    <i class="fas fa-circle-info text-amber-600 dark:text-amber-400"></i>
-                                    <span class="text-sm font-semibold uppercase tracking-[0.18em]">Instruction</span>
-                                </div>
-                                <div class="prose prose-base max-w-none text-amber-950 dark:prose-invert math-content whitespace-pre-line break-words leading-relaxed"
-                                     wire:key="instruction-{{ $question['id'] }}"
-                                     x-init="renderMathInElement($el)">
-                                    {!! \App\Support\SafeHtml::math($question['explanation']) !!}
-                                </div>
-                            </div>
-                            @endif
 
                             @if(!empty($question['question_media_url']))
                             <div class="mb-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5 dark:border-slate-700 dark:bg-slate-900/40">
@@ -950,6 +935,7 @@ function registerCbtExamAlpineComponents() {
         timerInterval: null,
         heartbeatInterval: null,
         navigationRequest: Promise.resolve(),
+        answerSaveQueue: Promise.resolve(),
         heartbeatInFlight: false,
         livewireListenersRegistered: false,
         startExamFeedbackTimeout: null,
@@ -1144,6 +1130,7 @@ function registerCbtExamAlpineComponents() {
                     }
 
                     try {
+                        await this.answerSaveQueue;
                         await this.$wire.call('submitExamWithAnswers', this.answerSnapshot);
                     } catch (error) {
                         this.submitFeedback = this.resolveSubmitClientErrorMessage(error);
@@ -1274,6 +1261,7 @@ function registerCbtExamAlpineComponents() {
             this.submitFeedback = '';
 
             try {
+                await this.answerSaveQueue;
                 await this.$wire.call('submitExamWithAnswers', this.answerSnapshot);
             } catch (error) {
                 this.submitFeedback = this.resolveSubmitClientErrorMessage(error);
@@ -1500,14 +1488,17 @@ function registerCbtExamAlpineComponents() {
 
                 this.broadcastTimerSync();
 
-                if (this.timeRemaining <= 30 || this.timeRemaining % 15 === 0) {
+                if (
+                    (this.timeRemaining > 30 && this.timeRemaining % 30 === 0)
+                    || (this.timeRemaining <= 30 && this.timeRemaining % 5 === 0)
+                ) {
                     this.syncWithServer();
                 }
             }, 1000);
 
             this.heartbeatInterval = setInterval(() => {
                 this.syncWithServer();
-            }, 15000);
+            }, 30000);
 
         },
 
@@ -1620,7 +1611,9 @@ function registerCbtExamAlpineComponents() {
             this.recordAnswer(questionId, answer);
 
             if (this.$wire && typeof this.$wire.call === 'function') {
-                this.$wire.call('saveAnswer', questionId, answer);
+                this.answerSaveQueue = this.answerSaveQueue
+                    .catch(() => undefined)
+                    .then(() => this.$wire.call('saveAnswer', questionId, answer));
             }
         },
 

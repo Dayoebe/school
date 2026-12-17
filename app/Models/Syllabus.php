@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -23,22 +23,35 @@ class Syllabus extends Model
 
     /**
      * Get the subject that owns the Syllabus.
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
      */
     public function subject(): BelongsTo
     {
         return $this->belongsTo(Subject::class);
     }
 
-    public function schoolClass(): BelongsTo { return $this->belongsTo(MyClass::class, 'my_class_id'); }
-    public function academicYear(): BelongsTo { return $this->belongsTo(AcademicYear::class); }
-    public function semester(): BelongsTo { return $this->belongsTo(Semester::class); }
-    public function teacher(): BelongsTo { return $this->belongsTo(User::class, 'teacher_id'); }
+    public function schoolClass(): BelongsTo
+    {
+        return $this->belongsTo(MyClass::class, 'my_class_id');
+    }
+
+    public function academicYear(): BelongsTo
+    {
+        return $this->belongsTo(AcademicYear::class);
+    }
+
+    public function semester(): BelongsTo
+    {
+        return $this->belongsTo(Semester::class);
+    }
+
+    public function teacher(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'teacher_id');
+    }
 
     public function scopeForSchool(Builder $query, ?int $schoolId): Builder
     {
-        if (!$schoolId) {
+        if (! $schoolId) {
             return $query->whereRaw('1 = 0');
         }
 
@@ -49,7 +62,7 @@ class Syllabus extends Model
 
     public function scopeForSemester(Builder $query, ?int $semesterId): Builder
     {
-        if (!$semesterId) {
+        if (! $semesterId) {
             return $query->whereRaw('1 = 0');
         }
 
@@ -58,7 +71,7 @@ class Syllabus extends Model
 
     public function scopeForClass(Builder $query, ?int $classId): Builder
     {
-        if (!$classId) {
+        if (! $classId) {
             return $query;
         }
 
