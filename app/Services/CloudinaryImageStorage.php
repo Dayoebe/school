@@ -84,8 +84,8 @@ class CloudinaryImageStorage
     public function folder(string $area, ?int $schoolId = null): string
     {
         $base = $area === 'gallery'
-            ? trim((string) config('services.cloudinary.folder', 'elites/gallery'), '/')
-            : trim((string) config('services.cloudinary.root_folder', 'elites'), '/') . '/' . trim($area, '/');
+            ? trim((string) config('services.cloudinary.folder', 'waterspring/gallery'), '/')
+            : trim((string) config('services.cloudinary.root_folder', 'waterspring'), '/') . '/' . trim($area, '/');
 
         if ($schoolId !== null && $schoolId > 0) {
             $base .= '/school-' . $schoolId;

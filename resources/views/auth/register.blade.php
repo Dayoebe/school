@@ -9,7 +9,7 @@
     $contactPhonePrimary = (string) data_get($settings, 'contact.phone_primary', '');
     $contactEmail = (string) data_get($settings, 'contact.email', '');
     $themeLogoUrl = trim((string) data_get($settings, 'theme.logo_url', ''));
-    $logoUrl = $themeLogoUrl !== '' ? $themeLogoUrl : asset(config('app.logo', 'logo.png'));
+    $logoUrl = $themeLogoUrl !== '' ? $themeLogoUrl : asset(config('app.logo', 'images/Elites/logo.png'));
 @endphp
 
 @section('content')
@@ -58,7 +58,7 @@
                             </p>
                             <p class="flex items-start gap-2">
                                 <i class="fas fa-circle-check mt-0.5 text-emerald-600"></i>
-                                <span>Your account will be secured with your password.</span>
+                                <span>Portal access begins only after administrator approval.</span>
                             </p>
                         </div>
                     </div>

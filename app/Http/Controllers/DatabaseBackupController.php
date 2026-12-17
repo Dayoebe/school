@@ -36,21 +36,42 @@ class DatabaseBackupController extends Controller
             };
         } catch (\Throwable $exception) {
             return response(
-                'Database export failed: ' . $exception->getMessage(),
+                'Database export failed: '.$exception->getMessage(),
                 500,
                 ['Content-Type' => 'text/plain; charset=UTF-8']
             );
         }
     }
 
-    private function downloadMysqlDump(array $connection, string $downloadName): Response
+    protected function downloadMysqlDump(array $connection, string $downloadName): Response
     {
-        $binary = $this->resolveCommandBinary('mysqldump');
-
         $connectionName = (string) config('database.default');
         $database = (string) data_get($connection, 'database', '');
         if ($database === '') {
             throw new RuntimeException('MySQL database name is missing.');
+        }
+
+        $binary = null;
+        $binaryErrors = [];
+        foreach (['mysqldump', 'mariadb-dump'] as $command) {
+            try {
+                $binary = $this->resolveCommandBinary($command);
+                break;
+            } catch (\Throwable $exception) {
+                $binaryErrors[] = $exception->getMessage();
+            }
+        }
+
+        if ($binary === null) {
+            // Managed application platforms often provide PHP and a remote
+            // database without installing MySQL client binaries. The PDO
+            // exporter below is intentionally available for that environment.
+            return $this->downloadMysqlDumpViaConnection(
+                $connectionName,
+                $database,
+                $downloadName,
+                implode(' ', $binaryErrors),
+            );
         }
 
         $temporaryDumpPath = $this->makeTemporaryDumpPath('sql');
@@ -76,6 +97,7 @@ class DatabaseBackupController extends Controller
             foreach ($attemptCommands as $command) {
                 try {
                     $this->runProcess($command, $environment);
+
                     return response()
                         ->download($temporaryDumpPath, $downloadName, ['Content-Type' => 'application/sql; charset=UTF-8'])
                         ->deleteFileAfterSend(true);
@@ -110,10 +132,10 @@ class DatabaseBackupController extends Controller
             '--format=plain',
             '--no-owner',
             '--no-privileges',
-            '--host=' . (string) data_get($connection, 'host', '127.0.0.1'),
-            '--port=' . (string) data_get($connection, 'port', '5432'),
-            '--username=' . (string) data_get($connection, 'username', ''),
-            '--file=' . $temporaryDumpPath,
+            '--host='.(string) data_get($connection, 'host', '127.0.0.1'),
+            '--port='.(string) data_get($connection, 'port', '5432'),
+            '--username='.(string) data_get($connection, 'username', ''),
+            '--file='.$temporaryDumpPath,
             $database,
         ];
 
@@ -141,23 +163,23 @@ class DatabaseBackupController extends Controller
             throw new RuntimeException('In-memory SQLite databases cannot be exported to file.');
         }
 
-        if (!str_starts_with($database, DIRECTORY_SEPARATOR)) {
+        if (! str_starts_with($database, DIRECTORY_SEPARATOR)) {
             $database = database_path($database);
         }
 
-        if (!File::exists($database)) {
+        if (! File::exists($database)) {
             throw new RuntimeException('SQLite database file not found.');
         }
 
         return response()->download($database, $downloadName);
     }
 
-    private function resolveCommandBinary(string $command): string
+    protected function resolveCommandBinary(string $command): string
     {
         $candidates = [
-            '/opt/lampp/bin/' . $command,
-            '/usr/bin/' . $command,
-            '/usr/local/bin/' . $command,
+            '/opt/lampp/bin/'.$command,
+            '/usr/bin/'.$command,
+            '/usr/local/bin/'.$command,
         ];
 
         foreach ($candidates as $candidate) {
@@ -187,20 +209,20 @@ class DatabaseBackupController extends Controller
         $process = new Process($command, null, $environment, null, 600);
         $process->run();
 
-        if (!$process->isSuccessful()) {
+        if (! $process->isSuccessful()) {
             throw new RuntimeException(trim($process->getErrorOutput()) ?: 'Unknown process failure.');
         }
     }
 
     private function makeTemporaryDumpPath(string $extension): string
     {
-        $path = tempnam(sys_get_temp_dir(), 'elites-db-');
+        $path = tempnam(sys_get_temp_dir(), 'Elites-db-');
         if ($path === false) {
             throw new RuntimeException('Unable to create temporary file for database export.');
         }
 
-        $targetPath = $path . '.' . $extension;
-        if (!@rename($path, $targetPath)) {
+        $targetPath = $path.'.'.$extension;
+        if (! @rename($path, $targetPath)) {
             @unlink($path);
             throw new RuntimeException('Unable to prepare temporary database export file.');
         }
@@ -242,19 +264,19 @@ class DatabaseBackupController extends Controller
             '--lock-tables=false',
             '--triggers',
             '--default-character-set=utf8mb4',
-            '--user=' . (string) data_get($connection, 'username', ''),
-            '--result-file=' . $temporaryDumpPath,
+            '--user='.(string) data_get($connection, 'username', ''),
+            '--result-file='.$temporaryDumpPath,
         ];
 
         if ($socketPath !== null) {
-            $command[] = '--socket=' . $socketPath;
+            $command[] = '--socket='.$socketPath;
             $command[] = '--protocol=SOCKET';
         } else {
             $host = $hostOverride !== null && $hostOverride !== ''
                 ? $hostOverride
                 : (string) data_get($connection, 'host', '127.0.0.1');
-            $command[] = '--host=' . $host;
-            $command[] = '--port=' . (string) data_get($connection, 'port', '3306');
+            $command[] = '--host='.$host;
+            $command[] = '--port='.(string) data_get($connection, 'port', '3306');
         }
 
         $command[] = $database;
@@ -262,7 +284,7 @@ class DatabaseBackupController extends Controller
         return $command;
     }
 
-    private function downloadMysqlDumpViaConnection(
+    protected function downloadMysqlDumpViaConnection(
         string $connectionName,
         string $databaseName,
         string $downloadName,
@@ -273,10 +295,10 @@ class DatabaseBackupController extends Controller
             $pdo = $connection->getPdo();
 
             echo "-- Elites SQL dump\n";
-            echo '-- Generated at: ' . now()->toDateTimeString() . "\n";
-            echo '-- Database: `' . str_replace('`', '``', $databaseName) . "`\n";
+            echo '-- Generated at: '.now()->toDateTimeString()."\n";
+            echo '-- Database: `'.str_replace('`', '``', $databaseName)."`\n";
             if ($dumpCommandError !== null && $dumpCommandError !== '') {
-                echo '-- Note: Generated using PHP fallback because mysqldump failed: ' . str_replace(["\r", "\n"], ' ', $dumpCommandError) . "\n";
+                echo '-- Note: Generated using PHP fallback because mysqldump failed: '.str_replace(["\r", "\n"], ' ', $dumpCommandError)."\n";
             }
             echo "\nSET FOREIGN_KEY_CHECKS=0;\n\n";
 
@@ -286,32 +308,33 @@ class DatabaseBackupController extends Controller
                 $tableName = $rowValues[0] ?? null;
                 $tableType = strtoupper((string) ($rowValues[1] ?? 'BASE TABLE'));
 
-                if (!is_string($tableName) || $tableName === '') {
+                if (! is_string($tableName) || $tableName === '') {
                     continue;
                 }
 
                 $escapedTableName = str_replace('`', '``', $tableName);
 
                 if ($tableType === 'VIEW') {
-                    $viewRow = (array) $connection->selectOne('SHOW CREATE VIEW `' . $escapedTableName . '`');
+                    $viewRow = (array) $connection->selectOne('SHOW CREATE VIEW `'.$escapedTableName.'`');
                     $viewCreateSql = (string) ($viewRow['Create View'] ?? array_values($viewRow)[1] ?? '');
                     if ($viewCreateSql !== '') {
-                        echo 'DROP VIEW IF EXISTS `' . $escapedTableName . "`;\n";
-                        echo $viewCreateSql . ";\n\n";
+                        echo 'DROP VIEW IF EXISTS `'.$escapedTableName."`;\n";
+                        echo $viewCreateSql.";\n\n";
                     }
+
                     continue;
                 }
 
-                $createRow = (array) $connection->selectOne('SHOW CREATE TABLE `' . $escapedTableName . '`');
+                $createRow = (array) $connection->selectOne('SHOW CREATE TABLE `'.$escapedTableName.'`');
                 $createSql = (string) ($createRow['Create Table'] ?? array_values($createRow)[1] ?? '');
                 if ($createSql === '') {
                     continue;
                 }
 
-                echo "--\n-- Table structure for `" . $escapedTableName . "`\n--\n";
-                echo 'DROP TABLE IF EXISTS `' . $escapedTableName . "`;\n";
-                echo $createSql . ";\n\n";
-                echo "-- Data for `" . $escapedTableName . "`\n";
+                echo "--\n-- Table structure for `".$escapedTableName."`\n--\n";
+                echo 'DROP TABLE IF EXISTS `'.$escapedTableName."`;\n";
+                echo $createSql.";\n\n";
+                echo '-- Data for `'.$escapedTableName."`\n";
 
                 $columns = null;
                 $valueBatch = [];
@@ -321,7 +344,7 @@ class DatabaseBackupController extends Controller
                         $columns = array_keys($recordData);
                     }
 
-                    $valueBatch[] = '(' . implode(', ', array_map(fn ($value): string => $this->quoteSqlValue($pdo, $value), $recordData)) . ')';
+                    $valueBatch[] = '('.implode(', ', array_map(fn ($value): string => $this->quoteSqlValue($pdo, $value), $recordData)).')';
                     if (count($valueBatch) >= 200) {
                         $this->writeInsertBatch($escapedTableName, $columns, $valueBatch);
                         $valueBatch = [];
@@ -365,11 +388,11 @@ class DatabaseBackupController extends Controller
     private function writeInsertBatch(string $tableName, array $columns, array $valueBatch): void
     {
         $escapedColumns = array_map(
-            static fn (string $column): string => '`' . str_replace('`', '``', $column) . '`',
+            static fn (string $column): string => '`'.str_replace('`', '``', $column).'`',
             $columns
         );
 
-        echo 'INSERT INTO `' . $tableName . '` (' . implode(', ', $escapedColumns) . ") VALUES\n";
+        echo 'INSERT INTO `'.$tableName.'` ('.implode(', ', $escapedColumns).") VALUES\n";
         echo implode(",\n", $valueBatch);
         echo ";\n";
     }

@@ -13,13 +13,13 @@ class RestrictTeacherPortalAccess
 
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->is('livewire/*')) {
+        if ($request->is('livewire/*', 'student-life/house-points')) {
             return $next($request);
         }
 
         $user = $request->user();
 
-        if (!$this->isRestrictedTeacherPortalUser($user)) {
+        if (! $this->isRestrictedTeacherPortalUser($user)) {
             return $next($request);
         }
 

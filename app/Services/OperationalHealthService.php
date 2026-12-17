@@ -42,15 +42,12 @@ class OperationalHealthService
     private function schedulerCheck(): array
     {
         $lastSeen = (int) Cache::get(self::SCHEDULER_HEARTBEAT_KEY, 0);
-        $age = $lastSeen > 0 ? max(0, now()->timestamp - $lastSeen) : null;
-        $healthy = $age !== null
-            && $age <= (int) config('operations.health.scheduler_grace_seconds');
+        $age = $lastSeen > 0 ? now()->timestamp - $lastSeen : null;
+        $healthy = $age !== null && $age <= config('operations.health.scheduler_grace_seconds');
 
         return [
             'healthy' => $healthy,
-            'message' => $healthy
-                ? 'Scheduler heartbeat is current.'
-                : 'Scheduler heartbeat is missing or stale.',
+            'message' => $healthy ? 'Scheduler heartbeat is current.' : 'Scheduler heartbeat is missing or stale.',
             'age_seconds' => $age,
         ];
     }
@@ -65,9 +62,9 @@ class OperationalHealthService
         $failed = (int) DB::table('failed_jobs')->count();
         $oldestCreatedAt = DB::table('jobs')->min('created_at');
         $oldestAge = $oldestCreatedAt ? max(0, now()->timestamp - (int) $oldestCreatedAt) : 0;
-        $healthy = $pending <= (int) config('operations.health.queue_pending_warning')
-            && $failed < (int) config('operations.health.failed_jobs_warning')
-            && $oldestAge <= (int) config('operations.health.queue_oldest_warning_seconds');
+        $healthy = $pending <= config('operations.health.queue_pending_warning')
+            && $failed < config('operations.health.failed_jobs_warning')
+            && $oldestAge <= config('operations.health.queue_oldest_warning_seconds');
 
         return [
             'healthy' => $healthy,

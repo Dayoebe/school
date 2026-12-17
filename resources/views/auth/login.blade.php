@@ -9,7 +9,7 @@
     $contactPhonePrimary = (string) data_get($settings, 'contact.phone_primary', '');
     $contactEmail = (string) data_get($settings, 'contact.email', '');
     $themeLogoUrl = trim((string) data_get($settings, 'theme.logo_url', ''));
-    $logoUrl = $themeLogoUrl !== '' ? $themeLogoUrl : asset(config('app.logo', 'logo.png'));
+    $logoUrl = $themeLogoUrl !== '' ? $themeLogoUrl : asset(config('app.logo', 'images/Elites/logo.png'));
 
     $portalHighlights = [
         'Secure login for parents, teachers, and students',
@@ -96,7 +96,7 @@
                             <div class="relative">
                                 <p class="text-xs font-bold uppercase tracking-wider text-red-300">Account Login</p>
                                 <h2 class="mt-2 text-2xl font-black text-white">Sign In</h2>
-                                <p class="mt-1 text-sm text-slate-200">Use your email and password to continue.</p>
+                                <p class="mt-1 text-sm text-slate-200">Use your email or username and password to continue.</p>
                             </div>
                         </div>
 
@@ -122,16 +122,16 @@
                                 @csrf
 
                                 <div>
-                                    <label for="email" class="mb-2 block text-sm font-bold text-slate-700">Email Address</label>
+                                    <label for="login" class="mb-2 block text-sm font-bold text-slate-700">Email or Username</label>
                                     <input
-                                        id="email"
-                                        name="email"
-                                        type="email"
-                                        value="{{ old('email') }}"
-                                        autocomplete="email"
+                                        id="login"
+                                        name="login"
+                                        type="text"
+                                        value="{{ old('login', old('email')) }}"
+                                        autocomplete="username"
                                         required
                                         class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 shadow-sm transition focus:border-red-400 focus:outline-none focus:ring-4 focus:ring-red-100"
-                                        placeholder="you@example.com"
+                                        placeholder="you@example.com or your username"
                                     >
                                 </div>
 
@@ -175,13 +175,12 @@
                                     </a>
                                 </div>
 
-
-                                    <button
+                                <button
                                     type="submit"
                                     class="site-primary-bg w-full rounded-xl px-5 py-3 text-sm font-bold text-white transition hover:opacity-90"
                                 >
                                     Sign In to Portal
-                                </button> 
+                                </button>
                             </form>
 
                             <div class="mt-5 border-t border-slate-200 pt-4 text-center text-sm text-slate-600">
