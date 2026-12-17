@@ -5,15 +5,17 @@ namespace App\Livewire\Staff;
 use App\Models\StaffDepartment;
 use App\Models\StaffProfile;
 use App\Models\User;
+use App\Services\CloudinaryImageStorage;
 use App\Support\Username;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
 class ManageStaffDirectory extends Component
 {
-    use WithPagination;
+    use WithFileUploads, WithPagination;
 
     public string $search = '';
 
@@ -30,6 +32,10 @@ class ManageStaffDirectory extends Component
     public string $email = '';
 
     public string $password = '';
+
+    public $profile_photo = null;
+
+    public ?string $currentProfilePhotoUrl = null;
 
     public string $departmentId = '';
 
@@ -70,6 +76,8 @@ class ManageStaffDirectory extends Component
         $this->userId = $user->id;
         $this->profileId = $profile?->id;
         $this->name = $user->name;
+        $this->profile_photo = null;
+        $this->currentProfilePhotoUrl = $user->profile_photo_url;
         $this->username = (string) $user->username;
         $this->email = $user->email;
         $this->departmentId = (string) $profile?->staff_department_id;
@@ -97,18 +105,35 @@ class ManageStaffDirectory extends Component
         $this->validate(['name' => 'required|string|max:255', 'username' => Username::rules($this->userId), 'email' => ['required', 'email', Rule::unique('users')->ignore($this->userId)],
             'password' => [$this->userId ? 'nullable' : 'required', 'string'], 'departmentId' => ['nullable', Rule::exists('staff_departments', 'id')->where('school_id', $schoolId)],
             'jobTitle' => 'required|string|max:100', 'bio' => 'nullable|string|max:5000', 'qualifications' => 'nullable|string|max:3000',
-            'responsibilities' => 'nullable|string|max:3000', 'joinedOn' => 'nullable|date', 'displayOrder' => 'integer|min:0']);
-        DB::transaction(function () use ($schoolId): void {
+            'responsibilities' => 'nullable|string|max:3000', 'joinedOn' => 'nullable|date', 'displayOrder' => 'integer|min:0',
+            'profile_photo' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:2048']);
+
+        $profilePhotoPath = null;
+        if ($this->profile_photo) {
+            $profilePhotoPath = app(CloudinaryImageStorage::class)->upload(
+                $this->profile_photo,
+                CloudinaryImageStorage::STAFF_FOLDER
+            );
+        }
+
+        DB::transaction(function () use ($schoolId, $profilePhotoPath): void {
             if ($this->userId) {
                 $user = $this->staffQuery()->findOrFail($this->userId);
                 $data = ['name' => $this->name, 'username' => $this->username, 'email' => $this->email];
                 if ($this->password !== '') {
                     $data['password'] = $this->password;
                 }
+                if ($profilePhotoPath) {
+                    $data['profile_photo_path'] = $profilePhotoPath;
+                }
                 $user->update($data);
                 $profile = $user->staffProfile ?? new StaffProfile(['school_id' => $schoolId, 'user_id' => $user->id]);
             } else {
-                $user = User::create(['name' => $this->name, 'username' => $this->username, 'email' => $this->email, 'password' => $this->password, 'school_id' => $schoolId]);
+                $userData = ['name' => $this->name, 'username' => $this->username, 'email' => $this->email, 'password' => $this->password, 'school_id' => $schoolId];
+                if ($profilePhotoPath) {
+                    $userData['profile_photo_path'] = $profilePhotoPath;
+                }
+                $user = User::create($userData);
                 $user->assignRole('user');
                 $profile = new StaffProfile(['school_id' => $schoolId, 'user_id' => $user->id]);
             }
@@ -130,7 +155,7 @@ class ManageStaffDirectory extends Component
 
     public function resetForm(): void
     {
-        $this->reset(['showForm', 'profileId', 'userId', 'name', 'username', 'email', 'password', 'departmentId', 'jobTitle', 'bio', 'qualifications', 'responsibilities', 'joinedOn', 'displayOrder']);
+        $this->reset(['showForm', 'profileId', 'userId', 'name', 'username', 'email', 'password', 'profile_photo', 'currentProfilePhotoUrl', 'departmentId', 'jobTitle', 'bio', 'qualifications', 'responsibilities', 'joinedOn', 'displayOrder']);
         $this->isPublic = true;
         $this->resetValidation();
     }

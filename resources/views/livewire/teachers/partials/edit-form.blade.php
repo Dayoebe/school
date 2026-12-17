@@ -73,6 +73,20 @@
                 @error('birthday') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
             </div>
 
+            <div class="md:col-span-2">
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Profile Photo</label>
+                <input type="file" wire:model="profile_photo" accept="image/jpeg,image/png,image/webp"
+                       class="w-full rounded-lg border-2 border-gray-300 p-3 focus:ring-2 focus:ring-amber-500">
+                <p class="mt-1 text-xs text-gray-500">JPEG, PNG or WebP; maximum 2 MB. Stored in Cloudinary.</p>
+                @error('profile_photo') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
+                <div wire:loading wire:target="profile_photo" class="mt-2 text-xs text-gray-500">Uploading photo…</div>
+                @if ($profile_photo)
+                    <img src="{{ $profile_photo->temporaryUrl() }}" alt="New teacher profile photo preview" class="mt-3 h-24 w-24 rounded-lg object-cover">
+                @elseif ($currentProfilePhotoUrl)
+                    <img src="{{ $currentProfilePhotoUrl }}" alt="{{ $name }} profile photo" class="mt-3 h-24 w-24 rounded-lg object-cover">
+                @endif
+            </div>
+
             <!-- Additional Information -->
             <div class="md:col-span-2 mt-4">
                 <h4 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">Additional Information</h4>
@@ -134,7 +148,7 @@
                     class="px-6 py-2.5 border-2 border-gray-300 text-gray-700 font-semibold rounded-lg hover:bg-gray-100">
                 Cancel
             </button>
-            <button type="submit" 
+            <button type="submit" wire:loading.attr="disabled" wire:target="profile_photo"
                     class="px-6 py-2.5 bg-gradient-to-r from-yellow-600 to-orange-600 text-white font-semibold rounded-lg hover:from-yellow-700 hover:to-orange-700 shadow-lg">
                 <i class="fas fa-save mr-2"></i>Update Teacher
             </button>

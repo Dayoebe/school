@@ -176,7 +176,9 @@ class ProfileController extends Controller
             $storage = app(CloudinaryImageStorage::class);
             $newPath = $storage->upload(
                 $request->file('profile_photo'),
-                $storage->folder('profile-photos', $actor->school_id)
+                $actor->staffProfile()->exists() || $actor->hasAnyRole(['teacher', 'admin', 'super-admin', 'super_admin'])
+                    ? CloudinaryImageStorage::STAFF_FOLDER
+                    : $storage->folder('profile-photos', $actor->school_id)
             );
 
             $oldProfilePhotoPath = $actor->profile_photo_path;

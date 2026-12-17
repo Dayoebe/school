@@ -150,7 +150,7 @@ class ManageAdmins extends Component
                 $storage = app(CloudinaryImageStorage::class);
                 $data['profile_photo_path'] = $storage->upload(
                     $this->profile_photo,
-                    $storage->folder('profile-photos', auth()->user()->school_id)
+                    CloudinaryImageStorage::STAFF_FOLDER
                 );
             }
 
@@ -206,7 +206,7 @@ class ManageAdmins extends Component
                 $storage = app(CloudinaryImageStorage::class);
                 $data['profile_photo_path'] = $storage->upload(
                     $this->profile_photo,
-                    $storage->folder('profile-photos', auth()->user()->school_id)
+                    CloudinaryImageStorage::STAFF_FOLDER
                 );
             }
 

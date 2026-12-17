@@ -56,6 +56,18 @@
                     @error('password') <p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p> @enderror
                 </div>
                 <div>
+                    <label for="staff-profile-photo" class="mb-1 block text-sm font-semibold text-slate-700">Profile photo</label>
+                    <input id="staff-profile-photo" type="file" wire:model="profile_photo" accept="image/jpeg,image/png,image/webp" class="w-full rounded-xl border border-slate-300 p-2.5">
+                    <p class="mt-1 text-xs text-slate-500">JPEG, PNG or WebP; maximum 2 MB. Stored in Cloudinary.</p>
+                    @error('profile_photo') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    <div wire:loading wire:target="profile_photo" class="mt-2 text-xs font-semibold text-slate-500">Uploading photo…</div>
+                    @if ($profile_photo)
+                        <img src="{{ $profile_photo->temporaryUrl() }}" alt="New staff profile photo preview" class="mt-3 h-20 w-20 rounded-xl object-cover">
+                    @elseif ($currentProfilePhotoUrl)
+                        <img src="{{ $currentProfilePhotoUrl }}" alt="{{ $name }} profile photo" class="mt-3 h-20 w-20 rounded-xl object-cover">
+                    @endif
+                </div>
+                <div>
                     <label for="staff-department" class="mb-1 block text-sm font-semibold text-slate-700">Department</label>
                     <select id="staff-department" wire:model="departmentId" @class(['w-full rounded-xl', 'border-slate-300' => ! $errors->has('departmentId'), 'border-red-500 ring-1 ring-red-500' => $errors->has('departmentId')]) aria-invalid="{{ $errors->has('departmentId') ? 'true' : 'false' }}">
                         <option value="">No department selected</option>
@@ -113,7 +125,7 @@
             @endif
 
             <div class="mt-5 text-right">
-                <button wire:click="save" class="rounded-xl bg-red-600 px-6 py-3 font-bold text-white">Save staff profile</button>
+                <button wire:click="save" wire:loading.attr="disabled" wire:target="profile_photo" class="rounded-xl bg-red-600 px-6 py-3 font-bold text-white">Save staff profile</button>
             </div>
         </section>
     @endif

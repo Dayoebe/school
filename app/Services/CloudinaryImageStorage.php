@@ -9,6 +9,8 @@ use RuntimeException;
 
 class CloudinaryImageStorage
 {
+    public const STAFF_FOLDER = 'elites/staff';
+
     public function upload(UploadedFile $file, string $folder): string
     {
         $path = $file->getRealPath();

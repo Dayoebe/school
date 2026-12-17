@@ -4,6 +4,7 @@ namespace App\Livewire\Teachers;
 
 use App\Models\StaffDepartment;
 use App\Models\User;
+use App\Services\CloudinaryImageStorage;
 use App\Support\Username;
 use Carbon\Carbon;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -61,6 +62,8 @@ class ManageTeachers extends Component
 
     public $profile_photo = null;
 
+    public ?string $currentProfilePhotoUrl = null;
+
     protected $queryString = [
         'mode' => ['except' => 'list'],
         'search' => ['except' => ''],
@@ -96,6 +99,8 @@ class ManageTeachers extends Component
 
         $this->authorize('update', [$teacher, 'teacher']);
         $this->password = '';
+        $this->profile_photo = null;
+        $this->currentProfilePhotoUrl = $teacher->profile_photo_url;
 
         $this->fill([
             'name' => $teacher->name,
@@ -133,10 +138,11 @@ class ManageTeachers extends Component
             'nationality' => 'nullable|string|max:100',
             'state' => 'nullable|string|max:100',
             'city' => 'nullable|string|max:100',
+            'profile_photo' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:2048',
         ]);
 
         DB::transaction(function () {
-            $user = User::create([
+            $userData = [
                 'name' => trim($this->name),
                 'username' => $this->username,
                 'email' => filled($this->email) ? trim($this->email) : null,
@@ -152,7 +158,16 @@ class ManageTeachers extends Component
                 'state' => filled($this->state) ? trim($this->state) : null,
                 'city' => filled($this->city) ? trim($this->city) : null,
                 'school_id' => auth()->user()->school_id,
-            ]);
+            ];
+
+            if ($this->profile_photo) {
+                $userData['profile_photo_path'] = app(CloudinaryImageStorage::class)->upload(
+                    $this->profile_photo,
+                    CloudinaryImageStorage::STAFF_FOLDER
+                );
+            }
+
+            $user = User::create($userData);
 
             $user->assignRole('teacher');
             StaffDepartment::ensureDefaultsForSchool((int) $user->school_id);
@@ -187,10 +202,11 @@ class ManageTeachers extends Component
             'nationality' => 'nullable|string|max:100',
             'state' => 'nullable|string|max:100',
             'city' => 'nullable|string|max:100',
+            'profile_photo' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:2048',
         ]);
 
         DB::transaction(function () use ($teacher) {
-            $teacher->update([
+            $teacherData = [
                 'name' => trim($this->name),
                 'username' => $this->username,
                 'email' => filled($this->email) ? trim($this->email) : null,
@@ -204,7 +220,16 @@ class ManageTeachers extends Component
                 'nationality' => filled($this->nationality) ? trim($this->nationality) : null,
                 'state' => filled($this->state) ? trim($this->state) : null,
                 'city' => filled($this->city) ? trim($this->city) : null,
-            ]);
+            ];
+
+            if ($this->profile_photo) {
+                $teacherData['profile_photo_path'] = app(CloudinaryImageStorage::class)->upload(
+                    $this->profile_photo,
+                    CloudinaryImageStorage::STAFF_FOLDER
+                );
+            }
+
+            $teacher->update($teacherData);
 
             if ($this->password) {
                 $teacher->update([
@@ -255,7 +280,7 @@ class ManageTeachers extends Component
         $this->reset([
             'teacherId', 'name', 'username', 'email', 'password', 'gender', 'birthday',
             'phone', 'address', 'blood_group', 'religion', 'nationality',
-            'state', 'city',
+            'state', 'city', 'profile_photo', 'currentProfilePhotoUrl',
         ]);
     }
 
