@@ -6,6 +6,7 @@ use App\Models\Club;
 use App\Models\GalleryCategory;
 use App\Models\School;
 use App\Models\StaffProfile;
+use App\Models\User;
 use App\Support\SiteSettings;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
@@ -24,8 +25,17 @@ class PageController extends Controller
             fn () => $this->publicClubs()->limit(6)->get(),
             collect()
         );
+        $statistics = $this->publicContent(function (): array {
+            $schoolId = $this->publicSchool()?->id ?? 0;
 
-        return view('livewire.site.home', compact('clubs'));
+            return [
+                'students' => User::query()->where('school_id', $schoolId)->role('student')->count(),
+                'teachers' => User::query()->where('school_id', $schoolId)->role('teacher')->count(),
+                'clubs' => $this->publicClubs()->count(),
+            ];
+        }, ['students' => 0, 'teachers' => 0, 'clubs' => 0]);
+
+        return view('livewire.site.home', compact('clubs', 'statistics'));
     }
 
     public function about()

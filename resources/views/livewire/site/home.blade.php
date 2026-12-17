@@ -61,7 +61,7 @@
                     <template x-for="stat in stats" :key="stat.label">
                         <div class="animate__animated animate__fadeInUp rounded-xl border border-white/20 p-3 text-white backdrop-blur-sm" :class="stat.cardClass">
                             <p class="text-xl font-black sm:text-2xl" :class="stat.valueClass">
-                                <span x-text="stat.current"></span><span x-text="stat.suffix"></span>
+                                <span x-text="stat.prefix"></span><span x-text="stat.current"></span><span x-text="stat.suffix"></span>
                             </p>
                             <p class="mt-1 text-xs text-slate-200" x-text="stat.label"></p>
                         </div>
@@ -314,10 +314,10 @@
                 testimonialIndex: 0,
                 testimonialTimer: null,
                 stats: [
-                    { label: 'Students', target: 1200, current: 0, suffix: '+', cardClass: 'bg-red-500/15', valueClass: 'text-red-200' },
-                    { label: 'Certified Teachers', target: 85, current: 0, suffix: '+', cardClass: 'bg-orange-500/15', valueClass: 'text-orange-200' },
-                    { label: 'Clubs & Activities', target: 24, current: 0, suffix: '', cardClass: 'bg-amber-500/15', valueClass: 'text-amber-200' },
-                    { label: 'Exam Success Rate', target: 98, current: 0, suffix: '%', cardClass: 'bg-yellow-500/15', valueClass: 'text-yellow-200' }
+                    { label: 'Students', target: @js($statistics['students']), current: 0, prefix: '+', suffix: '', cardClass: 'bg-red-500/15', valueClass: 'text-red-200' },
+                    { label: 'Certified Teachers', target: @js($statistics['teachers']), current: 0, prefix: '+', suffix: '', cardClass: 'bg-orange-500/15', valueClass: 'text-orange-200' },
+                    { label: 'Clubs & Activities', target: @js($statistics['clubs']), current: 0, prefix: '+', suffix: '', cardClass: 'bg-amber-500/15', valueClass: 'text-amber-200' },
+                    { label: 'Exam Success Rate', target: 98, current: 0, prefix: '', suffix: '%', cardClass: 'bg-yellow-500/15', valueClass: 'text-yellow-200' }
                 ],
                 colorPalette: [
                     { name: 'red', class: 'bg-red-100 text-red-700' },
