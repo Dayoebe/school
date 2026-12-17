@@ -194,23 +194,23 @@
                                             </th>
                                             <th scope="col"
                                                 class="px-6 py-3 text-center text-xs font-medium text-indigo-700 uppercase tracking-wider">
-                                                CA1
+                                                CA 1 (10)
                                             </th>
                                             <th scope="col"
                                                 class="px-6 py-3 text-center text-xs font-medium text-indigo-700 uppercase tracking-wider">
-                                                CA2
+                                                CA 2 (10)
                                             </th>
                                             <th scope="col"
                                                 class="px-6 py-3 text-center text-xs font-medium text-indigo-700 uppercase tracking-wider">
-                                                CA3
+                                                CA 3 (10)
                                             </th>
                                             <th scope="col"
                                                 class="px-6 py-3 text-center text-xs font-medium text-indigo-700 uppercase tracking-wider">
-                                                CA4
+                                                CA 4 (10)
                                             </th>
                                             <th scope="col"
                                                 class="px-6 py-3 text-center text-xs font-medium text-indigo-700 uppercase tracking-wider">
-                                                Exam
+                                                Exam (60)
                                             </th>
                                             <th scope="col"
                                                 class="px-6 py-3 text-center text-xs font-medium text-indigo-700 uppercase tracking-wider">

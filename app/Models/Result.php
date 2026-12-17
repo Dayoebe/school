@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Services\AuditTrail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
 
 class Result extends Model
 {
@@ -14,6 +16,14 @@ class Result extends Model
         'ca2_score',
         'ca3_score',
         'ca4_score',
+    ];
+
+    public const SCORE_MAXIMUMS = [
+        'ca1_score' => 10,
+        'ca2_score' => 10,
+        'ca3_score' => 10,
+        'ca4_score' => 10,
+        'exam_score' => 60,
     ];
 
     protected $fillable = [
@@ -38,13 +48,70 @@ class Result extends Model
 
         static::creating(function ($result) {
             self::validateSubjectEnrollment($result);
+            self::validateAndCalculateScores($result);
         });
 
         static::updating(function ($result) {
             if ($result->isDirty(['student_record_id', 'subject_id'])) {
                 self::validateSubjectEnrollment($result);
             }
+
+            self::validateAndCalculateScores($result);
         });
+
+        static::created(fn (self $result) => $result->recordMarkAudit('marks.created', []));
+        static::updated(function (self $result): void {
+            $fields = array_intersect(array_keys($result->getChanges()), self::auditedFields());
+            if ($fields !== []) {
+                $result->recordMarkAudit('marks.updated', $fields);
+            }
+        });
+        static::deleted(fn (self $result) => $result->recordMarkAudit('marks.deleted', self::auditedFields()));
+    }
+
+    public static function calculateTotal(mixed $ca1, mixed $ca2, mixed $ca3, mixed $ca4, mixed $exam): float
+    {
+        return round(
+            (float) ($ca1 ?? 0)
+            + (float) ($ca2 ?? 0)
+            + (float) ($ca3 ?? 0)
+            + (float) ($ca4 ?? 0)
+            + (float) ($exam ?? 0),
+            2
+        );
+    }
+
+    protected static function validateAndCalculateScores(Result $result): void
+    {
+        $labels = [
+            'ca1_score' => 'CA 1',
+            'ca2_score' => 'CA 2',
+            'ca3_score' => 'CA 3',
+            'ca4_score' => 'CA 4',
+            'exam_score' => 'Exam',
+        ];
+
+        foreach (self::SCORE_MAXIMUMS as $column => $maximum) {
+            $score = $result->{$column};
+
+            if ($score === null || $score === '') {
+                continue;
+            }
+
+            if (! is_numeric($score) || (float) $score < 0 || (float) $score > $maximum) {
+                throw ValidationException::withMessages([
+                    $column => "{$labels[$column]} score must be between 0 and {$maximum}.",
+                ]);
+            }
+        }
+
+        $result->total_score = self::calculateTotal(
+            $result->ca1_score,
+            $result->ca2_score,
+            $result->ca3_score,
+            $result->ca4_score,
+            $result->exam_score
+        );
     }
 
     protected static function validateSubjectEnrollment($result)
@@ -75,22 +142,6 @@ class Result extends Model
             'academic_year_id' => 'required|exists:academic_years,id',
             'semester_id' => 'required|exists:semesters,id',
         ];
-    }
-
-    /**
-     * Return Elite's four continuous-assessment scores in their display order.
-     *
-     * Null scores are omitted because an assessment may not have been entered yet;
-     * valid zero scores must remain visible to result consumers.
-     *
-     * @return array<int, int|float|string>
-     */
-    public function continuousAssessmentScores(): array
-    {
-        return array_values(array_filter(
-            array_map(fn (string $field) => $this->getAttribute($field), self::CONTINUOUS_ASSESSMENT_FIELDS),
-            static fn ($score) => $score !== null,
-        ));
     }
 
     public static function validateSubjectAssignment(StudentRecord $student, Subject $subject)
@@ -148,5 +199,53 @@ class Result extends Model
     {
         return $this->belongsTo(StudentRecord::class, 'student_record_id')
             ->withoutGlobalScope('notGraduated');
+    }
+
+    public function continuousAssessmentScores(): array
+    {
+        return collect(self::CONTINUOUS_ASSESSMENT_FIELDS)
+            ->map(fn (string $field) => $this->getAttribute($field))
+            ->filter(fn (mixed $score) => $score !== null)
+            ->values()
+            ->all();
+    }
+
+    private static function auditedFields(): array
+    {
+        return ['ca1_score', 'ca2_score', 'ca3_score', 'ca4_score', 'exam_score', 'total_score', 'teacher_comment', 'approved'];
+    }
+
+    private function recordMarkAudit(string $event, array $fields): void
+    {
+        $this->loadMissing(['studentRecord.user', 'subject']);
+        $student = $this->studentRecord?->user;
+        $selectedFields = $fields === [] ? self::auditedFields() : $fields;
+        $oldValues = $event === 'marks.created' ? null : collect($selectedFields)
+            ->mapWithKeys(fn (string $field) => [$field => $this->getRawOriginal($field)])
+            ->all();
+        $newValues = $event === 'marks.deleted' ? null : collect($selectedFields)
+            ->mapWithKeys(fn (string $field) => [$field => $this->getAttribute($field)])
+            ->all();
+
+        app(AuditTrail::class)->record(
+            $student?->school_id,
+            'results',
+            $event,
+            match ($event) {
+                'marks.created' => 'Result marks were entered.',
+                'marks.deleted' => 'A result record was deleted.',
+                default => 'Result marks or approval details were changed.',
+            },
+            $this,
+            $oldValues,
+            $newValues,
+            [
+                'student_record_id' => $this->student_record_id,
+                'subject_id' => $this->subject_id,
+                'academic_year_id' => $this->academic_year_id,
+                'semester_id' => $this->semester_id,
+            ],
+            subjectLabel: trim(($student?->name ?: 'Student').' · '.($this->subject?->name ?: 'Subject')),
+        );
     }
 }

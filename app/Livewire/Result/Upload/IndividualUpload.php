@@ -2,37 +2,57 @@
 
 namespace App\Livewire\Result\Upload;
 
-use Livewire\Component;
-use Livewire\Attributes\On;
-use App\Models\{AcademicYear, StudentRecord, Subject, Result, TermReport, MyClass, Section, Semester};
-use App\Traits\RestrictsTeacherResultUploads;
-use App\Support\StudentPeriodActivity;
+use App\Models\AcademicYear;
+use App\Models\MyClass;
+use App\Models\Result;
+use App\Models\Section;
+use App\Models\Semester;
+use App\Models\StudentRecord;
+use App\Models\Subject;
+use App\Models\TermReport;
 use App\Support\ClassExamActivity;
+use App\Support\StudentPeriodActivity;
+use App\Traits\RestrictsTeacherResultUploads;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\On;
+use Livewire\Component;
 
 class IndividualUpload extends Component
 {
     use RestrictsTeacherResultUploads;
 
     public $academicYearId;
+
     public $semesterId;
+
     public $selectedClass;
+
     public $selectedSection;
+
     public $selectedStudent;
+
     public $loadedClassId;
-    
+
     // Student data
     public $studentRecord;
+
     public $subjects = [];
+
     public $results = [];
-    
+
     // Term report data
     public $presentDays;
+
     public $absentDays;
+
     public $overallTeacherComment;
+
     public $principalComment;
+
     public $psychomotorScores = [];
+
     public $affectiveScores = [];
+
     public $coCurricularScores = [];
 
     public function mount()
@@ -41,7 +61,7 @@ class IndividualUpload extends Component
 
         $this->academicYearId = $school?->academic_year_id;
         $this->semesterId = $school?->semester_id;
-        
+
         $this->initializeScores();
     }
 
@@ -55,7 +75,7 @@ class IndividualUpload extends Component
 
     public function updatedSelectedClass()
     {
-        if ($this->selectedClass && !$this->currentUserCanUploadResultClass($this->selectedClass, $this->academicYearId)) {
+        if ($this->selectedClass && ! $this->currentUserCanUploadResultClass($this->selectedClass, $this->academicYearId)) {
             $this->selectedClass = null;
             $this->dispatch('error', 'You can only upload results for classes assigned to you.');
         }
@@ -72,39 +92,43 @@ class IndividualUpload extends Component
 
     public function loadStudent()
     {
-        if (!$this->selectedStudent) {
+        if (! $this->selectedStudent) {
             $this->dispatch('error', 'Please select a student');
+
             return;
         }
 
         $school = auth()->user()?->school;
 
-        if (!$this->academicYearId) {
+        if (! $this->academicYearId) {
             $this->academicYearId = $school?->academic_year_id;
         }
 
-        if (!$this->academicYearId) {
+        if (! $this->academicYearId) {
             $this->dispatch('error', 'No active academic session is configured. Ask an admin to set the current academic session first.');
+
             return;
         }
 
-        if (!$this->semesterId && $school?->semester_id) {
+        if (! $this->semesterId && $school?->semester_id) {
             $this->semesterId = Semester::where('id', $school->semester_id)
                 ->where('academic_year_id', $this->academicYearId)
                 ->where('school_id', auth()->user()->school_id)
                 ->value('id');
         }
 
-        if (!$this->semesterId) {
+        if (! $this->semesterId) {
             $this->dispatch('error', 'No active term is configured for this academic session. Ask an admin to set the current term first.');
+
             return;
         }
 
         $academicYearValid = AcademicYear::where('id', $this->academicYearId)
             ->where('school_id', auth()->user()->school_id)
             ->exists();
-        if (!$academicYearValid) {
+        if (! $academicYearValid) {
             $this->dispatch('error', 'Selected academic year is not in your current school.');
+
             return;
         }
 
@@ -112,8 +136,9 @@ class IndividualUpload extends Component
             ->where('academic_year_id', $this->academicYearId)
             ->where('school_id', auth()->user()->school_id)
             ->exists();
-        if (!$semesterValid) {
+        if (! $semesterValid) {
             $this->dispatch('error', 'Selected term is not in your current school.');
+
             return;
         }
 
@@ -127,23 +152,26 @@ class IndividualUpload extends Component
             if ($participation) {
                 $label = $participation->examination_name ?: str_replace('_', ' ', $participation->status);
                 $this->dispatch('error', "Internal result upload is disabled for this class: {$label}. {$participation->reason}");
+
                 return;
             }
         }
 
         try {
-            if ($this->selectedClass && !$this->currentUserCanUploadResultClass($this->selectedClass, $this->academicYearId)) {
+            if ($this->selectedClass && ! $this->currentUserCanUploadResultClass($this->selectedClass, $this->academicYearId)) {
                 $this->dispatch('error', 'You can only upload results for classes assigned to you.');
+
                 return;
             }
 
-            if (!$this->currentUserCanUploadResultStudent(
+            if (! $this->currentUserCanUploadResultStudent(
                 $this->selectedStudent,
                 $this->selectedClass,
                 $this->academicYearId,
                 $this->selectedSection
             )) {
                 $this->dispatch('error', 'You can only load students from classes assigned to you.');
+
                 return;
             }
 
@@ -155,13 +183,15 @@ class IndividualUpload extends Component
                 })
                 ->findOrFail($this->selectedStudent);
 
-            if ($this->selectedClass && !$this->classBelongsToCurrentSchool($this->selectedClass)) {
+            if ($this->selectedClass && ! $this->classBelongsToCurrentSchool($this->selectedClass)) {
                 $this->dispatch('error', 'Selected class is not in your current school.');
+
                 return;
             }
 
-            if ($this->selectedSection && !$this->sectionBelongsToCurrentSchoolClass($this->selectedSection, $this->selectedClass ?: $this->studentRecord->my_class_id)) {
+            if ($this->selectedSection && ! $this->sectionBelongsToCurrentSchoolClass($this->selectedSection, $this->selectedClass ?: $this->studentRecord->my_class_id)) {
                 $this->dispatch('error', 'Selected section is not valid for your current school/class.');
+
                 return;
             }
 
@@ -171,21 +201,23 @@ class IndividualUpload extends Component
                 ->where('academic_year_id', $this->academicYearId)
                 ->first();
 
-            if (!$yearRecord) {
+            if (! $yearRecord) {
                 $fallbackClassId = $this->selectedClass ?: $this->studentRecord->my_class_id;
                 $fallbackSectionId = $this->selectedSection ?: $this->studentRecord->section_id;
 
-                if (!$fallbackClassId) {
+                if (! $fallbackClassId) {
                     $this->dispatch('error', 'Student has no class record for this academic year.');
+
                     return;
                 }
 
-                if (!$this->classBelongsToCurrentSchool($fallbackClassId)) {
+                if (! $this->classBelongsToCurrentSchool($fallbackClassId)) {
                     $this->dispatch('error', 'Student class does not belong to your current school.');
+
                     return;
                 }
 
-                if ($fallbackSectionId && !$this->sectionBelongsToCurrentSchoolClass($fallbackSectionId, $fallbackClassId)) {
+                if ($fallbackSectionId && ! $this->sectionBelongsToCurrentSchoolClass($fallbackSectionId, $fallbackClassId)) {
                     $fallbackSectionId = null;
                 }
 
@@ -210,8 +242,9 @@ class IndividualUpload extends Component
 
             // Get class from academic year record (fallback to selected/current class)
             $classId = $yearRecord->my_class_id ?: $this->selectedClass ?: $this->studentRecord->my_class_id;
-            if (!$this->classBelongsToCurrentSchool($classId)) {
+            if (! $this->classBelongsToCurrentSchool($classId)) {
                 $this->dispatch('error', 'Class for this student is not in your current school.');
+
                 return;
             }
 
@@ -228,7 +261,7 @@ class IndividualUpload extends Component
                     $belongsToClass = (int) $subject->my_class_id === (int) $classId
                         || $subject->classes->contains('id', (int) $classId);
 
-                    if (!$belongsToClass) {
+                    if (! $belongsToClass) {
                         return false;
                     }
 
@@ -263,14 +296,14 @@ class IndividualUpload extends Component
                 ->whereIn('id', $visibleSubjectIds)
                 ->sortBy('name')
                 ->values();
-    
+
             // Load existing results
             $existingResults = Result::where('student_record_id', $this->selectedStudent)
                 ->where('academic_year_id', $this->academicYearId)
                 ->where('semester_id', $this->semesterId)
                 ->get()
                 ->keyBy('subject_id');
-    
+
             // Initialize results array
             foreach ($this->subjects as $subject) {
                 $existing = $existingResults->get($subject->id);
@@ -283,74 +316,80 @@ class IndividualUpload extends Component
                     'comment' => $existing?->teacher_comment ?? '',
                 ];
             }
-    
+
             // Load term report
             $termReport = TermReport::where('student_record_id', $this->selectedStudent)
                 ->where('academic_year_id', $this->academicYearId)
                 ->where('semester_id', $this->semesterId)
                 ->first();
-    
+
             if ($termReport) {
                 $this->presentDays = $termReport->present_days;
                 $this->absentDays = $termReport->absent_days;
                 $this->overallTeacherComment = $termReport->class_teacher_comment;
                 $this->principalComment = $termReport->principal_comment;
-                
+
                 // Decode JSON properly
-                $this->psychomotorScores = is_string($termReport->psychomotor_traits) 
-                    ? json_decode($termReport->psychomotor_traits, true) 
+                $this->psychomotorScores = is_string($termReport->psychomotor_traits)
+                    ? json_decode($termReport->psychomotor_traits, true)
                     : ($termReport->psychomotor_traits ?? $this->getDefaultPsychomotorScores());
-                    
+
                 $this->affectiveScores = is_string($termReport->affective_traits)
                     ? json_decode($termReport->affective_traits, true)
                     : ($termReport->affective_traits ?? $this->getDefaultAffectiveScores());
-                    
+
                 $this->coCurricularScores = is_string($termReport->co_curricular_activities)
                     ? json_decode($termReport->co_curricular_activities, true)
                     : ($termReport->co_curricular_activities ?? $this->getDefaultCoCurricularScores());
             } else {
                 $this->initializeScores();
             }
-    
+
             if ($this->subjects->isEmpty()) {
                 $this->dispatch('error', 'Student loaded, but no assigned subjects were found. Assign subjects to this student/class first.');
             } else {
                 $this->dispatch('success', 'Student loaded successfully');
             }
-    
+
         } catch (\Exception $e) {
-            \Log::error('Load student error: ' . $e->getMessage(), [
+            \Log::error('Load student error: '.$e->getMessage(), [
                 'student_id' => $this->selectedStudent,
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
-            $this->dispatch('error', 'Failed to load student: ' . $e->getMessage());
+            $this->dispatch('error', 'Failed to load student: '.$e->getMessage());
             $this->studentRecord = null;
             $this->loadedClassId = null;
         }
     }
+
     public function updatedResults($value, $key)
     {
         // Parse the key to get subject ID and field
         $parts = explode('.', $key);
-        if (count($parts) !== 2) return;
-        
+        if (count($parts) !== 2) {
+            return;
+        }
+
         [$subjectId, $field] = $parts;
-        
+
         // Only auto-save score fields, not comments
-        if (!in_array($field, ['ca1_score', 'ca2_score', 'ca3_score', 'ca4_score', 'exam_score'])) {
+        if (! in_array($field, ['ca1_score', 'ca2_score', 'ca3_score', 'ca4_score', 'exam_score'])) {
             return;
         }
 
         try {
             // Validate the score
-            if (in_array($field, ['ca1_score', 'ca2_score', 'ca3_score', 'ca4_score'])) {
+            if (in_array($field, Result::CONTINUOUS_ASSESSMENT_FIELDS, true)) {
                 if ($value !== null && $value !== '' && ($value < 0 || $value > 10)) {
-                    $this->dispatch('error', 'CA scores must be between 0 and 10');
+                    $label = strtoupper(str_replace('_score', '', $field));
+                    $this->dispatch('error', "{$label} score must be between 0 and 10");
+
                     return;
                 }
             } elseif ($field === 'exam_score') {
                 if ($value !== null && $value !== '' && ($value < 0 || $value > 60)) {
                     $this->dispatch('error', 'Exam score must be between 0 and 60');
+
                     return;
                 }
             }
@@ -359,14 +398,16 @@ class IndividualUpload extends Component
             $this->saveIndividualScore($subjectId, $field, $value);
 
         } catch (\Exception $e) {
-            $this->dispatch('error', 'Validation error: ' . $e->getMessage());
+            $this->dispatch('error', 'Validation error: '.$e->getMessage());
         }
     }
 
     protected function saveIndividualScore($subjectId, $field, $value)
     {
-        if (!$this->studentRecord) return;
-    
+        if (! $this->studentRecord) {
+            return;
+        }
+
         try {
             DB::beginTransaction();
 
@@ -374,13 +415,13 @@ class IndividualUpload extends Component
             $subjectId = (int) $subjectId;
 
             if (
-                !$this->currentUserCanUploadResultStudent(
+                ! $this->currentUserCanUploadResultStudent(
                     $this->studentRecord->id,
                     $classId,
                     $this->academicYearId,
                     $this->selectedSection
                 ) ||
-                !$this->currentUserCanUploadResultSubject($subjectId, $classId, $this->academicYearId)
+                ! $this->currentUserCanUploadResultSubject($subjectId, $classId, $this->academicYearId)
             ) {
                 DB::rollBack();
                 \Log::warning('Blocked unauthorized individual result upload attempt', [
@@ -389,28 +430,30 @@ class IndividualUpload extends Component
                     'subject_id' => $subjectId,
                     'class_id' => $classId,
                 ]);
+
                 return;
             }
-    
+
             // ✅ VALIDATION: Check if student is enrolled in subject
             $isEnrolled = $this->studentRecord->studentSubjects()
                 ->where('subject_id', $subjectId)
                 ->exists();
-    
-            if (!$isEnrolled) {
+
+            if (! $isEnrolled) {
                 DB::rollBack();
                 $subject = Subject::query()->find($subjectId);
                 \Log::warning('Attempted to save result for non-enrolled subject', [
                     'student_id' => $this->studentRecord->id,
                     'subject_id' => $subjectId,
-                    'subject_name' => $subject?->name
+                    'subject_name' => $subject?->name,
                 ]);
+
                 return;
             }
-    
+
             // Get all current scores for this subject
             $data = $this->results[$subjectId] ?? [];
-            
+
             // Calculate total
             $ca1 = (int) ($data['ca1_score'] ?? 0);
             $ca2 = (int) ($data['ca2_score'] ?? 0);
@@ -418,7 +461,7 @@ class IndividualUpload extends Component
             $ca4 = (int) ($data['ca4_score'] ?? 0);
             $exam = (int) ($data['exam_score'] ?? 0);
             $total = $ca1 + $ca2 + $ca3 + $ca4 + $exam;
-    
+
             Result::updateOrCreate(
                 [
                     'student_record_id' => $this->studentRecord->id,
@@ -437,23 +480,25 @@ class IndividualUpload extends Component
                     'approved' => false,
                 ]
             );
-    
+
             DB::commit();
-    
+
         } catch (\Exception $e) {
             DB::rollBack();
-            \Log::error('Auto-save individual score error: ' . $e->getMessage(), [
+            \Log::error('Auto-save individual score error: '.$e->getMessage(), [
                 'student_id' => $this->studentRecord->id,
                 'subject_id' => $subjectId,
                 'field' => $field,
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
         }
     }
+
     public function saveAll()
     {
-        if (!$this->studentRecord) {
+        if (! $this->studentRecord) {
             $this->dispatch('error', 'No student loaded');
+
             return;
         }
 
@@ -464,7 +509,7 @@ class IndividualUpload extends Component
         $canEditPrincipalComment = $this->currentUserCanEditPrincipalResultComment();
 
         if (
-            !$this->currentUserCanUploadResultStudent(
+            ! $this->currentUserCanUploadResultStudent(
                 $this->studentRecord->id,
                 $classId,
                 $this->academicYearId,
@@ -472,12 +517,13 @@ class IndividualUpload extends Component
             )
         ) {
             $this->dispatch('error', 'You can only upload results for students in your assigned classes.');
+
             return;
         }
-    
+
         try {
             DB::beginTransaction();
-    
+
             $savedSubjects = 0;
             $errors = [];
             $allowedSubjectIds = $this->accessibleResultUploadSubjectsQuery($classId, $this->academicYearId)
@@ -487,36 +533,38 @@ class IndividualUpload extends Component
                 ->pluck('subjects.id')
                 ->map(fn ($id) => (int) $id)
                 ->all();
-            
+
             // ✅ PRE-VALIDATE: Get all subjects student is enrolled in
             $enrolledSubjectIds = $this->studentRecord->studentSubjects()
                 ->pluck('subject_id')
                 ->toArray();
-            
+
             // Save all results
             foreach ($this->subjects as $subject) {
-                if (!in_array((int) $subject->id, $allowedSubjectIds, true)) {
-                    $errors[] = $subject->name . ' - You are not assigned to upload this subject for the selected class';
+                if (! in_array((int) $subject->id, $allowedSubjectIds, true)) {
+                    $errors[] = $subject->name.' - You are not assigned to upload this subject for the selected class';
+
                     continue;
                 }
 
                 // ✅ SKIP if student not enrolled in this subject
-                if (!in_array($subject->id, $enrolledSubjectIds)) {
-                    $errors[] = $subject->name . ' - Student not enrolled';
+                if (! in_array($subject->id, $enrolledSubjectIds)) {
+                    $errors[] = $subject->name.' - Student not enrolled';
+
                     continue;
                 }
-                
+
                 $data = $this->results[$subject->id] ?? [];
-                
+
                 $ca1 = (int) ($data['ca1_score'] ?? 0);
                 $ca2 = (int) ($data['ca2_score'] ?? 0);
                 $ca3 = (int) ($data['ca3_score'] ?? 0);
                 $ca4 = (int) ($data['ca4_score'] ?? 0);
                 $exam = (int) ($data['exam_score'] ?? 0);
                 $total = $ca1 + $ca2 + $ca3 + $ca4 + $exam;
-    
+
                 // Only save if there's actual data
-                if ($total > 0 || !empty($data['comment'])) {
+                if ($total > 0 || ! empty($data['comment'])) {
                     try {
                         Result::updateOrCreate(
                             [
@@ -538,11 +586,11 @@ class IndividualUpload extends Component
                         );
                         $savedSubjects++;
                     } catch (\Exception $e) {
-                        $errors[] = $subject->name . ' - ' . $e->getMessage();
+                        $errors[] = $subject->name.' - '.$e->getMessage();
                     }
                 }
             }
-    
+
             $termReportPayload = [];
 
             if ($canManageClassTeacherReport) {
@@ -570,12 +618,12 @@ class IndividualUpload extends Component
                     $termReportPayload
                 );
             }
-    
+
             DB::commit();
-            
+
             // Prepare feedback message
             $studentName = $this->studentRecord->user->name;
-            
+
             if (empty($errors)) {
                 session()->flash('success', "Results saved successfully for {$studentName}! ({$savedSubjects} subjects)");
             } else {
@@ -585,18 +633,19 @@ class IndividualUpload extends Component
             }
 
             $this->dispatch('result-upload-saved');
-            
+
             return redirect()->route('result');
-            
+
         } catch (\Exception $e) {
             DB::rollBack();
-            \Log::error('Save all error: ' . $e->getMessage(), [
+            \Log::error('Save all error: '.$e->getMessage(), [
                 'student_id' => $this->studentRecord->id,
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
-            $this->dispatch('error', 'Failed to save: ' . $e->getMessage());
+            $this->dispatch('error', 'Failed to save: '.$e->getMessage());
         }
     }
+
     protected function initializeScores()
     {
         $this->psychomotorScores = $this->getDefaultPsychomotorScores();
@@ -621,7 +670,7 @@ class IndividualUpload extends Component
 
     protected function classBelongsToCurrentSchool($classId): bool
     {
-        if (!$classId) {
+        if (! $classId) {
             return false;
         }
 
@@ -634,7 +683,7 @@ class IndividualUpload extends Component
 
     protected function sectionBelongsToCurrentSchoolClass($sectionId, $classId): bool
     {
-        if (!$sectionId || !$classId) {
+        if (! $sectionId || ! $classId) {
             return false;
         }
 
@@ -701,7 +750,7 @@ class IndividualUpload extends Component
 
     protected function syncMissingAcademicYearRecords($studentRecordIds): void
     {
-        if (!$this->academicYearId || !$this->selectedClass || $studentRecordIds->isEmpty()) {
+        if (! $this->academicYearId || ! $this->selectedClass || $studentRecordIds->isEmpty()) {
             return;
         }
 
@@ -766,7 +815,7 @@ class IndividualUpload extends Component
                     ->get();
             }
         }
-    
+
         return view('livewire.result.upload.individual-upload', compact(
             'classes',
             'sections',
@@ -777,7 +826,7 @@ class IndividualUpload extends Component
         ))
             ->layout('layouts.result', [
                 'title' => 'Individual Result Upload',
-                'page_heading' => 'Individual Result Upload'
+                'page_heading' => 'Individual Result Upload',
             ]);
     }
 }

@@ -2,28 +2,42 @@
 
 namespace App\Livewire\Result\Upload;
 
-use Livewire\Component;
-use Livewire\Attributes\On;
-use App\Models\{AcademicYear, StudentRecord, Subject, Result, MyClass, Section, Semester};
-use App\Traits\RestrictsTeacherResultUploads;
-use App\Support\StudentPeriodActivity;
+use App\Models\AcademicYear;
+use App\Models\MyClass;
+use App\Models\Result;
+use App\Models\Section;
+use App\Models\Semester;
+use App\Models\StudentRecord;
+use App\Models\Subject;
 use App\Support\ClassExamActivity;
+use App\Support\StudentPeriodActivity;
+use App\Traits\RestrictsTeacherResultUploads;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\On;
+use Livewire\Component;
 
 class BulkUpload extends Component
 {
     use RestrictsTeacherResultUploads;
 
     public $academicYearId;
+
     public $semesterId;
+
     public $selectedClass;
+
     public $selectedSection;
+
     public $selectedSubject;
 
     public $subjects = [];
+
     public $students;
+
     public $bulkResults = [];
+
     public $isSaving = false;
+
     public $hasAnyError = false; // ADD THIS
 
     public function mount()
@@ -52,7 +66,7 @@ class BulkUpload extends Component
         $this->subjects = collect();
 
         if ($this->selectedClass) {
-            if (!$this->currentUserCanUploadResultClass($this->selectedClass, $this->academicYearId)) {
+            if (! $this->currentUserCanUploadResultClass($this->selectedClass, $this->academicYearId)) {
                 $this->selectedClass = null;
                 $this->dispatch('error', 'You can only upload results for classes assigned to you.');
             } else {
@@ -69,49 +83,55 @@ class BulkUpload extends Component
 
     public function loadStudents()
     {
-        if (!$this->selectedClass || !$this->selectedSubject) {
+        if (! $this->selectedClass || ! $this->selectedSubject) {
             $this->dispatch('error', 'Please select both class and subject');
+
             return;
         }
 
         $school = auth()->user()?->school;
 
-        if (!$this->academicYearId) {
+        if (! $this->academicYearId) {
             $this->academicYearId = $school?->academic_year_id;
         }
 
-        if (!$this->academicYearId) {
+        if (! $this->academicYearId) {
             $this->dispatch('error', 'No active academic session is configured. Ask an admin to set the current academic session first.');
+
             return;
         }
 
-        if (!$this->semesterId && $school?->semester_id) {
+        if (! $this->semesterId && $school?->semester_id) {
             $this->semesterId = Semester::where('id', $school->semester_id)
                 ->where('academic_year_id', $this->academicYearId)
                 ->where('school_id', auth()->user()->school_id)
                 ->value('id');
         }
 
-        if (!$this->semesterId) {
+        if (! $this->semesterId) {
             $this->dispatch('error', 'No active term is configured for this academic session. Ask an admin to set the current term first.');
+
             return;
         }
 
-        if (!$this->currentUserCanUploadResultClass($this->selectedClass, $this->academicYearId)) {
+        if (! $this->currentUserCanUploadResultClass($this->selectedClass, $this->academicYearId)) {
             $this->dispatch('error', 'You can only upload results for classes assigned to you.');
+
             return;
         }
 
-        if ($this->selectedSection && !$this->sectionBelongsToCurrentSchoolClass($this->selectedSection, $this->selectedClass)) {
+        if ($this->selectedSection && ! $this->sectionBelongsToCurrentSchoolClass($this->selectedSection, $this->selectedClass)) {
             $this->dispatch('error', 'Selected section is not valid for your current school/class.');
+
             return;
         }
 
         $academicYearValid = AcademicYear::where('id', $this->academicYearId)
             ->where('school_id', auth()->user()->school_id)
             ->exists();
-        if (!$academicYearValid) {
+        if (! $academicYearValid) {
             $this->dispatch('error', 'Selected academic year is not in your current school.');
+
             return;
         }
 
@@ -119,8 +139,9 @@ class BulkUpload extends Component
             ->where('academic_year_id', $this->academicYearId)
             ->where('school_id', auth()->user()->school_id)
             ->exists();
-        if (!$semesterValid) {
+        if (! $semesterValid) {
             $this->dispatch('error', 'Selected term is not in your current school.');
+
             return;
         }
 
@@ -134,12 +155,14 @@ class BulkUpload extends Component
             $label = $participation->examination_name ?: str_replace('_', ' ', $participation->status);
             $this->dispatch('error', "Internal result upload is disabled for this class: {$label}. {$participation->reason}");
             $this->students = collect();
+
             return;
         }
 
-        if (!$this->currentUserCanUploadResultSubject($this->selectedSubject, $this->selectedClass, $this->academicYearId)) {
+        if (! $this->currentUserCanUploadResultSubject($this->selectedSubject, $this->selectedClass, $this->academicYearId)) {
             $this->dispatch('error', 'You can only upload results for subjects assigned to you in this class.');
             $this->students = collect();
+
             return;
         }
 
@@ -148,6 +171,7 @@ class BulkUpload extends Component
         if ($studentRecordIds->isEmpty()) {
             $this->dispatch('error', 'No students found for this class in current academic year');
             $this->students = collect();
+
             return;
         }
 
@@ -159,28 +183,29 @@ class BulkUpload extends Component
 
         $studentsQuery = StudentRecord::withoutGlobalScope('notGraduated')
             ->whereIn('student_records.id', $studentRecordIds)
-            ->whereHas('user', fn($q) => $q->where('school_id', auth()->user()->school_id)->whereNull('deleted_at'))
+            ->whereHas('user', fn ($q) => $q->where('school_id', auth()->user()->school_id)->whereNull('deleted_at'))
             ->with([
-                'user' => function($query) {
+                'user' => function ($query) {
                     $query->where('school_id', auth()->user()->school_id)
                         ->whereNull('deleted_at');
-                }, 
-                'myClass', 
+                },
+                'myClass',
                 'section',
-                'studentSubjects' => function($query) {
+                'studentSubjects' => function ($query) {
                     $query->where('subject_id', $this->selectedSubject);
-                }
+                },
             ])
             ->orderByName();
 
-        if (!$classWideSubject) {
-            $studentsQuery->whereHas('studentSubjects', fn($q) => $q->where('subject_id', $this->selectedSubject));
+        if (! $classWideSubject) {
+            $studentsQuery->whereHas('studentSubjects', fn ($q) => $q->where('subject_id', $this->selectedSubject));
         }
 
         $this->students = $studentsQuery->get();
 
         if ($this->students->isEmpty()) {
             $this->dispatch('error', 'No students enrolled in this subject');
+
             return;
         }
 
@@ -216,16 +241,17 @@ class BulkUpload extends Component
     public function checkForErrors()
     {
         $this->hasAnyError = false;
-        
+
         foreach ($this->bulkResults as $studentId => $data) {
             $ca1 = (int) ($data['ca1_score'] ?? 0);
             $ca2 = (int) ($data['ca2_score'] ?? 0);
             $ca3 = (int) ($data['ca3_score'] ?? 0);
             $ca4 = (int) ($data['ca4_score'] ?? 0);
             $exam = (int) ($data['exam_score'] ?? 0);
-            
+
             if ($ca1 > 10 || $ca2 > 10 || $ca3 > 10 || $ca4 > 10 || $exam > 60) {
                 $this->hasAnyError = true;
+
                 return; // Found an error, no need to continue
             }
         }
@@ -235,24 +261,26 @@ class BulkUpload extends Component
     {
         // Split the key into parts safely
         $parts = explode('.', $key);
-        
+
         // In updatedBulkResults, key format is "studentId.field"
         if (count($parts) !== 2) {
             return;
         }
-        
+
         [$studentId, $field] = $parts;
-    
+
         // Validate individual field
-        if (in_array($field, ['ca1_score', 'ca2_score', 'ca3_score', 'ca4_score'])) {
+        if (in_array($field, Result::CONTINUOUS_ASSESSMENT_FIELDS, true)) {
             $this->validate(["bulkResults.$studentId.$field" => 'nullable|numeric|min:0|max:10']);
         } elseif ($field === 'exam_score') {
             $this->validate(["bulkResults.$studentId.$field" => 'nullable|numeric|min:0|max:60']);
+        } else {
+            return;
         }
-    
+
         // Auto-save individual field
         $this->saveIndividualField($studentId, $field, $value);
-        
+
         // Check for errors after updating
         $this->checkForErrors(); // ADD THIS
     }
@@ -263,8 +291,8 @@ class BulkUpload extends Component
             DB::beginTransaction();
 
             if (
-                !$this->currentUserCanUploadResultSubject($this->selectedSubject, $this->selectedClass, $this->academicYearId) ||
-                !$this->currentUserCanUploadResultStudent($studentId, $this->selectedClass, $this->academicYearId, $this->selectedSection)
+                ! $this->currentUserCanUploadResultSubject($this->selectedSubject, $this->selectedClass, $this->academicYearId) ||
+                ! $this->currentUserCanUploadResultStudent($studentId, $this->selectedClass, $this->academicYearId, $this->selectedSection)
             ) {
                 DB::rollBack();
                 \Log::warning('Blocked unauthorized bulk field upload attempt', [
@@ -273,32 +301,36 @@ class BulkUpload extends Component
                     'subject_id' => $this->selectedSubject,
                     'class_id' => $this->selectedClass,
                 ]);
+
                 return;
             }
-    
+
             // Validate student is enrolled in the subject
             $student = $this->getStudentRecordForCurrentSchool($studentId);
-            if (!$student) {
+            if (! $student) {
                 DB::rollBack();
+
                 return;
             }
-    
+
             $isEnrolled = $student->studentSubjects()
                 ->where('subject_id', $this->selectedSubject)
                 ->exists();
-    
-            if (!$isEnrolled) {
+
+            if (! $isEnrolled) {
                 DB::rollBack();
                 \Log::warning("Attempted to save result for student {$studentId} not enrolled in subject {$this->selectedSubject}");
+
                 return;
             }
-    
+
             // Validate student has academic year record
-            if (!$this->ensureAcademicYearRecord($studentId, $student)) {
+            if (! $this->ensureAcademicYearRecord($studentId, $student)) {
                 DB::rollBack();
+
                 return;
             }
-    
+
             // Calculate total
             $data = $this->bulkResults[$studentId];
             $ca1 = (int) ($data['ca1_score'] ?? 0);
@@ -307,7 +339,7 @@ class BulkUpload extends Component
             $ca4 = (int) ($data['ca4_score'] ?? 0);
             $exam = (int) ($data['exam_score'] ?? 0);
             $total = $ca1 + $ca2 + $ca3 + $ca4 + $exam;
-    
+
             Result::updateOrCreate(
                 [
                     'student_record_id' => $studentId,
@@ -326,64 +358,69 @@ class BulkUpload extends Component
                     'approved' => false,
                 ]
             );
-    
+
             DB::commit();
         } catch (\Exception $e) {
             DB::rollBack();
-            \Log::error('Bulk field save error: ' . $e->getMessage());
+            \Log::error('Bulk field save error: '.$e->getMessage());
         }
     }
+
     public function saveAll()
     {
         $this->isSaving = true;
 
         if (
-            !$this->currentUserCanUploadResultClass($this->selectedClass, $this->academicYearId) ||
-            !$this->currentUserCanUploadResultSubject($this->selectedSubject, $this->selectedClass, $this->academicYearId)
+            ! $this->currentUserCanUploadResultClass($this->selectedClass, $this->academicYearId) ||
+            ! $this->currentUserCanUploadResultSubject($this->selectedSubject, $this->selectedClass, $this->academicYearId)
         ) {
             session()->flash('error', 'You can only upload results for your assigned class and subject.');
             $this->isSaving = false;
+
             return redirect()->route('result');
         }
-    
+
         try {
             DB::beginTransaction();
-    
+
             $savedCount = 0;
             $errors = [];
-    
+
             // Validate all students are still enrolled in this subject
             $enrolledStudentIds = StudentRecord::withoutGlobalScope('notGraduated')
                 ->whereIn('id', array_keys($this->bulkResults))
-                ->whereHas('user', fn($q) => $q->where('school_id', auth()->user()->school_id)->whereNull('deleted_at'))
-                ->whereHas('studentSubjects', fn($q) => $q->where('subject_id', $this->selectedSubject))
+                ->whereHas('user', fn ($q) => $q->where('school_id', auth()->user()->school_id)->whereNull('deleted_at'))
+                ->whereHas('studentSubjects', fn ($q) => $q->where('subject_id', $this->selectedSubject))
                 ->pluck('id')
                 ->toArray();
-    
+
             foreach ($this->bulkResults as $studentId => $data) {
                 try {
-                    if (!$this->currentUserCanUploadResultStudent($studentId, $this->selectedClass, $this->academicYearId, $this->selectedSection)) {
+                    if (! $this->currentUserCanUploadResultStudent($studentId, $this->selectedClass, $this->academicYearId, $this->selectedSection)) {
                         $student = $this->getStudentRecordForCurrentSchool($studentId);
-                        $errors[] = ($student?->user?->name ?? "Student {$studentId}") . ' - Not in your assigned class';
+                        $errors[] = ($student?->user?->name ?? "Student {$studentId}").' - Not in your assigned class';
+
                         continue;
                     }
 
                     // Check if student is enrolled in the subject
-                    if (!in_array($studentId, $enrolledStudentIds)) {
+                    if (! in_array($studentId, $enrolledStudentIds)) {
                         $student = $this->getStudentRecordForCurrentSchool($studentId);
                         $subjectName = Subject::query()
                             ->find($this->selectedSubject)?->name ?? 'this subject';
-                        $errors[] = ($student?->user?->name ?? "Student {$studentId}") . " - Not enrolled in {$subjectName}";
+                        $errors[] = ($student?->user?->name ?? "Student {$studentId}")." - Not enrolled in {$subjectName}";
+
                         continue;
                     }
-    
+
                     // Validate student record exists for this academic year
-                    if (!$this->ensureAcademicYearRecord($studentId)) {
+                    if (! $this->ensureAcademicYearRecord($studentId)) {
                         $student = $this->getStudentRecordForCurrentSchool($studentId);
-                        $errors[] = ($student?->user?->name ?? "Student {$studentId}") . ' - No academic year record';
+                        $errors[] = ($student?->user?->name ?? "Student {$studentId}").' - No academic year record';
+
                         continue;
                     }
-    
+
                     // Calculate total
                     $ca1 = (int) ($data['ca1_score'] ?? 0);
                     $ca2 = (int) ($data['ca2_score'] ?? 0);
@@ -391,9 +428,9 @@ class BulkUpload extends Component
                     $ca4 = (int) ($data['ca4_score'] ?? 0);
                     $exam = (int) ($data['exam_score'] ?? 0);
                     $total = $ca1 + $ca2 + $ca3 + $ca4 + $exam;
-    
+
                     // Only save if there's actual data
-                    if ($total > 0 || !empty($data['comment'])) {
+                    if ($total > 0 || ! empty($data['comment'])) {
                         Result::updateOrCreate(
                             [
                                 'student_record_id' => $studentId,
@@ -416,51 +453,55 @@ class BulkUpload extends Component
                     }
                 } catch (\Exception $e) {
                     $student = $this->getStudentRecordForCurrentSchool($studentId);
-                    $errors[] = ($student?->user?->name ?? "Student {$studentId}") . ' - ' . $e->getMessage();
+                    $errors[] = ($student?->user?->name ?? "Student {$studentId}").' - '.$e->getMessage();
                 }
             }
-    
+
             DB::commit();
-            
+
             if (empty($errors)) {
                 $subjectName = Subject::query()
                     ->find($this->selectedSubject)?->name ?? 'Subject';
                 session()->flash('success', "Bulk upload successful! Results saved for {$savedCount} student(s) in {$subjectName}");
-                
+
                 return redirect()->route('result');
             } else {
                 $errorCount = count($errors);
                 $subjectName = Subject::query()
                     ->find($this->selectedSubject)?->name ?? 'Subject';
-                
+
                 session()->flash('warning', "Partially saved. Results saved for {$savedCount} student(s) in {$subjectName}, but {$errorCount} error(s) occurred.");
                 session()->flash('error_details', array_slice($errors, 0, 5)); // Store first 5 errors
-                
+
                 return redirect()->route('result');
             }
-            
+
         } catch (\Exception $e) {
             DB::rollBack();
-            session()->flash('error', 'Failed to save: ' . $e->getMessage());
+            session()->flash('error', 'Failed to save: '.$e->getMessage());
+
             return redirect()->route('result');
         } finally {
             $this->isSaving = false;
         }
     }
+
     public function deleteResult($studentId)
     {
         try {
             if (
-                !$this->currentUserCanUploadResultSubject($this->selectedSubject, $this->selectedClass, $this->academicYearId) ||
-                !$this->currentUserCanUploadResultStudent($studentId, $this->selectedClass, $this->academicYearId, $this->selectedSection)
+                ! $this->currentUserCanUploadResultSubject($this->selectedSubject, $this->selectedClass, $this->academicYearId) ||
+                ! $this->currentUserCanUploadResultStudent($studentId, $this->selectedClass, $this->academicYearId, $this->selectedSection)
             ) {
                 $this->dispatch('error', 'You can only delete results for your assigned class and subject.');
+
                 return;
             }
 
             $student = $this->getStudentRecordForCurrentSchool($studentId);
-            if (!$student) {
+            if (! $student) {
                 $this->dispatch('error', 'Student not found in your current school.');
+
                 return;
             }
 
@@ -484,21 +525,21 @@ class BulkUpload extends Component
 
             $this->dispatch('success', 'Result deleted successfully');
         } catch (\Exception $e) {
-            $this->dispatch('error', 'Failed to delete: ' . $e->getMessage());
+            $this->dispatch('error', 'Failed to delete: '.$e->getMessage());
         }
     }
 
     protected function ensureAcademicYearRecord($studentId, ?StudentRecord $student = null): bool
     {
-        if (!$this->academicYearId || !$this->selectedClass) {
+        if (! $this->academicYearId || ! $this->selectedClass) {
             return false;
         }
 
-        if (!$this->classBelongsToCurrentSchool($this->selectedClass)) {
+        if (! $this->classBelongsToCurrentSchool($this->selectedClass)) {
             return false;
         }
 
-        if ($this->selectedSection && !$this->sectionBelongsToCurrentSchoolClass($this->selectedSection, $this->selectedClass)) {
+        if ($this->selectedSection && ! $this->sectionBelongsToCurrentSchoolClass($this->selectedSection, $this->selectedClass)) {
             return false;
         }
 
@@ -512,7 +553,7 @@ class BulkUpload extends Component
         }
 
         $student ??= $this->getStudentRecordForCurrentSchool($studentId);
-        if (!$student) {
+        if (! $student) {
             return false;
         }
 
@@ -552,7 +593,7 @@ class BulkUpload extends Component
             ? DB::table('academic_year_student_record')
                 ->where('academic_year_id', $this->academicYearId)
                 ->where('my_class_id', $this->selectedClass)
-                ->when($this->selectedSection, fn($q) => $q->where('section_id', $this->selectedSection))
+                ->when($this->selectedSection, fn ($q) => $q->where('section_id', $this->selectedSection))
                 ->whereIn('student_record_id', $mergedStudentRecordIds)
                 ->pluck('student_record_id')
                 ->map(fn ($id) => (int) $id)
@@ -569,7 +610,7 @@ class BulkUpload extends Component
 
     protected function selectedSubjectAppliesToEntireClass(): bool
     {
-        if (!$this->selectedSubject || !$this->selectedClass) {
+        if (! $this->selectedSubject || ! $this->selectedClass) {
             return false;
         }
 
@@ -578,7 +619,7 @@ class BulkUpload extends Component
             ->with('classes:id')
             ->find($this->selectedSubject);
 
-        if (!$subject) {
+        if (! $subject) {
             return false;
         }
 
@@ -615,16 +656,16 @@ class BulkUpload extends Component
 
     protected function syncAcademicYearRecords($studentRecordIds): void
     {
-        if (!$this->academicYearId || !$this->selectedClass) {
+        if (! $this->academicYearId || ! $this->selectedClass) {
             return;
         }
 
-        if (!$this->classBelongsToCurrentSchool($this->selectedClass)) {
+        if (! $this->classBelongsToCurrentSchool($this->selectedClass)) {
             return;
         }
 
         $sectionByStudent = StudentRecord::withoutGlobalScope('notGraduated')->whereIn('id', $studentRecordIds)
-            ->whereHas('user', fn($q) => $q->where('school_id', auth()->user()->school_id)->whereNull('deleted_at'))
+            ->whereHas('user', fn ($q) => $q->where('school_id', auth()->user()->school_id)->whereNull('deleted_at'))
             ->pluck('section_id', 'id');
 
         foreach ($studentRecordIds as $studentId) {
@@ -645,7 +686,7 @@ class BulkUpload extends Component
 
     protected function classBelongsToCurrentSchool($classId): bool
     {
-        if (!$classId) {
+        if (! $classId) {
             return false;
         }
 
@@ -658,7 +699,7 @@ class BulkUpload extends Component
 
     protected function sectionBelongsToCurrentSchoolClass($sectionId, $classId): bool
     {
-        if (!$sectionId || !$classId) {
+        if (! $sectionId || ! $classId) {
             return false;
         }
 
@@ -695,7 +736,7 @@ class BulkUpload extends Component
                     });
             })->get();
         }
-    
+
         return view('livewire.result.upload.bulk-upload', compact(
             'classes',
             'sections',
@@ -703,7 +744,7 @@ class BulkUpload extends Component
         ))
             ->layout('layouts.result', [
                 'title' => 'Bulk Result Upload',
-                'page_heading' => 'Bulk Result Upload'
+                'page_heading' => 'Bulk Result Upload',
             ]);
     }
 }

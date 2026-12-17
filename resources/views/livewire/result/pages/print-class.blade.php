@@ -7,12 +7,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="description" content="Official academic report for  {{ $class->name }} - {{ $academicYear->name }} - {{ $semester->name }} at Elites International College, Awka.">
-    <meta name="keywords" content="academic report, student results, Elites International College, Awka, school report, student performance">
-    <meta name="author" content="Elites International College, Awka"> 
+    <meta name="description" content="Official academic report for  {{ $class->name }} - {{ $academicYear->name }} - {{ $semester->name }} at Elites International School Akure.">
+    <meta name="keywords" content="academic report, student results, Elites International School Akure, school report, student performance">
+    <meta name="author" content="Elites International School Akure">
     <meta name="robots" content="noindex, nofollow, noarchive">
 
-    
+
     @vite('resources/css/app.css')
 
 
@@ -173,25 +173,24 @@
             <div class="print-container mx-auto print-border">
                 {{-- Watermark and School Logo on Report --}}
                 <div class="absolute inset-0 flex items-center justify-center opacity-10 -z-100">
-                    <img src="{{ asset('img/logo.png') }}" alt="Watermark" class="h-auto w-auto rotate-0">
+                    <img src="{{ asset('images/Elites/logo.png') }}" alt="Watermark" class="h-auto w-auto rotate-0">
                 </div>
                 <div class="absolute bottom-4 right-4 opacity-80 -z-100">
                     <div
                         class="border-2 border-red-500 rounded-full h-20 w-20 flex items-center justify-center text-red-500 font-bold text-xs text-center p-2">
-                        ELITES <br>INTERNATIONAL <br> COLLEGE
+                        Elites <br>INTERNATIONAL <br> SCHOOL
                     </div>
                 </div>
 
               {{-- Header Section --}}
 <div class="flex-header">
     <div class="flex items-center border-b border-blue-900 pb-1 mb-1">
-        <img src="{{ asset('img/logo.png') }}" alt="School Logo" class="h-20 w-20 object-contain ml-10">
+        <img src="{{ asset('images/Elites/logo.png') }}" alt="School Logo" class="h-20 w-20 object-contain ml-10">
         <div class="text-center flex-1">
-            <h1 class="text-2xl font-bold text-blue-900 uppercase leading-tight">ELITES INTERNATIONAL
-                COLLEGE, AWKA</h1>
-            <p class="text-sm uppercase tracking-wide text-gray-700">To Create a Brighter Future</p>
-            <p class="text-xs text-gray-600">Email: elitesinternationalcollege@gmail.com | Tel:
-                08066025508</p>
+            <h1 class="text-2xl font-bold text-blue-900 uppercase leading-tight">Elites INTERNATIONAL SCHOOL AKURE</h1>
+            <p class="text-sm uppercase tracking-wide text-gray-700">Under the leadership of God</p>
+            <p class="text-xs text-gray-600">Email: info@Elitesschool.com.ng | Tel:
+                09139345577</p>
             <p class="font-semibold text-sm mt-1 uppercase text-blue-900">
                 {{ strtoupper($data['studentRecord']->getClassForYear($data['academicYearId'])->name ?? $data['studentRecord']->myClass->name) }} -
                 {{ strtoupper($data['semesterName']) }} {{ $data['academicYearName'] }} ACADEMIC REPORT
@@ -253,10 +252,10 @@
                             <thead class="bg-blue-900 text-white">
                                 <tr>
                                     <th class="border p-1 text-left">Subject</th>
-                                    <th class="border p-1">CA1 (10)</th>
-                                    <th class="border p-1">CA2 (10)</th>
-                                    <th class="border p-1">CA3 (10)</th>
-                                    <th class="border p-1">CA4 (10)</th>
+                                    <th class="border p-1">CA 1 (10)</th>
+                                    <th class="border p-1">CA 2 (10)</th>
+                                    <th class="border p-1">CA 3 (10)</th>
+                                    <th class="border p-1">CA 4 (10)</th>
                                     <th class="border p-1">Exam (60)</th>
                                     <th class="border p-1">Total</th>
                                     <th class="border p-1">Grade</th>
@@ -266,7 +265,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-        
+
 
 @foreach ($data['subjects']->sortBy('name') as $subject)
 @php
@@ -276,8 +275,8 @@
     $isHighest = $result && $stats && $result['total_score'] == $stats['highest'];
     $isLowest = $result && $stats && $result['total_score'] == $stats['lowest'];
     // ✅ Use short name if subject name is longer than 25 characters
-    $displayName = strlen($subject->name) > 25 && !empty($subject->short_name) 
-        ? $subject->short_name 
+    $displayName = strlen($subject->name) > 25 && !empty($subject->short_name)
+        ? $subject->short_name
         : $subject->name;
 @endphp
 <tr class="{{ $gradeClass }}">
@@ -316,7 +315,7 @@
                             @endforeach
                         </ul>
                     </div>
-                
+
                     {{-- Affective Traits --}}
                     <div class="col-span-1 border border-gray-300 p-2 px-4 rounded-lg shadow-sm">
                         <h3 class="font-bold text-blue-800 border-b-2 border-blue-800 pb-1 mb-1 uppercase">Affective Traits</h3>
@@ -331,7 +330,7 @@
                             @endforeach
                         </ul>
                     </div>
-                
+
                     {{-- Co-Curricular Activities --}}
                     <div class="col-span-1 border border-gray-300 p-2 px-4 rounded-lg shadow-sm">
                         <h3 class="font-bold text-blue-800 border-b-2 border-blue-800 pb-1 mb-1 uppercase">Co-Curricular Activities</h3>
@@ -348,7 +347,7 @@
                     </div>
                 </div>
 
-                
+
                 {{-- Footer Section --}}
                 <div class="flex-footer mt-3">
 

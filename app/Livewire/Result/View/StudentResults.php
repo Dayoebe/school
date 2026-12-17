@@ -2,34 +2,51 @@
 
 namespace App\Livewire\Result\View;
 
-use Livewire\Component;
-use Livewire\Attributes\On;
-use Livewire\WithPagination;
-use App\Models\{StudentRecord, MyClass, Section, Result, Subject};
-use App\Traits\ResolvesAccessibleStudentResults;
+use App\Models\MyClass;
+use App\Models\Result;
+use App\Models\Section;
+use App\Models\Semester;
+use App\Models\StudentRecord;
+use App\Models\Subject;
 use App\Support\StudentPeriodActivity;
+use App\Traits\ResolvesAccessibleStudentResults;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\On;
+use Livewire\Component;
+use Livewire\WithPagination;
 
 class StudentResults extends Component
 {
-    use WithPagination;
     use ResolvesAccessibleStudentResults;
+    use WithPagination;
 
     public $academicYearId;
+
     public $semesterId;
+
     public $selectedClass;
+
     public $selectedSection;
+
     public $searchTerm = '';
+
     public $perPage = 10;
-    
+
     // View student details
     public $viewingStudent = false;
+
     public $studentRecord;
+
     public $subjects = [];
+
     public $results = [];
+
     public $studentPosition;
+
     public $totalStudents;
+
     public $resultPeriodNotice = null;
+
     public bool $resultPublished = true;
 
     protected $paginationTheme = 'tailwind';
@@ -61,7 +78,7 @@ class StudentResults extends Component
         $this->resultPeriodNotice = null;
         $this->resultPublished = $this->familyCanViewTermResult($this->academicYearId, $this->semesterId);
 
-        if ($this->isRestrictedTeacherResultViewer() && !$this->currentUserCanAccessClassOnlyResultTools()) {
+        if ($this->isRestrictedTeacherResultViewer() && ! $this->currentUserCanAccessClassOnlyResultTools()) {
             abort(403);
         }
 
@@ -95,6 +112,7 @@ class StudentResults extends Component
 
         if ($activeStudentId) {
             $this->viewStudent($activeStudentId);
+
             return;
         }
 
@@ -109,7 +127,7 @@ class StudentResults extends Component
             ->with(['user', 'myClass', 'section'])
             ->findOrFail($studentId);
 
-        if (!$this->familyCanViewTermResult($this->academicYearId, $this->semesterId)) {
+        if (! $this->familyCanViewTermResult($this->academicYearId, $this->semesterId)) {
             $this->resultPublished = false;
             $this->subjects = collect();
             $this->results = [];
@@ -117,6 +135,7 @@ class StudentResults extends Component
             $this->totalStudents = null;
             $this->resultPeriodNotice = 'This term result is still being prepared. The school will publish it when computation and review are complete.';
             $this->viewingStudent = true;
+
             return;
         }
 
@@ -188,7 +207,7 @@ class StudentResults extends Component
             },
         ])
             ->whereIn('student_records.id', $studentRecordIds)
-            ->whereHas('user', fn($q) => $q->where('school_id', auth()->user()->school_id)->whereNull('deleted_at'))
+            ->whereHas('user', fn ($q) => $q->where('school_id', auth()->user()->school_id)->whereNull('deleted_at'))
             ->get();
 
         $this->totalStudents = $classStudents->count();
@@ -247,7 +266,7 @@ class StudentResults extends Component
 
     protected function buildResultPeriodNotice($studentRecordIds): ?string
     {
-        if (!$this->academicYearId || !$this->semesterId || collect($studentRecordIds)->isEmpty()) {
+        if (! $this->academicYearId || ! $this->semesterId || collect($studentRecordIds)->isEmpty()) {
             return null;
         }
 
@@ -262,12 +281,12 @@ class StudentResults extends Component
             return null;
         }
 
-        $currentSemesterName = \App\Models\Semester::query()
+        $currentSemesterName = Semester::query()
             ->where('school_id', auth()->user()->school_id)
             ->where('id', $this->semesterId)
             ->value('name') ?? 'the active term';
 
-        $availableTerms = \App\Models\Semester::query()
+        $availableTerms = Semester::query()
             ->where('school_id', auth()->user()->school_id)
             ->whereIn('id', $availableSemesterIds)
             ->orderBy('name')
@@ -279,8 +298,8 @@ class StudentResults extends Component
             return null;
         }
 
-        return 'No uploaded results were found for ' . trim($currentSemesterName) .
-            '. Results exist for ' . $availableTerms->join(', ') . '.';
+        return 'No uploaded results were found for '.trim($currentSemesterName).
+            '. Results exist for '.$availableTerms->join(', ').'.';
     }
 
     public function backToList()
@@ -310,10 +329,10 @@ class StudentResults extends Component
                     });
             })->get()
             : collect();
-    
+
         $students = collect();
 
-        if (!$this->viewingStudent) {
+        if (! $this->viewingStudent) {
             if ($canBrowseAllStudents && $this->selectedClass) {
                 $classExists = MyClass::where('id', $this->selectedClass)
                     ->whereHas('classGroup', function ($query) {
@@ -321,7 +340,7 @@ class StudentResults extends Component
                     })
                     ->exists();
 
-                if (!$classExists) {
+                if (! $classExists) {
                     return view('livewire.result.view.student-results', compact(
                         'classes',
                         'sections',
@@ -333,7 +352,7 @@ class StudentResults extends Component
                     ))
                         ->layout('layouts.result', [
                             'title' => 'View Student Results',
-                            'page_heading' => 'View Student Results'
+                            'page_heading' => 'View Student Results',
                         ]);
                 }
 
@@ -353,14 +372,14 @@ class StudentResults extends Component
                     }])
                     ->when($this->searchTerm, function ($q) {
                         $q->whereHas('user', function ($query) {
-                            $query->where('name', 'like', '%' . $this->searchTerm . '%')
+                            $query->where('name', 'like', '%'.$this->searchTerm.'%')
                                 ->where('school_id', auth()->user()->school_id)
                                 ->whereNull('deleted_at');
                         });
                     })
                     ->orderByName()
                     ->paginate($this->perPage);
-            } elseif (!$canBrowseAllStudents) {
+            } elseif (! $canBrowseAllStudents) {
                 $students = $this->accessibleStudentRecordsQuery()
                     ->when($isRestrictedTeacherResultViewer, function ($query) {
                         $query->whereIn(
@@ -381,7 +400,7 @@ class StudentResults extends Component
                     }])
                     ->when($this->searchTerm, function ($q) {
                         $q->whereHas('user', function ($query) {
-                            $query->where('name', 'like', '%' . $this->searchTerm . '%')
+                            $query->where('name', 'like', '%'.$this->searchTerm.'%')
                                 ->where('school_id', auth()->user()->school_id)
                                 ->whereNull('deleted_at');
                         });
@@ -389,8 +408,8 @@ class StudentResults extends Component
                     ->orderByName()
                     ->paginate($this->perPage);
             }
-        }    
-    
+        }
+
         return view('livewire.result.view.student-results', compact(
             'classes',
             'sections',
@@ -402,7 +421,7 @@ class StudentResults extends Component
         ))
             ->layout('layouts.result', [
                 'title' => 'View Student Results',
-                'page_heading' => 'View Student Results'
+                'page_heading' => 'View Student Results',
             ]);
     }
 }

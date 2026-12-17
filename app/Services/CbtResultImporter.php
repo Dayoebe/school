@@ -87,6 +87,8 @@ class CbtResultImporter
                 $result->total_score = Result::calculateTotal(
                     $result->ca1_score,
                     $result->ca2_score,
+                    $result->ca3_score,
+                    $result->ca4_score,
                     $result->exam_score
                 );
                 $result->save();

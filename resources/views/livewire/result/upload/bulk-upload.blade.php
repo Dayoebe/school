@@ -56,7 +56,7 @@
                 @endif
 
                 @if($selectedClass && !$semesterId)
-                    <p class="mt-2 text-sm text-red-600">No term is configured for this academic year. Set it in Result Term Settings first.</p>
+                    <p class="mt-2 text-sm text-red-600">No term is configured for this academic year. Set it in Results Settings first.</p>
                 @endif
             </div>
 
@@ -91,19 +91,19 @@
                             </th>
                             <th
                                 class="px-4 py-3 text-center text-xs font-medium text-gray-700 uppercase tracking-wider w-24">
-                                CA1 (10)
+                                CA 1 (10)
                             </th>
                             <th
                                 class="px-4 py-3 text-center text-xs font-medium text-gray-700 uppercase tracking-wider w-24">
-                                CA2 (10)
+                                CA 2 (10)
                             </th>
                             <th
                                 class="px-4 py-3 text-center text-xs font-medium text-gray-700 uppercase tracking-wider w-24">
-                                CA3 (10)
+                                CA 3 (10)
                             </th>
                             <th
                                 class="px-4 py-3 text-center text-xs font-medium text-gray-700 uppercase tracking-wider w-24">
-                                CA4 (10)
+                                CA 4 (10)
                             </th>
                             <th
                                 class="px-4 py-3 text-center text-xs font-medium text-gray-700 uppercase tracking-wider w-24">

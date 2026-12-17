@@ -91,7 +91,7 @@
                         @endif
                     @endforeach
                 </select>
-                
+
                 @if($selectedClass && $students->isEmpty())
                     <p class="mt-2 text-sm text-amber-600">⚠️ No students found in this class for the selected academic period.</p>
                 @endif
@@ -101,7 +101,7 @@
                 @endif
 
                 @if($selectedClass && !$semesterId)
-                    <p class="mt-2 text-sm text-red-600">No term is configured for this academic year. Set it in Result Term Settings first.</p>
+                    <p class="mt-2 text-sm text-red-600">No term is configured for this academic year. Set it in Results Settings first.</p>
                 @endif
             </div>
 
@@ -134,11 +134,11 @@
         @php
             $hasAnyError = false;
         @endphp
-        
+
         <div class="bg-white rounded-2xl shadow-xl p-8 space-y-6 border border-gray-200">
             <!-- Student Info Header -->
             <div class="flex items-center space-x-4 border-b border-gray-200 pb-6">
-                <img src="{{ $studentRecord->user->profile_photo_url }}" 
+                <img src="{{ $studentRecord->user->profile_photo_url }}"
                     alt="{{ $studentRecord->user->name }}"
                     class="h-20 w-20 rounded-full object-cover border-4 border-indigo-200 shadow-md">
                 <div>
@@ -157,16 +157,16 @@
                                 Subject
                             </th>
                             <th class="px-4 py-3 text-center text-xs font-medium text-indigo-700 uppercase tracking-wider w-24">
-                                CA1 (10)
+                                CA 1 (10)
                             </th>
                             <th class="px-4 py-3 text-center text-xs font-medium text-indigo-700 uppercase tracking-wider w-24">
-                                CA2 (10)
+                                CA 2 (10)
                             </th>
                             <th class="px-4 py-3 text-center text-xs font-medium text-indigo-700 uppercase tracking-wider w-24">
-                                CA3 (10)
+                                CA 3 (10)
                             </th>
                             <th class="px-4 py-3 text-center text-xs font-medium text-indigo-700 uppercase tracking-wider w-24">
-                                CA4 (10)
+                                CA 4 (10)
                             </th>
                             <th class="px-4 py-3 text-center text-xs font-medium text-indigo-700 uppercase tracking-wider w-24">
                                 Exam (60)
@@ -187,17 +187,17 @@
                                 $ca3 = $results[$subject->id]['ca3_score'] ?? 0;
                                 $ca4 = $results[$subject->id]['ca4_score'] ?? 0;
                                 $exam = $results[$subject->id]['exam_score'] ?? 0;
-                                
+
                                 $ca1Invalid = $ca1 > 10;
                                 $ca2Invalid = $ca2 > 10;
                                 $ca3Invalid = $ca3 > 10;
                                 $ca4Invalid = $ca4 > 10;
                                 $examInvalid = $exam > 60;
                                 $subjectHasError = $ca1Invalid || $ca2Invalid || $ca3Invalid || $ca4Invalid || $examInvalid;
-                                
+
                                 if($subjectHasError) $hasAnyError = true;
                             @endphp
-                            
+
                             <tr class="hover:bg-gray-50 transition-colors @if($subjectHasError) bg-red-50 @endif">
                                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                                     {{ $subject->name }}
@@ -283,7 +283,7 @@
                                     @endif
                                 </td>
                                 <td class="px-4 py-4 text-center font-bold @if($subjectHasError) text-red-600 @else text-indigo-600 @endif">
-                                    {{ 
+                                    {{
                                         (int)($ca1 ?? 0) +
                                         (int)($ca2 ?? 0) +
                                         (int)($ca3 ?? 0) +
@@ -505,7 +505,7 @@
             window.__resultUploadOfflineDraftBooted = true;
 
             const ROOT_ID = 'result-upload-offline-root';
-            const STORAGE_PREFIX = 'elites:result-upload:draft:v1';
+            const STORAGE_PREFIX = 'Elites:result-upload:draft:v1';
             const FIELD_SELECTOR = [
                 '#result-upload-class',
                 '#result-upload-student',

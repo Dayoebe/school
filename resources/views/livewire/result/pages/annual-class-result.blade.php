@@ -262,11 +262,11 @@
                                                                 <template x-if="report.results[{{ $subject->id }}]">
                                                                     <div class="flex flex-col">
                                                                         <span class="text-xs text-gray-500"
-                                                                            x-text="'Test: ' + (
+                                                                            x-text="'CA: ' + (
                                                                         (report.results[{{ $subject->id }}].ca1_score || 0)
-+ 
-                                                                        (report.results[{{ $subject->id }}].ca2_score || 0) + 
-                                                                        (report.results[{{ $subject->id }}].ca3_score || 0) + 
++
+                                                                        (report.results[{{ $subject->id }}].ca2_score || 0) +
+                                                                        (report.results[{{ $subject->id }}].ca3_score || 0) +
                                                                         (report.results[{{ $subject->id }}].ca4_score || 0)
                                                                     )"></span>
                                                                         <span class="text-xs text-gray-500"
@@ -354,7 +354,7 @@
                         <!-- New: Annual Test/Exam Summary -->
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                             <div class="bg-blue-100 p-4 rounded-lg border border-blue-300">
-                                <h3 class="text-sm font-semibold text-blue-800">Total Test Scores</h3>
+                                <h3 class="text-sm font-semibold text-blue-800">Total CA Scores</h3>
                                 <p class="text-xl font-bold">
                                     @php
                                         $totalTest = 0;
@@ -540,7 +540,7 @@
                     <!-- Add this after the Subject-wise Performance section -->
 <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
     <h2 class="text-xl font-bold text-blue-800 mb-4">Subject Performance Trends</h2>
-    
+
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <!-- Best Performing Subjects -->
         <div class="bg-green-50 p-4 rounded-lg border border-green-200">
@@ -569,7 +569,7 @@
                 @endforeach
             </div>
         </div>
-        
+
         <!-- Worst Performing Subjects -->
         <div class="bg-red-50 p-4 rounded-lg border border-red-200">
             <h3 class="text-lg font-semibold text-red-800 mb-3">
@@ -598,7 +598,7 @@
             </div>
         </div>
     </div>
-    
+
     <!-- Subject Improvement Recommendations -->
     <div class="mt-6 bg-yellow-50 p-4 rounded-lg border border-yellow-200">
         <h3 class="text-lg font-semibold text-yellow-800 mb-2">
@@ -621,12 +621,12 @@
                 ];
             })->sortBy('average')->first();
         @endphp
-        
+
         @if($worstSubject && $worstSubject['pass_rate'] < 50)
             <p class="text-yellow-700">
-                <strong>{{ $worstSubject['subject']->name }}</strong> needs special attention with 
-                an average score of {{ $worstSubject['average'] }} and only 
-                {{ $worstSubject['pass_rate'] }}% of students passing. Consider additional 
+                <strong>{{ $worstSubject['subject']->name }}</strong> needs special attention with
+                an average score of {{ $worstSubject['average'] }} and only
+                {{ $worstSubject['pass_rate'] }}% of students passing. Consider additional
                 teaching support or review sessions for this subject.
             </p>
         @else
@@ -677,6 +677,9 @@
                                                     return $item['average'] - $item['average'] * 0.8; // Example improvement calculation
                                                 })
                                                 ->first();
+                                            $hasSubjectAnalysis = $strongestSubject !== null
+                                                && $weakestSubject !== null
+                                                && $mostImproved !== null;
                                         @endphp
                                         <tr class="hover:bg-gray-50">
                                             <td class="px-6 py-4 whitespace-nowrap">
@@ -695,18 +698,30 @@
                                                 </div>
                                             </td>
                                             <td class="px-6 py-4 whitespace-nowrap text-sm">
-                                                {{ $strongestSubject['subject']->name }}
-                                                ({{ $strongestSubject['average'] }})
+                                                @if ($hasSubjectAnalysis)
+                                                    {{ $strongestSubject['subject']->name }}
+                                                    ({{ $strongestSubject['average'] }})
+                                                @else
+                                                    <span class="text-gray-400">No scores</span>
+                                                @endif
                                             </td>
                                             <td class="px-6 py-4 whitespace-nowrap text-sm">
-                                                {{ $weakestSubject['subject']->name }} ({{ $weakestSubject['average'] }})
+                                                @if ($hasSubjectAnalysis)
+                                                    {{ $weakestSubject['subject']->name }} ({{ $weakestSubject['average'] }})
+                                                @else
+                                                    <span class="text-gray-400">No scores</span>
+                                                @endif
                                             </td>
                                             <td class="px-6 py-4 text-sm">
-                                                {{ $mostImproved['subject']->name }}
-                                                @if ($weakestSubject['average'] > 0)
-                                                    (+{{ round(($mostImproved['average'] / $weakestSubject['average'] - 1) * 100) }}%)
+                                                @if ($hasSubjectAnalysis)
+                                                    {{ $mostImproved['subject']->name }}
+                                                    @if ($weakestSubject['average'] > 0)
+                                                        (+{{ round(($mostImproved['average'] / $weakestSubject['average'] - 1) * 100) }}%)
+                                                    @else
+                                                        (N/A)
+                                                    @endif
                                                 @else
-                                                    (N/A)
+                                                    <span class="text-gray-400">No scores</span>
                                                 @endif
                                             </td>
                                         </tr>
@@ -730,7 +745,7 @@
                     <th class="px-6 py-3 text-left text-xs font-medium text-blue-800 uppercase tracking-wider sticky left-0 bg-blue-50 z-10 min-w-[220px]">
                         Student
                     </th>
-                    
+
                     <!-- Subject Headers -->
                     @foreach ($subjects as $subject)
                         <th colspan="{{ count($semesters) + 2 }}" class="px-4 py-3 text-center text-xs font-medium text-blue-800 uppercase tracking-wider border-b border-blue-200 group">
@@ -749,7 +764,7 @@
                             </div>
                         </th>
                     @endforeach
-                    
+
                     <!-- Summary Columns -->
                     <th class="px-4 py-3 text-center text-xs font-medium text-blue-800 uppercase tracking-wider">
                         Total
@@ -762,7 +777,7 @@
                     </th>
                 </tr>
             </thead>
-            
+
             <tbody class="bg-white divide-y divide-gray-200">
                 @foreach ($annualReports as $report)
                     @php
@@ -770,38 +785,41 @@
                         $studentScores = [];
                         $subjectAverages = [];
                         $grandTotal = 0;
-                        
+
                         foreach ($subjects as $subject) {
                             $scores = [];
                             $total = 0;
                             $count = 0;
-                            
+
                             foreach ($semesters as $semester) {
-                                $result = collect($termReports[$semester->id] ?? [])
-                                    ->firstWhere('student.id', $report['student']->id)['results'][$subject->id] ?? null;
-                                
+                                $termReport = collect($termReports[$semester->id] ?? [])
+                                    ->firstWhere('student.id', $report['student']->id);
+                                $result = data_get($termReport, "results.{$subject->id}");
+
                                 $score = $result['total_score'] ?? null;
                                 $scores[$semester->id] = [
                                     'score' => $score,
                                     'details' => $result ? [
                                         'ca1' => $result['ca1_score'] ?? '-',
                                         'ca2' => $result['ca2_score'] ?? '-',
+                                        'ca3' => $result['ca3_score'] ?? '-',
+                                        'ca4' => $result['ca4_score'] ?? '-',
                                         'exam' => $result['exam_score'] ?? '-'
                                     ] : null
                                 ];
-                                
+
                                 if (!is_null($score)) {
                                     $total += $score;
                                     $count++;
                                 }
                             }
-                            
+
                             $average = $count > 0 ? round($total / $count, 1) : null;
                             $studentScores[$subject->id] = $scores;
                             $subjectAverages[$subject->id] = $average;
                             $grandTotal += $average ?? 0;
                         }
-                        
+
                         // Color coding function
                         $scoreColor = function($score, $max = 100) {
                             if (is_null($score)) return '';
@@ -814,10 +832,10 @@
                                 default => 'bg-red-100 text-red-800',
                             };
                         };
-                        
+
                         $overallPercentage = count($subjects) > 0 ? round($grandTotal / (count($subjects) * 100), 1) : 0;
                     @endphp
-                    
+
                     <tr class="hover:bg-gray-50">
                         <!-- Student Column -->
                         <td class="px-6 py-4 whitespace-nowrap sticky left-0 bg-white z-10">
@@ -826,7 +844,7 @@
                                     <img class="h-10 w-10 rounded-full object-cover border border-gray-200"
                                         src="{{ $report['student']->user->profile_photo_url }}"
                                         alt="{{ $report['student']->user->name }}"
-                                        onerror="this.src='{{ asset('img/logo.png') }}'">
+                                        onerror="this.src='{{ asset('images/Elites/logo.png') }}'">
                                 </div>
                                 <div class="ml-4">
                                     <div class="font-medium text-gray-900">
@@ -838,7 +856,7 @@
                                 </div>
                             </div>
                         </td>
-                        
+
                         <!-- Subject Data -->
                         @foreach ($subjects as $subject)
                             @php
@@ -847,7 +865,7 @@
                                 $average = $subjectAverages[$subject->id] ?? null;
                                 $trendScores = array_filter(array_column($scores, 'score'), fn($s) => !is_null($s));
                             @endphp
-                            
+
                            <!-- Term Scores -->
 @foreach ($semesters as $semester)
 @php
@@ -860,29 +878,29 @@
     x-data="{ showTooltip: false }"
     @mouseover="showTooltip = true"
     @mouseleave="showTooltip = false">
-    
+
     @if(!is_null($score))
         <span class="inline-block px-2 py-1 rounded-full text-xs font-medium {{ $scoreColor($score, $maxScore) }}">
             {{ $score }}
         </span>
-        
+
         <!-- Score Breakdown Tooltip -->
-        <div x-show="showTooltip" 
+        <div x-show="showTooltip"
              x-transition
              class="absolute z-20 w-56 p-2 text-xs bg-gray-900 text-white rounded-lg shadow-lg bottom-full left-1/2 transform -translate-x-1/2">
             <div class="font-bold mb-1">{{ $subject->name }} - {{ $semester->name }}</div>
             <div class="grid grid-cols-2 gap-1">
-                <div>CA1:</div>
+                <div>CA 1 (10):</div>
                 <div class="text-right">{{ $details['ca1'] ?? '-' }}</div>
-                <div>CA2:</div>
+                <div>CA 2 (10):</div>
                 <div class="text-right">{{ $details['ca2'] ?? '-' }}</div>
-                <div>CA3:</div>
+                <div>CA 3 (10):</div>
                 <div class="text-right">{{ $details['ca3'] ?? '-' }}</div>
-                <div>CA4:</div>
+                <div>CA 4 (10):</div>
                 <div class="text-right">{{ $details['ca4'] ?? '-' }}</div>
                 <div class="col-span-2 border-t border-gray-700 mt-1 pt-1">
                     <div class="flex justify-between">
-                        <span>Exam:</span>
+                        <span>Exam (60):</span>
                         <span>{{ $details['exam'] ?? '-' }}</span>
                     </div>
                     <div class="flex justify-between font-bold">
@@ -897,12 +915,12 @@
     @endif
 </td>
 @endforeach
-                            
+
                             <!-- Subject Average -->
                             <td class="px-3 py-2 text-center font-bold bg-gray-50 {{ $scoreColor($average, $maxScore) }}">
                                 {{ $average ?? '-' }}
                             </td>
-                            
+
                             <!-- Trend Indicator -->
                             <td class="px-3 py-2 text-center">
                                 @if(count($trendScores) > 1)
@@ -927,12 +945,12 @@
                                 @endif
                             </td>
                         @endforeach
-                        
+
                         <!-- Grand Total -->
                         <td class="px-4 py-2 text-center font-bold bg-blue-50">
                             {{ $grandTotal }}
                         </td>
-                        
+
                         <!-- Overall Average -->
                         <td class="px-4 py-2 text-center font-bold">
                             <span @class([
@@ -946,7 +964,7 @@
                                 {{ $overallPercentage }}%
                             </span>
                         </td>
-                        
+
                         <!-- Class Rank -->
                         <td class="px-4 py-2 text-center font-bold">
                             {{ $report['rank'] }}/{{ count($annualReports) }}
@@ -960,11 +978,11 @@
 
 
 
-                    
+
                 </div>
             </template>
         @endif
-    
+
 
 
 

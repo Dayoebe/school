@@ -246,11 +246,11 @@
                         <thead class="bg-slate-100">
                             <tr>
                                 <th class="px-6 py-3 text-left text-xs font-semibold uppercase text-slate-700">Subject</th>
-                                <th class="px-4 py-3 text-center text-xs font-semibold uppercase text-slate-700">CA1</th>
-                                <th class="px-4 py-3 text-center text-xs font-semibold uppercase text-slate-700">CA2</th>
-                                <th class="px-4 py-3 text-center text-xs font-semibold uppercase text-slate-700">CA3</th>
-                                <th class="px-4 py-3 text-center text-xs font-semibold uppercase text-slate-700">CA4</th>
-                                <th class="px-4 py-3 text-center text-xs font-semibold uppercase text-slate-700">Exam</th>
+                                <th class="px-4 py-3 text-center text-xs font-semibold uppercase text-slate-700">CA 1 (10)</th>
+                                <th class="px-4 py-3 text-center text-xs font-semibold uppercase text-slate-700">CA 2 (10)</th>
+                                <th class="px-4 py-3 text-center text-xs font-semibold uppercase text-slate-700">CA 3 (10)</th>
+                                <th class="px-4 py-3 text-center text-xs font-semibold uppercase text-slate-700">CA 4 (10)</th>
+                                <th class="px-4 py-3 text-center text-xs font-semibold uppercase text-slate-700">Exam (60)</th>
                                 <th class="px-4 py-3 text-center text-xs font-semibold uppercase text-slate-700">Total</th>
                                 <th class="px-4 py-3 text-center text-xs font-semibold uppercase text-slate-700">Grade</th>
                                 <th class="px-6 py-3 text-left text-xs font-semibold uppercase text-slate-700">Comment</th>

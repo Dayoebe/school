@@ -7,11 +7,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="description" content="Official academic report for {{ $studentRecord->user->name }} at Elites International College, Awka.">
-    <meta name="keywords" content="academic report, student results, Elites International College, Awka, school report, student performance">
-    <meta name="author" content="Elites International College, Awka"> 
+    <meta name="description" content="Official academic report for {{ $studentRecord->user->name }} at Elites International School Akure.">
+    <meta name="keywords" content="academic report, student results, Elites International School Akure, school report, student performance">
+    <meta name="author" content="Elites International School Akure">
     <meta name="robots" content="noindex, nofollow, noarchive">
-    
+
     @vite('resources/css/app.css')
     <style>
         @page {
@@ -138,23 +138,22 @@
 
     <div class="print-container mx-auto p-4 print-border">
         <div class="absolute inset-0 flex items-center justify-center opacity-10 -z-100">
-            <img src="{{ asset('img/logo.png') }}" alt="Watermark" class="h-auto w-auto rotate-0">
+            <img src="{{ asset('images/Elites/logo.png') }}" alt="Watermark" class="h-auto w-auto rotate-0">
         </div>
         <div class="absolute bottom-4 right-4 opacity-80 -z-10">
             <div
                 class="border-2 border-red-500 rounded-full h-20 w-20 flex items-center justify-center text-red-500 font-bold text-xs text-center p-2">
-                ELITES <br>INTERNATIONAL <br> COLLEGE
+                Elites <br>INTERNATIONAL <br> SCHOOL
             </div>
         </div>
 
         <div class="flex-header">
             <div class="flex items-center border-b border-blue-900 pb-2 mb-2">
-                <img src="{{ asset('img/logo.png') }}" alt="School Logo" class="h-20 w-20 object-contain ml-10">
+                <img src="{{ asset('images/Elites/logo.png') }}" alt="School Logo" class="h-20 w-20 object-contain ml-10">
                 <div class="text-center flex-1">
-                    <h1 class="text-2xl font-bold text-blue-900 uppercase leading-tight">ELITES INTERNATIONAL COLLEGE,
-                        AWKA</h1>
-                    <p class="text-sm uppercase tracking-wide text-gray-700">To Create a Brighter Future</p>
-                    <p class="text-xs text-gray-600">Email: elitesinternationalcollege@gmail.com | Tel: 08066025508</p>
+                    <h1 class="text-2xl font-bold text-blue-900 uppercase leading-tight">Elites INTERNATIONAL SCHOOL AKURE</h1>
+                    <p class="text-sm uppercase tracking-wide text-gray-700">Under the leadership of God</p>
+                    <p class="text-xs text-gray-600">Email: info@Elitesschool.com.ng | Tel: 09139345577</p>
                     <p class="font-semibold text-sm mt-1 uppercase text-blue-900">
                         {{ strtoupper($studentRecord->getClassForYear($academicYearId)->name ?? $studentRecord->myClass->name) }} -
                         {{ strtoupper($semesterName) }} {{ $academicYearName }} ACADEMIC REPORT
@@ -216,10 +215,10 @@
                     <thead class="bg-blue-900 text-white">
                         <tr>
                             <th class="border p-1 text-left">Subject</th>
-                            <th class="border p-1">CA1 (10)</th>
-                            <th class="border p-1">CA2 (10)</th>
-                            <th class="border p-1">CA3 (10)</th>
-                            <th class="border p-1">CA4 (10)</th>
+                            <th class="border p-1">CA 1 (10)</th>
+                            <th class="border p-1">CA 2 (10)</th>
+                            <th class="border p-1">CA 3 (10)</th>
+                            <th class="border p-1">CA 4 (10)</th>
                             <th class="border p-1">Exam (60)</th>
                             <th class="border p-1">Total</th>
                             <th class="border p-1">Grade</th>
@@ -237,8 +236,8 @@
                                 $isHighest = $result && $stats && $result['total_score'] == $stats['highest'];
                                 $isLowest = $result && $stats && $result['total_score'] == $stats['lowest'];
                                 // Use short name if subject name is longer than 25 characters
-                                $displayName = strlen($subject->name) > 25 && !empty($subject->short_name) 
-                                    ? $subject->short_name 
+                                $displayName = strlen($subject->name) > 25 && !empty($subject->short_name)
+                                    ? $subject->short_name
                                     : $subject->name;
                             @endphp
                             <tr class="{{ $gradeClass }}">
@@ -359,7 +358,7 @@
                         <p>0-39 = F9</p>
                     </div>
                 </div>
-            </div> 
+            </div>
 
 
 
