@@ -155,6 +155,7 @@ class ManageTeachers extends Component
             ]);
 
             $user->assignRole('teacher');
+            StaffDepartment::ensureDefaultsForSchool((int) $user->school_id);
             $departmentId = StaffDepartment::query()->where('school_id', $user->school_id)->where('category', 'teachers')->value('id');
             $user->staffProfile()->create(['school_id' => $user->school_id, 'staff_department_id' => $departmentId, 'job_title' => 'Teacher', 'is_public' => true]);
         });

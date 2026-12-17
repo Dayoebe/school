@@ -229,7 +229,7 @@ Route::get('/prospectus', [PageController::class, 'prospectus'])->name('prospect
 Route::get('/gallery', [PageController::class, 'gallery'])->name('gallery');
 Route::get('/face-of-the-week', [PageController::class, 'faceOfTheWeek'])->name('face-of-the-week');
 Route::get('/team', [PageController::class, 'team'])->name('team');
-Route::get('/team/{staffProfile}', [PageController::class, 'staffProfile'])->whereNumber('staffProfile')->name('team.show');
+Route::get('/team/{staffName}', [PageController::class, 'staffProfile'])->name('team.show');
 Route::get('/payments/paystack/callback', PaystackCallbackController::class)
     ->middleware([PreventBrowserCaching::class, 'throttle:30,1'])
     ->name('fee-payments.paystack.callback');

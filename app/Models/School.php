@@ -13,6 +13,13 @@ class School extends Model
 {
     use HasFactory;
 
+    protected static function booted(): void
+    {
+        static::created(function (School $school): void {
+            StaffDepartment::ensureDefaultsForSchool((int) $school->getKey());
+        });
+    }
+
     protected $fillable = [
         'name',
         'address',
@@ -45,6 +52,11 @@ class School extends Model
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
+    }
+
+    public function staffDepartments(): HasMany
+    {
+        return $this->hasMany(StaffDepartment::class);
     }
 
     /**

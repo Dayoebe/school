@@ -17,16 +17,15 @@
 
         <section class="py-14">
             <div class="mx-auto max-w-6xl space-y-12 px-4 sm:px-6 lg:px-8">
-                @forelse ($departments as $department)
-                    <section aria-labelledby="department-{{ $department->id }}">
+                @forelse ($staff as $departmentName => $profiles)
+                    <section aria-labelledby="department-{{ $loop->index }}">
                         <div class="max-w-3xl">
-                            <p class="text-xs font-black uppercase tracking-wider text-red-700">{{ str_replace('_', ' ', $department->category) }}</p>
-                            <h2 id="department-{{ $department->id }}" class="mt-1 text-2xl font-black">{{ $department->name }}</h2>
-                            @if ($department->description)<p class="mt-2 text-sm leading-6 text-slate-600">{{ $department->description }}</p>@endif
+                            <p class="text-xs font-black uppercase tracking-wider text-red-700">School staff</p>
+                            <h2 id="department-{{ $loop->index }}" class="mt-1 text-2xl font-black">{{ $departmentName }}</h2>
                         </div>
                         <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                            @foreach ($department->staffProfiles as $profile)
-                                <a href="{{ route('team.profile', ['staffProfile' => $profile->id, 'school_id' => $profile->school_id]) }}" class="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-red-200 hover:shadow-lg">
+                            @foreach ($profiles as $profile)
+                                <a href="{{ route('team.show', ['staffName' => $staffSlugs[$profile->id], 'school_id' => $profile->school_id]) }}" class="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-red-200 hover:shadow-lg">
                                     <img src="{{ $profile->user->profile_photo_url }}" alt="Portrait of {{ $profile->user->name }}" class="aspect-square w-full rounded-2xl border border-slate-100 object-cover">
                                     <h3 class="mt-4 text-lg font-black group-hover:text-red-700">{{ $profile->user->name }}</h3>
                                     <p class="mt-1 text-sm font-bold text-slate-600">{{ $profile->job_title }}</p>

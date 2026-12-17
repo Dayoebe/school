@@ -8,6 +8,8 @@ use App\Models\School;
 use App\Models\StaffProfile;
 use App\Support\SiteSettings;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 class PageController extends Controller
 {
@@ -99,22 +101,55 @@ class PageController extends Controller
 
     public function team()
     {
-        $staff = $this->publicContent(
-            fn () => $this->publicStaff()->get()
-                ->groupBy(fn ($profile) => $profile->department?->name ?: 'Other Staff'),
-            collect()
-        );
+        $profiles = $this->publicContent(fn () => $this->publicStaff()->get(), collect());
+        $staffSlugs = $this->staffProfileSlugs($profiles);
+        $staff = $profiles->groupBy(fn ($profile) => $profile->department?->name ?: 'Other Staff');
 
-        return view('livewire.site.team', compact('staff'));
+        return view('livewire.site.team', compact('staff', 'staffSlugs'));
     }
 
-    public function staffProfile(StaffProfile $staffProfile)
+    public function staffProfile(string $staffName)
     {
         $school = $this->publicSchool();
+        $profiles = $this->publicContent(fn () => $this->publicStaff()->get(), collect());
+
+        if (ctype_digit($staffName)) {
+            $legacyProfile = $profiles->firstWhere('id', (int) $staffName);
+            abort_unless($school && $legacyProfile, 404);
+
+            return redirect()->route('team.show', [
+                'staffName' => $this->staffProfileSlugs($profiles)->get($legacyProfile->id),
+                'school_id' => $legacyProfile->school_id,
+            ]);
+        }
+
+        $profileId = $this->staffProfileSlugs($profiles)->search($staffName);
+        abort_unless($school && $profileId !== false, 404);
+
+        $staffProfile = $profiles->firstWhere('id', $profileId);
         abort_unless($school && $staffProfile->school_id === $school->id && $staffProfile->is_public, 404);
         $staffProfile->load(['user', 'department', 'school']);
 
         return view('livewire.site.staff-profile', compact('staffProfile'));
+    }
+
+    protected function staffProfileSlugs(Collection $profiles): Collection
+    {
+        $usedSlugs = [];
+
+        return $profiles->mapWithKeys(function (StaffProfile $profile) use (&$usedSlugs): array {
+            $baseSlug = Str::slug($profile->user->name) ?: 'staff';
+            $slug = $baseSlug;
+            $suffix = 2;
+
+            while (isset($usedSlugs[$slug])) {
+                $slug = $baseSlug.'-'.$suffix++;
+            }
+
+            $usedSlugs[$slug] = true;
+
+            return [$profile->id => $slug];
+        });
     }
 
     protected function publicStaff()
