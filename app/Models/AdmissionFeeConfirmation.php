@@ -14,7 +14,10 @@ class AdmissionFeeConfirmation extends Model
 
     public const UPDATED_AT = null;
 
-    protected $fillable = ['admission_registration_id', 'school_id', 'amount', 'currency', 'payment_method', 'reference', 'notes', 'confirmed_by', 'confirmer_name', 'confirmed_at'];
+    protected $fillable = [
+        'admission_registration_id', 'school_id', 'amount', 'currency', 'payment_method',
+        'reference', 'notes', 'confirmed_by', 'confirmer_name', 'confirmed_at',
+    ];
 
     protected $casts = ['amount' => Money::class, 'confirmed_at' => 'datetime'];
 

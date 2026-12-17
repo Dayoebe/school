@@ -95,7 +95,70 @@
             </div>
         </div>
 
+        @if (auth()->user()->can('update subject') && auth()->user()->can('delete subject'))
+            <section id="data-integrity" class="overflow-hidden rounded-2xl border border-amber-200 bg-white shadow-sm">
+                <div class="border-b border-amber-100 bg-amber-50 px-6 py-5">
+                    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                        <div class="flex items-start gap-4">
+                            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
+                                <i class="fas fa-shield-halved text-lg" aria-hidden="true"></i>
+                            </span>
+                            <div>
+                                <p class="text-xs font-bold uppercase tracking-[0.16em] text-amber-700">System maintenance</p>
+                                <h2 class="mt-1 text-xl font-black text-slate-950">Data Integrity Centre</h2>
+                                <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Run database diagnostics and carefully repair inconsistent school records from one controlled location. Tools operate on your current school of operation.</p>
+                            </div>
+                        </div>
+                        <span class="rounded-full border border-amber-200 bg-white px-3 py-1.5 text-xs font-bold text-amber-800">Restricted administrator tools</span>
+                    </div>
+                </div>
+                <div class="p-6">
+                    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                        @livewire('subjects.subject-integrity-checker', key('settings-subject-integrity-checker'))
+                    </div>
+                </div>
+            </section>
+        @endif
+
         <form wire:submit.prevent="saveDraft" class="space-y-6">
+            <section class="rounded-2xl border border-violet-200 bg-white p-6 shadow">
+                <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+                    <div class="max-w-2xl">
+                        <p class="text-xs font-bold uppercase tracking-[0.16em] text-violet-700">AI continuity</p>
+                        <h3 class="mt-1 text-lg font-bold text-slate-900">Default AI platform</h3>
+                        <p class="mt-2 text-sm leading-6 text-slate-600">
+                            The selected platform is tried first. If it cannot complete a request, ClassPilot automatically tries another configured platform so learning tools can continue.
+                        </p>
+                    </div>
+                    <div class="w-full lg:max-w-sm">
+                        <label class="mb-1 block text-sm font-semibold text-slate-700" for="ai-default-provider">Primary platform</label>
+                        <select id="ai-default-provider" wire:model.defer="form.ai_default_provider"
+                            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-200">
+                            <option value="groq">Groq</option>
+                            <option value="openrouter">OpenRouter</option>
+                            <option value="gemini">Gemini</option>
+                        </select>
+                        @error('form.ai_default_provider')
+                            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                        @enderror
+                        <p class="mt-2 text-xs text-slate-500">Save the draft and publish it before the new default becomes active.</p>
+                    </div>
+                </div>
+                <div class="mt-5 grid gap-3 sm:grid-cols-3">
+                    @foreach (['groq' => 'Groq', 'openrouter' => 'OpenRouter', 'gemini' => 'Gemini'] as $providerKey => $providerLabel)
+                        @php
+                            $isConfigured = filled(config('class-pilot.providers.' . $providerKey . '.api_key'));
+                        @endphp
+                        <div class="rounded-xl border px-4 py-3 {{ $isConfigured ? 'border-emerald-200 bg-emerald-50' : 'border-slate-200 bg-slate-50' }}">
+                            <p class="text-sm font-bold text-slate-900">{{ $providerLabel }}</p>
+                            <p class="mt-1 text-xs font-semibold {{ $isConfigured ? 'text-emerald-700' : 'text-slate-500' }}">
+                                {{ $isConfigured ? 'Server key configured' : 'Server key required' }}
+                            </p>
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <div class="rounded-lg bg-white p-6 shadow">
                     <h3 class="text-lg font-bold text-slate-900">Branding</h3>
@@ -112,7 +175,7 @@
                             <label class="mb-1 block text-sm font-semibold text-slate-700">Location Label</label>
                             <input type="text" wire:model.defer="form.school_location"
                                 class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                                placeholder="Awka, Anambra" />
+                                placeholder="Akure, Ondo State" />
                             @error('form.school_location')
                                 <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
                             @enderror

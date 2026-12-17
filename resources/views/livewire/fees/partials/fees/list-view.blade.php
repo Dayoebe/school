@@ -1,22 +1,24 @@
 <div class="space-y-6">
-    <!-- Header Card -->
-    <div class="bg-white rounded-lg shadow-sm border border-gray-200">
-        <div class="p-6">
-            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                <div>
-                    <h2 class="text-2xl font-bold text-gray-900">Fees</h2>
-                    <p class="text-gray-600 mt-1">Manage your school's fee items</p>
+    @unless($embedded)
+        <!-- Header Card -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+            <div class="p-6">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-900">Fees</h2>
+                        <p class="text-gray-600 mt-1">Manage your school's fee items</p>
+                    </div>
+                    @can('create fee')
+                        <a href="{{ route('fees.create') }}"
+                           wire:navigate
+                           class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">
+                            <i class="fas fa-plus mr-2"></i>Create Fee / Invoice
+                        </a>
+                    @endcan
                 </div>
-                @can('create fee')
-                    <a href="{{ route('fees.create') }}" 
-                       wire:navigate
-                       class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">
-                        <i class="fas fa-plus mr-2"></i>Create Fee
-                    </a>
-                @endcan
             </div>
         </div>
-    </div>
+    @endunless
 
     <!-- Filters Card -->
     <div class="bg-white rounded-lg shadow-sm border border-gray-200">
@@ -90,6 +92,21 @@
                             Category
                         </th>
                         <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Amount
+                        </th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Waiver
+                        </th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Fine
+                        </th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Total
+                        </th>
+                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Approval
+                        </th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                             Actions
                         </th>
                     </tr>
@@ -110,8 +127,54 @@
                                     {{ $fee->feeCategory->name }}
                                 </span>
                             </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right font-semibold text-gray-900">
+                                {{ $fee->default_amount->formatTo(app()->getLocale()) }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-orange-700">
+                                {{ $fee->defaultWaiver()->formatTo(app()->getLocale()) }}
+                                @if($fee->default_waiver_type === \App\Models\Fee::WAIVER_PERCENTAGE)
+                                    <span class="block text-xs text-gray-500">{{ $fee->waiverPercentage() }}%</span>
+                                @endif
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-red-700">
+                                {{ $fee->default_fine->formatTo(app()->getLocale()) }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right font-semibold text-gray-900">
+                                {{ $fee->defaultTotal()->formatTo(app()->getLocale()) }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-center">
+                                @if($fee->status === 'approved')
+                                    <span class="inline-flex items-center rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">
+                                        <i class="fas fa-check-circle mr-1"></i>Approved
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+                                        <i class="fas fa-clock mr-1"></i>Draft
+                                    </span>
+                                @endif
+                            </td>
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                 <div class="flex items-center justify-end gap-2">
+                                    @if($fee->status === 'approved')
+                                        @can('create fee invoice')
+                                            <a href="{{ route('fee-invoices.create', ['fee' => $fee->id]) }}"
+                                               wire:navigate
+                                               class="text-blue-600 hover:text-blue-900"
+                                               title="Assign this fee to students">
+                                                <i class="fas fa-user-plus" aria-hidden="true"></i>
+                                                <span class="sr-only">Assign {{ $fee->name }} to students</span>
+                                            </a>
+                                        @endcan
+                                    @endif
+                                    @if($fee->status !== 'approved')
+                                        @can('approve fee')
+                                            <button wire:click="approveFee({{ $fee->id }})"
+                                                    wire:confirm="Approve this fee and email its amount, waiver, fine, total, and explanation to parents?"
+                                                    class="text-green-700 hover:text-green-900" title="Approve and notify parents">
+                                                <i class="fas fa-check-circle"></i>
+                                            </button>
+                                        @endcan
+                                    @endif
                                     @can('update fee')
                                         <a href="{{ route('fees.edit', $fee->id) }}" 
                                            wire:navigate
@@ -131,7 +194,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="px-6 py-12 text-center">
+                            <td colspan="9" class="px-6 py-12 text-center">
                                 <div class="flex flex-col items-center justify-center">
                                     <i class="fas fa-receipt text-gray-300 text-5xl mb-4"></i>
                                     <p class="text-gray-500 text-lg">No fees found</p>
@@ -140,7 +203,7 @@
                                         <a href="{{ route('fees.create') }}" 
                                            wire:navigate
                                            class="mt-4 inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">
-                                            <i class="fas fa-plus mr-2"></i>Create Fee
+                                            <i class="fas fa-plus mr-2"></i>Create Fee / Invoice
                                         </a>
                                     @endcan
                                 </div>

@@ -2,10 +2,12 @@
 
 namespace App\Livewire\Resources;
 
+use App\Models\LibraryBorrowingSetting;
 use App\Models\SchoolResource;
 use App\Models\SchoolResourceLoan;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Builder;
+use App\Services\LibraryBorrowingService;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
@@ -15,15 +17,13 @@ class ManageSchoolResources extends Component
 {
     use WithPagination;
 
-    private const ISSUABLE_CONDITIONS = ['new', 'good', 'fair'];
-
     public string $type = 'library';
 
     public string $search = '';
 
-    public bool $showForm = false;
-
     public ?int $editingId = null;
+
+    public bool $showResourceForm = false;
 
     public string $name = '';
 
@@ -32,6 +32,10 @@ class ManageSchoolResources extends Component
     public string $category = '';
 
     public string $authorOrBrand = '';
+
+    public string $description = '';
+
+    public string $coverImagePath = '';
 
     public string $location = '';
 
@@ -53,25 +57,15 @@ class ManageSchoolResources extends Component
 
     public string $dueAt = '';
 
-    public ?int $returnLoanId = null;
-
-    public string $returnCondition = 'good';
-
-    public string $returnNotes = '';
-
     public function mount(): void
     {
         abort_unless(auth()->user()?->can('read school resources'), 403);
-        abort_if($this->schoolId() === null, 403, 'Select a school before opening resources.');
     }
 
-    public function updatedType(string $type): void
+    public function updatedType(): void
     {
-        if (! in_array($type, ['library', 'inventory', 'asset'], true)) {
-            $this->type = 'library';
-        }
         $this->resetPage();
-        $this->cancelForms();
+        $this->cancelForm();
     }
 
     public function updatedSearch(): void
@@ -82,286 +76,175 @@ class ManageSchoolResources extends Component
     public function create(): void
     {
         $this->ensureManage();
-        $this->cancelForms();
-        $this->showForm = true;
+        $this->cancelForm();
+        $this->showResourceForm = true;
     }
 
-    public function edit(int $resourceId): void
+    public function edit(int $id): void
     {
         $this->ensureManage();
-        $resource = $this->resourcesQuery()->findOrFail($resourceId);
-
-        $this->editingId = $resource->id;
-        $this->type = $resource->type;
-        $this->name = $resource->name;
-        $this->code = (string) $resource->code;
-        $this->category = (string) $resource->category;
-        $this->authorOrBrand = (string) $resource->author_or_brand;
-        $this->location = (string) $resource->location;
-        $this->condition = $resource->condition;
-        $this->quantity = $resource->quantity;
-        $this->unitCost = (string) ($resource->unit_cost ?? '');
-        $this->acquiredOn = $resource->acquired_on?->format('Y-m-d') ?? '';
-        $this->notes = (string) $resource->notes;
-        $this->showForm = true;
-        $this->loanResourceId = null;
-        $this->returnLoanId = null;
+        $item = SchoolResource::query()->findOrFail($id);
+        $this->editingId = $item->id;
+        $this->type = $item->type;
+        $this->name = $item->name;
+        $this->code = (string) $item->code;
+        $this->category = (string) $item->category;
+        $this->authorOrBrand = (string) $item->author_or_brand;
+        $this->description = (string) $item->description;
+        $this->coverImagePath = (string) $item->cover_image_path;
+        $this->location = (string) $item->location;
+        $this->condition = $item->condition;
+        $this->quantity = $item->quantity;
+        $this->unitCost = (string) ($item->unit_cost ?? '');
+        $this->acquiredOn = $item->acquired_on?->format('Y-m-d') ?? '';
+        $this->notes = (string) $item->notes;
+        $this->showResourceForm = true;
     }
 
     public function save(): void
     {
         $this->ensureManage();
-        $schoolId = $this->schoolId();
-        abort_if($schoolId === null, 403);
-
         $data = $this->validate([
-            'type' => ['required', Rule::in(['library', 'inventory', 'asset'])],
-            'name' => ['required', 'string', 'max:180'],
-            'code' => ['nullable', 'string', 'max:80', Rule::unique('school_resources', 'code')->where('school_id', $schoolId)->ignore($this->editingId)],
-            'category' => ['nullable', 'string', 'max:100'],
-            'authorOrBrand' => ['nullable', 'string', 'max:180'],
-            'location' => ['nullable', 'string', 'max:180'],
-            'condition' => ['required', Rule::in(['new', 'good', 'fair', 'poor', 'damaged', 'retired'])],
-            'quantity' => ['required', 'integer', 'min:1', 'max:100000'],
-            'unitCost' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
-            'acquiredOn' => ['nullable', 'date', 'before_or_equal:today'],
-            'notes' => ['nullable', 'string', 'max:5000'],
+            'type' => ['required', 'in:library,inventory,asset'], 'name' => ['required', 'string', 'max:180'],
+            'code' => ['nullable', 'string', 'max:80', Rule::unique('school_resources', 'code')->where('school_id', auth()->user()->school_id)->ignore($this->editingId)],
+            'category' => ['nullable', 'string', 'max:100'], 'authorOrBrand' => ['nullable', 'string', 'max:180'],
+            'description' => ['nullable', 'string', 'max:10000'], 'coverImagePath' => ['nullable', 'string', 'max:2048'],
+            'location' => ['nullable', 'string', 'max:180'], 'condition' => ['required', 'in:new,good,fair,poor,damaged,retired'],
+            'quantity' => ['required', 'integer', 'min:1', 'max:100000'], 'unitCost' => ['nullable', 'numeric', 'min:0'],
+            'acquiredOn' => ['nullable', 'date'], 'notes' => ['nullable', 'string', 'max:5000'],
         ]);
 
-        $resource = $this->editingId
-            ? $this->resourcesQuery()->findOrFail($this->editingId)
-            : new SchoolResource(['school_id' => $schoolId, 'created_by' => auth()->id()]);
-
-        $checkedOut = $resource->exists ? max(0, $resource->quantity - $resource->available_quantity) : 0;
-        if ((int) $data['quantity'] < $checkedOut) {
+        $item = $this->editingId ? SchoolResource::query()->findOrFail($this->editingId) : new SchoolResource(['created_by' => auth()->id()]);
+        $checkedOut = $item->exists ? max(0, $item->quantity - $item->available_quantity) : 0;
+        if ($data['quantity'] < $checkedOut) {
             $this->addError('quantity', "At least {$checkedOut} item(s) are currently issued.");
 
             return;
         }
-
-        $resource->fill([
-            'type' => $data['type'],
-            'name' => trim($data['name']),
-            'code' => trim((string) $data['code']) ?: null,
-            'category' => trim((string) $data['category']) ?: null,
-            'author_or_brand' => trim((string) $data['authorOrBrand']) ?: null,
-            'location' => trim((string) $data['location']) ?: null,
-            'condition' => $data['condition'],
-            'quantity' => (int) $data['quantity'],
-            'available_quantity' => (int) $data['quantity'] - $checkedOut,
-            'unit_cost' => $data['unitCost'] !== '' ? $data['unitCost'] : null,
-            'acquired_on' => $data['acquiredOn'] ?: null,
-            'notes' => trim((string) $data['notes']) ?: null,
-        ])->save();
-
-        $this->cancelForms();
-        session()->flash('success', 'Resource saved.');
+        $item->fill(['type' => $data['type'], 'name' => trim($data['name']), 'code' => trim($data['code']) ?: null, 'category' => trim($data['category']) ?: null,
+            'author_or_brand' => trim($data['authorOrBrand']) ?: null, 'location' => trim($data['location']) ?: null, 'condition' => $data['condition'],
+            'description' => trim($data['description']) ?: null, 'cover_image_path' => trim($data['coverImagePath']) ?: null,
+            'quantity' => $data['quantity'], 'available_quantity' => $data['quantity'] - $checkedOut, 'unit_cost' => $data['unitCost'] ?: null,
+            'acquired_on' => $data['acquiredOn'] ?: null, 'notes' => trim($data['notes']) ?: null])->save();
+        $this->cancelForm();
+        session()->flash('success', 'Resource saved successfully.');
     }
 
-    public function beginLoan(int $resourceId): void
+    public function beginLoan(int $id): void
     {
         $this->ensureManage();
-        $resource = $this->resourcesQuery()
-            ->whereIn('condition', self::ISSUABLE_CONDITIONS)
-            ->where('available_quantity', '>', 0)
-            ->findOrFail($resourceId);
-
-        $this->cancelForms();
-        $this->loanResourceId = $resource->id;
-        $this->dueAt = now()->addWeeks($resource->type === 'library' ? 2 : 1)->format('Y-m-d');
+        $item = SchoolResource::query()->where('available_quantity', '>', 0)->findOrFail($id);
+        $this->loanResourceId = $item->id;
+        $this->borrowerId = '';
+        $this->loanQuantity = 1;
+        $this->dueAt = now()->addWeeks($item->type === 'library' ? 2 : 1)->format('Y-m-d');
     }
 
-    public function issue(): void
+    public function issue(LibraryBorrowingService $library): void
     {
         $this->ensureManage();
-        $schoolId = $this->schoolId();
-        abort_if($schoolId === null, 403);
-
-        $data = $this->validate([
-            'borrowerId' => ['required', 'integer'],
-            'loanQuantity' => ['required', 'integer', 'min:1', 'max:100000'],
-            'dueAt' => ['nullable', 'date', 'after_or_equal:today'],
-        ]);
-
-        $borrower = User::query()->where('school_id', $schoolId)->where('locked', false)->find((int) $data['borrowerId']);
-        if (! $borrower) {
-            $this->addError('borrowerId', 'Choose an active borrower from this school.');
+        $data = $this->validate(['borrowerId' => ['required', 'integer'], 'loanQuantity' => ['required', 'integer', 'min:1'], 'dueAt' => ['nullable', 'date', 'after_or_equal:today']]);
+        $borrower = User::query()->where('school_id', auth()->user()->school_id)->findOrFail($data['borrowerId']);
+        $resource = SchoolResource::query()->findOrFail($this->loanResourceId);
+        if ($resource->type === 'library') {
+            $settings = LibraryBorrowingSetting::forSchool((int) auth()->user()->school_id);
+            $library->issue(
+                $resource,
+                $borrower,
+                auth()->user(),
+                now(),
+                $data['dueAt'] ? Carbon::parse($data['dueAt'])->endOfDay() : now()->addDays($settings->default_loan_days),
+                $data['loanQuantity'],
+            );
+            $this->reset(['loanResourceId', 'borrowerId', 'dueAt']);
+            $this->loanQuantity = 1;
+            session()->flash('success', 'Library book issued successfully.');
 
             return;
         }
-
-        $issued = DB::transaction(function () use ($borrower, $data, $schoolId): bool {
-            $resource = SchoolResource::query()
-                ->forSchool($schoolId)
-                ->whereIn('condition', self::ISSUABLE_CONDITIONS)
-                ->lockForUpdate()
-                ->find($this->loanResourceId);
-
-            if (! $resource || (int) $data['loanQuantity'] > $resource->available_quantity) {
+        $issued = DB::transaction(function () use ($borrower, $data): bool {
+            $item = SchoolResource::query()->lockForUpdate()->findOrFail($this->loanResourceId);
+            if ($data['loanQuantity'] > $item->available_quantity) {
                 return false;
             }
-
-            SchoolResourceLoan::query()->create([
-                'school_id' => $schoolId,
-                'school_resource_id' => $resource->id,
-                'borrower_id' => $borrower->id,
-                'quantity' => (int) $data['loanQuantity'],
-                'issued_at' => now(),
-                'due_at' => $data['dueAt'] ?: null,
-                'issued_by' => auth()->id(),
-            ]);
-            $resource->update(['available_quantity' => $resource->available_quantity - (int) $data['loanQuantity']]);
+            $item->loans()->create(['borrower_id' => $borrower->id, 'quantity' => $data['loanQuantity'], 'issued_at' => now(), 'due_at' => $data['dueAt'] ?: null, 'issued_by' => auth()->id()]);
+            $item->decrement('available_quantity', $data['loanQuantity']);
 
             return true;
         });
-
         if (! $issued) {
-            $this->addError('loanQuantity', 'The requested quantity is no longer available or the item cannot be issued.');
+            $this->addError('loanQuantity', 'The requested quantity is not available.');
 
             return;
         }
-
-        $this->cancelForms();
-        session()->flash('success', 'Resource issued.');
+        $this->reset(['loanResourceId', 'borrowerId', 'dueAt']);
+        $this->loanQuantity = 1;
+        session()->flash('success', 'Resource issued successfully.');
     }
 
-    public function beginReturn(int $loanId): void
+    public function returnLoan(int $id, LibraryBorrowingService $library): void
     {
         $this->ensureManage();
-        $loan = $this->activeLoansQuery()->findOrFail($loanId);
-        $this->cancelForms();
-        $this->returnLoanId = $loan->id;
-    }
+        $loan = SchoolResourceLoan::query()->with('resource')->whereNull('returned_at')->findOrFail($id);
+        if ($loan->resource->type === 'library') {
+            $library->return($loan, auth()->user(), 'good');
+            session()->flash('success', 'Library return recorded successfully.');
 
-    public function recordReturn(): void
-    {
-        $this->ensureManage();
-        $schoolId = $this->schoolId();
-        abort_if($schoolId === null, 403);
-
-        $data = $this->validate([
-            'returnCondition' => ['required', Rule::in(['new', 'good', 'fair', 'poor', 'damaged'])],
-            'returnNotes' => ['nullable', 'string', 'max:2000'],
-        ]);
-
-        $returned = DB::transaction(function () use ($data, $schoolId): bool {
-            $loan = SchoolResourceLoan::query()
-                ->forSchool($schoolId)
-                ->whereNull('returned_at')
-                ->lockForUpdate()
-                ->find($this->returnLoanId);
-
-            if (! $loan) {
-                return false;
-            }
-
-            $resource = SchoolResource::query()->withTrashed()->forSchool($schoolId)->lockForUpdate()->find($loan->school_resource_id);
-            if (! $resource) {
-                return false;
-            }
-
-            $loan->update([
-                'returned_at' => now(),
-                'received_by' => auth()->id(),
-                'condition_on_return' => $data['returnCondition'],
-                'notes' => trim((string) $data['returnNotes']) ?: null,
-            ]);
-            $resource->update(['available_quantity' => min($resource->quantity, $resource->available_quantity + $loan->quantity)]);
-
-            return true;
+            return;
+        }
+        DB::transaction(function () use ($id): void {
+            $loan = SchoolResourceLoan::query()->whereNull('returned_at')->whereHas('resource')->lockForUpdate()->findOrFail($id);
+            $loan->update(['returned_at' => now(), 'received_by' => auth()->id(), 'condition_on_return' => 'good']);
+            $loan->resource()->increment('available_quantity', $loan->quantity);
         });
-
-        if (! $returned) {
-            $this->addError('returnLoanId', 'This loan was already returned or is not available in your school.');
-
-            return;
-        }
-
-        $this->cancelForms();
-        session()->flash('success', 'Return recorded.');
+        session()->flash('success', 'Return recorded successfully.');
     }
 
-    public function archive(int $resourceId): void
+    public function delete(int $id): void
     {
         $this->ensureManage();
-        $resource = $this->resourcesQuery()->findOrFail($resourceId);
-        if ($resource->loans()->whereNull('returned_at')->exists()) {
-            $this->addError('archive', 'Return all issued items before archiving this resource.');
+        $item = SchoolResource::query()->findOrFail($id);
+        abort_if($item->loans()->whereNull('returned_at')->exists(), 422, 'Return issued items before deleting this record.');
+        if ($item->type === 'library' && $item->loans()->exists()) {
+            $item->update(['archived_at' => now(), 'archived_by' => auth()->id()]);
+            session()->flash('success', 'Book archived; its borrowing history was preserved.');
 
             return;
         }
-
-        $resource->delete();
-        session()->flash('success', 'Resource archived; its loan history was retained.');
+        $item->delete();
+        session()->flash('success', 'Resource removed.');
     }
 
-    public function cancelForms(): void
+    public function cancelForm(): void
     {
-        $this->reset([
-            'showForm', 'editingId', 'name', 'code', 'category', 'authorOrBrand', 'location',
-            'unitCost', 'acquiredOn', 'notes', 'loanResourceId', 'borrowerId', 'dueAt',
-            'returnLoanId', 'returnNotes',
-        ]);
+        $this->reset(['editingId', 'name', 'code', 'category', 'authorOrBrand', 'description', 'coverImagePath', 'location', 'unitCost', 'acquiredOn', 'notes', 'loanResourceId', 'borrowerId', 'dueAt']);
+        $this->showResourceForm = false;
         $this->condition = 'good';
         $this->quantity = 1;
         $this->loanQuantity = 1;
-        $this->returnCondition = 'good';
         $this->resetValidation();
     }
 
-    public function render()
+    public function cancelLoan(): void
     {
-        $type = in_array($this->type, ['library', 'inventory', 'asset'], true) ? $this->type : 'library';
-        $items = $this->resourcesQuery()
-            ->withCount(['loans as active_loans_count' => fn (Builder $query): Builder => $query->whereNull('returned_at')])
-            ->where('type', $type)
-            ->when(trim($this->search) !== '', function (Builder $query): void {
-                $search = '%'.trim($this->search).'%';
-                $query->where(fn (Builder $inner): Builder => $inner
-                    ->where('name', 'like', $search)
-                    ->orWhere('code', 'like', $search)
-                    ->orWhere('category', 'like', $search));
-            })
-            ->orderBy('name')
-            ->paginate(15);
-
-        $canManage = auth()->user()->can('manage school resources');
-        $activeLoans = $canManage
-            ? $this->activeLoansQuery()->with(['resource', 'borrower:id,name'])->whereHas('resource', fn (Builder $query): Builder => $query->where('type', $type))->orderBy('due_at')->get()
-            : collect();
-        $borrowers = $canManage
-            ? User::query()->where('school_id', $this->schoolId())->where('locked', false)->orderBy('name')->get(['id', 'name'])
-            : collect();
-
-        return view('livewire.resources.manage-school-resources', compact('items', 'activeLoans', 'borrowers', 'canManage'))
-            ->layout('layouts.dashboard', [
-                'description' => 'Track library materials, inventory, assets, allocations, and returns.',
-                'icon' => 'fas fa-boxes-stacked',
-                'breadcrumbs' => [
-                    ['href' => route('dashboard'), 'text' => 'Dashboard'],
-                    ['href' => route('school-resources.index'), 'text' => 'Resources', 'active' => true],
-                ],
-            ])
-            ->title('Library, Inventory & Assets');
+        $this->reset(['loanResourceId', 'borrowerId', 'dueAt']);
+        $this->loanQuantity = 1;
+        $this->resetValidation(['borrowerId', 'loanQuantity', 'dueAt']);
     }
 
-    private function ensureManage(): void
+    protected function ensureManage(): void
     {
         abort_unless(auth()->user()?->can('manage school resources'), 403);
     }
 
-    private function resourcesQuery(): Builder
+    public function render()
     {
-        return SchoolResource::query()->forSchool((int) $this->schoolId());
-    }
+        $items = SchoolResource::query()->withCount(['loans as active_loans_count' => fn ($q) => $q->whereNull('returned_at')])
+            ->where('type', $this->type)->whereNull('archived_at')->when($this->search !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', '%'.$this->search.'%')->orWhere('code', 'like', '%'.$this->search.'%')->orWhere('category', 'like', '%'.$this->search.'%')))
+            ->orderBy('name')->paginate(15);
+        $activeLoans = SchoolResourceLoan::query()->with(['resource', 'borrower:id,name'])->where('status', SchoolResourceLoan::BORROWED)->whereNull('returned_at')->whereHas('resource', fn ($q) => $q->where('type', $this->type))->orderBy('due_at')->get();
+        $borrowers = auth()->user()?->can('manage school resources') ? User::query()->where('school_id', auth()->user()->school_id)->where('locked', false)->orderBy('name')->get(['id', 'name']) : collect();
 
-    private function activeLoansQuery(): Builder
-    {
-        return SchoolResourceLoan::query()->forSchool((int) $this->schoolId())->whereNull('returned_at');
-    }
-
-    private function schoolId(): ?int
-    {
-        return auth()->user()?->school_id ? (int) auth()->user()->school_id : null;
+        return view('livewire.resources.manage-school-resources', compact('items', 'activeLoans', 'borrowers'))->layout('layouts.dashboard')->title('Library, Inventory & Assets');
     }
 }

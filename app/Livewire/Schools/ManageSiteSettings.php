@@ -5,10 +5,10 @@ namespace App\Livewire\Schools;
 use App\Models\MediaAsset;
 use App\Models\School;
 use App\Models\SiteSetting;
+use App\Services\CloudinaryImageStorage;
 use App\Support\SiteSettings;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -71,17 +71,17 @@ class ManageSiteSettings extends Component
     {
         abort_unless(auth()->user()?->can('manage school settings'), 403);
 
-        if (!$this->canManageGeneralSettings()) {
+        if (! $this->canManageGeneralSettings()) {
             $this->scope = 'school';
             $this->schoolId = auth()->user()?->school_id;
             $this->cloneSourceScope = 'general';
             $this->cloneSourceSchoolId = null;
         } else {
-            if (!in_array($this->scope, ['general', 'school'], true)) {
+            if (! in_array($this->scope, ['general', 'school'], true)) {
                 $this->scope = 'school';
             }
 
-            if ($this->scope === 'school' && !$this->schoolId) {
+            if ($this->scope === 'school' && ! $this->schoolId) {
                 $this->schoolId = auth()->user()?->school_id ?: School::query()->value('id');
             }
         }
@@ -91,11 +91,11 @@ class ManageSiteSettings extends Component
 
     public function updatedScope(): void
     {
-        if (!$this->canManageGeneralSettings()) {
+        if (! $this->canManageGeneralSettings()) {
             $this->scope = 'school';
         }
 
-        if ($this->scope === 'school' && !$this->targetSchoolId()) {
+        if ($this->scope === 'school' && ! $this->targetSchoolId()) {
             $this->schoolId = auth()->user()?->school_id ?: School::query()->value('id');
         }
 
@@ -111,16 +111,17 @@ class ManageSiteSettings extends Component
 
     public function updatedCloneSourceScope(): void
     {
-        if (!$this->canManageGeneralSettings() && $this->cloneSourceScope === 'school') {
+        if (! $this->canManageGeneralSettings() && $this->cloneSourceScope === 'school') {
             $this->cloneSourceScope = 'general';
         }
 
         if ($this->cloneSourceScope !== 'school') {
             $this->cloneSourceSchoolId = null;
+
             return;
         }
 
-        if (!$this->cloneSourceSchoolId) {
+        if (! $this->cloneSourceSchoolId) {
             $this->cloneSourceSchoolId = School::query()->orderBy('name')->value('id');
         }
     }
@@ -141,7 +142,7 @@ class ManageSiteSettings extends Component
         }
 
         $setting = $this->settingForScope();
-        if (!$setting) {
+        if (! $setting) {
             $setting = SiteSetting::query()->create([
                 'scope_key' => $this->scopeKey(),
                 'school_id' => $this->scope === 'school' ? $targetSchoolId : null,
@@ -173,14 +174,14 @@ class ManageSiteSettings extends Component
         abort_unless($this->canApproveSettings(), 403);
 
         $setting = $this->settingForScope();
-        if (!$setting) {
+        if (! $setting) {
             $this->addError('scope', 'No draft found for this scope yet. Save a draft first.');
 
             return;
         }
 
         $draft = $setting->draft_settings;
-        if (!is_array($draft)) {
+        if (! is_array($draft)) {
             $this->addError('scope', 'Draft data is missing. Save a draft before publishing.');
 
             return;
@@ -216,14 +217,14 @@ class ManageSiteSettings extends Component
         abort_unless($this->canSubmitForApproval(), 403);
 
         $setting = $this->settingForScope();
-        if (!$setting) {
+        if (! $setting) {
             $this->addError('scope', 'No draft found for this scope yet. Save a draft first.');
 
             return;
         }
 
         $draft = $setting->draft_settings;
-        if (!is_array($draft)) {
+        if (! is_array($draft)) {
             $this->addError('scope', 'Draft data is missing. Save a draft before submitting.');
 
             return;
@@ -261,7 +262,7 @@ class ManageSiteSettings extends Component
         ]);
 
         $setting = $this->settingForScope();
-        if (!$setting || $setting->workflow_status !== 'pending_approval') {
+        if (! $setting || $setting->workflow_status !== 'pending_approval') {
             $this->addError('scope', 'No pending approval request for this scope.');
 
             return;
@@ -307,7 +308,7 @@ class ManageSiteSettings extends Component
             ],
         ];
 
-        $filename = 'settings-' . str_replace(':', '-', $this->scopeKey()) . '-' . now()->format('Ymd_His') . '.json';
+        $filename = 'settings-'.str_replace(':', '-', $this->scopeKey()).'-'.now()->format('Ymd_His').'.json';
 
         return response()->streamDownload(function () use ($content): void {
             echo json_encode($content, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
@@ -328,24 +329,28 @@ class ManageSiteSettings extends Component
         $raw = file_get_contents($this->importSettingsFile->getRealPath());
         if ($raw === false) {
             $this->addError('importSettingsFile', 'Unable to read uploaded backup file.');
+
             return;
         }
 
         try {
             $decoded = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
         } catch (\Throwable $exception) {
-            $this->addError('importSettingsFile', 'Invalid JSON backup file: ' . $exception->getMessage());
+            $this->addError('importSettingsFile', 'Invalid JSON backup file: '.$exception->getMessage());
+
             return;
         }
 
-        if (!is_array($decoded)) {
+        if (! is_array($decoded)) {
             $this->addError('importSettingsFile', 'Backup file content must be a JSON object.');
+
             return;
         }
 
         $payload = $this->extractImportedSettingsPayload($decoded);
         if ($payload === null) {
             $this->addError('importSettingsFile', 'Backup file does not contain a valid `settings` object.');
+
             return;
         }
 
@@ -378,8 +383,9 @@ class ManageSiteSettings extends Component
             'clonePublishNow' => 'boolean',
         ]);
 
-        if ($validated['cloneSourceScope'] === 'school' && !$this->canManageGeneralSettings()) {
+        if ($validated['cloneSourceScope'] === 'school' && ! $this->canManageGeneralSettings()) {
             $this->addError('cloneSourceScope', 'Only super-admin can clone from a specific school scope.');
+
             return;
         }
 
@@ -389,18 +395,21 @@ class ManageSiteSettings extends Component
 
         if ($sourceScopeKey === $this->scopeKey()) {
             $this->addError('cloneSourceScope', 'Source and destination scopes are the same.');
+
             return;
         }
 
         $source = SiteSetting::query()->where('scope_key', $sourceScopeKey)->first();
-        if (!$source) {
+        if (! $source) {
             $this->addError('cloneSourceScope', 'Selected source settings scope was not found.');
+
             return;
         }
 
         $payload = is_array($source->settings) ? $source->settings : (is_array($source->draft_settings) ? $source->draft_settings : null);
         if ($payload === null) {
             $this->addError('cloneSourceScope', 'Source scope has no settings payload to clone.');
+
             return;
         }
 
@@ -442,7 +451,7 @@ class ManageSiteSettings extends Component
     protected function applyPayloadAsDraft(array $payload): SiteSetting
     {
         $setting = $this->settingForScope();
-        if (!$setting) {
+        if (! $setting) {
             $setting = SiteSetting::query()->create([
                 'scope_key' => $this->scopeKey(),
                 'school_id' => $this->scope === 'school' ? $this->targetSchoolId() : null,
@@ -589,6 +598,8 @@ class ManageSiteSettings extends Component
             'form.seo_gallery_meta_description' => 'nullable|string|max:1000',
             'form.seo_gallery_social_image_url' => 'nullable|string|max:4000',
 
+            'form.ai_default_provider' => 'required|in:groq,openrouter,gemini',
+
             'pagesJson' => 'nullable|string',
         ], [
             'form.theme_primary_color.regex' => 'Primary color must be a valid HEX code (e.g. #dc2626).',
@@ -600,14 +611,14 @@ class ManageSiteSettings extends Component
         if ($pagesJson !== '') {
             try {
                 $decoded = json_decode($pagesJson, true, 512, JSON_THROW_ON_ERROR);
-                if (!is_array($decoded)) {
+                if (! is_array($decoded)) {
                     $this->addError('pagesJson', 'Additional page content must be a valid JSON object.');
 
                     return [null, null];
                 }
                 $pages = $decoded;
             } catch (\Throwable $exception) {
-                $this->addError('pagesJson', 'Invalid JSON: ' . $exception->getMessage());
+                $this->addError('pagesJson', 'Invalid JSON: '.$exception->getMessage());
 
                 return [null, null];
             }
@@ -615,13 +626,13 @@ class ManageSiteSettings extends Component
 
         $targetSchoolId = $this->targetSchoolId();
 
-        if ($this->scope === 'school' && !$targetSchoolId) {
+        if ($this->scope === 'school' && ! $targetSchoolId) {
             $this->addError('schoolId', 'Select a school to save school-specific settings.');
 
             return [null, null];
         }
 
-        if ($this->scope === 'school' && !School::query()->whereKey($targetSchoolId)->exists()) {
+        if ($this->scope === 'school' && ! School::query()->whereKey($targetSchoolId)->exists()) {
             $this->addError('schoolId', 'Selected school no longer exists.');
 
             return [null, null];
@@ -699,14 +710,17 @@ class ManageSiteSettings extends Component
         $themeFaviconUrl = trim((string) ($validated['form']['theme_favicon_url'] ?? ''));
 
         if ($this->themeLogoFile) {
-            $themeLogoUrl = $this->storeThemeMedia($this->themeLogoFile, 'logos', $themeLogoUrl);
+            $themeLogoUrl = $this->storeThemeMedia($this->themeLogoFile, 'logos');
         }
 
         if ($this->themeFaviconFile) {
-            $themeFaviconUrl = $this->storeThemeMedia($this->themeFaviconFile, 'favicons', $themeFaviconUrl);
+            $themeFaviconUrl = $this->storeThemeMedia($this->themeFaviconFile, 'favicons');
         }
 
         $payload = [
+            'ai' => [
+                'default_provider' => (string) ($validated['form']['ai_default_provider'] ?? config('class-pilot.provider', 'gemini')),
+            ],
             'school_name' => trim((string) ($validated['form']['school_name'] ?? '')),
             'school_location' => trim((string) ($validated['form']['school_location'] ?? '')),
             'school_motto' => trim((string) ($validated['form']['school_motto'] ?? '')),
@@ -842,7 +856,7 @@ class ManageSiteSettings extends Component
     {
         $user = auth()->user();
 
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
@@ -853,7 +867,7 @@ class ManageSiteSettings extends Component
     {
         $user = auth()->user();
 
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
@@ -864,7 +878,7 @@ class ManageSiteSettings extends Component
     {
         $user = auth()->user();
 
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
@@ -875,7 +889,7 @@ class ManageSiteSettings extends Component
     {
         $user = auth()->user();
 
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
@@ -946,6 +960,7 @@ class ManageSiteSettings extends Component
         $this->rejectionReason = '';
 
         $this->form = [
+            'ai_default_provider' => (string) data_get($settings, 'ai.default_provider', config('class-pilot.provider', 'gemini')),
             'school_name' => (string) data_get($settings, 'school_name', ''),
             'school_location' => (string) data_get($settings, 'school_location', ''),
             'school_motto' => (string) data_get($settings, 'school_motto', ''),
@@ -1048,12 +1063,12 @@ class ManageSiteSettings extends Component
         ];
 
         $pages = data_get($settings, 'pages', []);
-        if (!is_array($pages)) {
+        if (! is_array($pages)) {
             $pages = [];
         }
 
         foreach (['home', 'about', 'admission', 'contact', 'gallery'] as $reservedPageKey) {
-            if (!array_key_exists($reservedPageKey, $pages)) {
+            if (! array_key_exists($reservedPageKey, $pages)) {
                 continue;
             }
 
@@ -1079,12 +1094,12 @@ class ManageSiteSettings extends Component
         try {
             $decoded = json_decode($trimmed, true, 512, JSON_THROW_ON_ERROR);
         } catch (\Throwable $exception) {
-            $this->addError($field, 'Invalid JSON: ' . $exception->getMessage());
+            $this->addError($field, 'Invalid JSON: '.$exception->getMessage());
 
             return null;
         }
 
-        if (!is_array($decoded)) {
+        if (! is_array($decoded)) {
             $this->addError($field, 'This field must contain a JSON array or object.');
 
             return null;
@@ -1103,40 +1118,26 @@ class ManageSiteSettings extends Component
         ) ?: '[]';
     }
 
-    protected function storeThemeMedia(mixed $file, string $folder, string $existingUrl = ''): string
+    protected function storeThemeMedia(mixed $file, string $folder): string
     {
-        $storedPath = $file->store('site-settings/' . $folder, 'public');
-        $newUrl = url(Storage::url($storedPath));
-
-        $this->deleteManagedThemeAsset($existingUrl, $newUrl);
+        $schoolId = $this->targetSchoolId();
+        $scopeFolder = $this->scope === 'school' && $schoolId
+            ? 'school-'.$schoolId
+            : 'general';
+        $storage = app(CloudinaryImageStorage::class);
+        $newUrl = $storage->upload(
+            $file,
+            $storage->folder('site-settings/'.$scopeFolder.'/'.$folder)
+        );
 
         return $newUrl;
-    }
-
-    protected function deleteManagedThemeAsset(?string $existingUrl, string $newUrl = ''): void
-    {
-        $existingPath = parse_url((string) $existingUrl, PHP_URL_PATH);
-        $newPath = parse_url($newUrl, PHP_URL_PATH);
-
-        if (!$existingPath || $existingPath === $newPath) {
-            return;
-        }
-
-        if (!str_starts_with($existingPath, '/storage/site-settings/')) {
-            return;
-        }
-
-        $diskPath = ltrim(substr($existingPath, strlen('/storage/')), '/');
-        if ($diskPath !== '') {
-            Storage::disk('public')->delete($diskPath);
-        }
     }
 
     public function render()
     {
         $schools = $this->canManageGeneralSettings()
             ? School::query()->orderBy('name')->get(['id', 'name', 'code'])
-            : new Collection();
+            : new Collection;
 
         $mediaAssets = collect();
         $mediaSchoolId = $this->targetSchoolId() ?: auth()->user()?->school_id;

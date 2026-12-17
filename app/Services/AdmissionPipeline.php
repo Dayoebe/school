@@ -22,8 +22,8 @@ use Spatie\Permission\Models\Role;
 class AdmissionPipeline
 {
     public const STATUSES = [
-        'pending', 'reviewed', 'interview_scheduled', 'interviewed',
-        'offered', 'accepted', 'declined', 'enrolled',
+        'pending', 'reviewed', 'interview_scheduled', 'interviewed', 'offered',
+        'accepted', 'declined', 'enrolled',
     ];
 
     public function addInternalNote(AdmissionRegistration $admission, User $author, string $note): AdmissionInternalNote
@@ -43,35 +43,20 @@ class AdmissionPipeline
         ]);
     }
 
-    public function markReviewed(AdmissionRegistration $admission, User $actor, ?string $note = null): void
-    {
-        $this->assertSameSchool($admission, $actor);
-        if (! in_array($admission->status, ['pending', 'reviewed'], true)) {
-            throw new DomainException('This application cannot be moved back to review.');
-        }
-
-        $this->transition($admission, 'reviewed', $actor, $this->nullable($note) ?: 'Application reviewed.');
-    }
-
     public function scheduleInterview(AdmissionRegistration $admission, User $actor, array $data): AdmissionInterview
     {
         $this->assertSameSchool($admission, $actor);
         if (! in_array($admission->status, ['pending', 'reviewed', 'interview_scheduled'], true)) {
             throw new DomainException('An interview cannot be scheduled at this stage.');
         }
-        $duration = (int) ($data['duration_minutes'] ?? 30);
-        $mode = (string) ($data['mode'] ?? 'in_person');
-        if ($duration < 15 || $duration > 240 || ! in_array($mode, ['in_person', 'video', 'phone'], true)) {
-            throw new DomainException('Select a supported interview duration and mode.');
-        }
 
-        return DB::transaction(function () use ($admission, $actor, $data, $duration, $mode): AdmissionInterview {
+        return DB::transaction(function () use ($admission, $actor, $data): AdmissionInterview {
             $interview = AdmissionInterview::query()->create([
                 'admission_registration_id' => $admission->id,
                 'school_id' => $admission->school_id,
                 'scheduled_at' => $data['scheduled_at'],
-                'duration_minutes' => $duration,
-                'mode' => $mode,
+                'duration_minutes' => $data['duration_minutes'] ?? 30,
+                'mode' => $data['mode'] ?? 'in_person',
                 'location' => $this->nullable($data['location'] ?? null),
                 'interviewer_id' => $data['interviewer_id'] ?? $actor->id,
                 'status' => 'scheduled',
@@ -113,13 +98,12 @@ class AdmissionPipeline
             throw new DomainException('Only reviewed or interviewed applications can receive an offer.');
         }
 
-        $validDays = min(90, max(1, $validDays));
         $token = Str::random(64);
         DB::transaction(function () use ($admission, $actor, $note, $validDays, $token): void {
             $admission->update([
                 'offered_at' => now(),
                 'offered_by' => $actor->id,
-                'offer_expires_at' => now()->addDays($validDays),
+                'offer_expires_at' => now()->addDays(max(1, $validDays)),
                 'acceptance_token_hash' => hash('sha256', $token),
             ]);
             $this->transition($admission, 'offered', $actor, $this->nullable($note) ?: 'Admission offer issued.');
@@ -130,10 +114,6 @@ class AdmissionPipeline
 
     public function acceptOffer(AdmissionRegistration $admission, string $token, string $acceptedBy, ?string $ip): void
     {
-        $acceptedBy = trim($acceptedBy);
-        if (mb_strlen($acceptedBy) < 2) {
-            throw new DomainException('Enter the name of the person accepting this offer.');
-        }
         if ($admission->status !== 'offered' || ! $admission->acceptance_token_hash) {
             throw new DomainException('This offer is not available for acceptance.');
         }
@@ -148,8 +128,9 @@ class AdmissionPipeline
             $admission->update([
                 'status' => 'accepted',
                 'accepted_at' => now(),
-                'accepted_by_name' => $acceptedBy,
+                'accepted_by_name' => trim($acceptedBy),
                 'accepted_ip' => $ip,
+                'acceptance_token_hash' => null,
                 'processed_at' => now(),
             ]);
             AdmissionStatusHistory::query()->create([
@@ -157,7 +138,7 @@ class AdmissionPipeline
                 'school_id' => $admission->school_id,
                 'from_status' => 'offered',
                 'to_status' => 'accepted',
-                'note' => 'Offer accepted by '.$acceptedBy.'.',
+                'note' => 'Offer accepted by '.trim($acceptedBy).'.',
                 'changed_by' => null,
                 'changed_at' => now(),
             ]);
@@ -182,9 +163,7 @@ class AdmissionPipeline
         if ($admission->feeConfirmation()->exists()) {
             throw new DomainException('The admission fee has already been confirmed.');
         }
-        if (! in_array($data['payment_method'] ?? null, ['cash', 'bank_transfer', 'pos', 'cheque', 'online', 'waived'], true)) {
-            throw new DomainException('Select a supported admission fee payment method.');
-        }
+
         $amount = Money::of((string) ($data['amount'] ?? 0), config('app.currency'));
         if ($amount->isNegative()) {
             throw new DomainException('Admission fee amount cannot be negative.');
@@ -223,20 +202,11 @@ class AdmissionPipeline
             $school = School::query()->findOrFail($locked->school_id);
             $this->assertClassScope($locked);
             [$student, $record, $studentPassword] = $this->createStudent($locked, $school);
-            [$parent, $parentPassword] = $this->resolveOrCreateParent($locked, $school);
-            DB::table('parent_records')->insertOrIgnore([
-                'user_id' => $parent->id,
-                'student_id' => $student->id,
+            $parent = $this->resolveOrCreateParent($locked, $school);
+            app(GuardianLinkService::class)->link($parent, $student, $actor, [
                 'relationship_type' => 'guardian',
-                'is_primary_contact' => ! DB::table('parent_records')->where('student_id', $student->id)->whereNull('active_until')->exists(),
                 'can_view_academics' => true,
                 'can_view_attendance' => true,
-                'can_view_portfolio' => true,
-                'can_view_growth_timeline' => true,
-                'verified_at' => now(),
-                'verified_by' => $actor->id,
-                'created_at' => now(),
-                'updated_at' => now(),
             ]);
 
             $locked->update([
@@ -258,18 +228,20 @@ class AdmissionPipeline
                 'changed_at' => now(),
             ]);
 
-            return compact('student', 'record', 'parent', 'studentPassword', 'parentPassword');
+            return ['student' => $student, 'student_record' => $record, 'parent' => $parent, 'student_password' => $studentPassword];
         }, 3);
     }
 
     private function createStudent(AdmissionRegistration $admission, School $school): array
     {
         $email = $this->uniqueEmail($admission->student_email, $admission->student_name, $admission->reference_no, $school, 'student');
-        $password = Str::password(16);
+        $password = $this->lastName($admission->student_name);
         $student = User::query()->create([
             'name' => $admission->student_name,
             'email' => $email,
+            'email_is_placeholder' => str_ends_with($email, '.admission.local'),
             'password' => Hash::make($password),
+            'requires_password_change' => true,
             'gender' => $admission->gender,
             'birthday' => $admission->birthday,
             'phone' => $admission->guardian_phone,
@@ -294,41 +266,39 @@ class AdmissionPipeline
         return [$student, $record, $password];
     }
 
-    private function resolveOrCreateParent(AdmissionRegistration $admission, School $school): array
+    private function resolveOrCreateParent(AdmissionRegistration $admission, School $school): User
     {
         $email = $this->uniqueEmail($admission->guardian_email, $admission->guardian_name, $admission->reference_no, $school, 'parent', true);
-        $existing = User::withTrashed()->where('email', $email)->first();
+        $existing = User::query()->where('email', $email)->first();
         if ($existing) {
-            if ($existing->trashed()) {
-                throw new DomainException('Guardian email belongs to an inactive account that requires administrator review.');
-            }
             if ((int) $existing->school_id !== (int) $school->id) {
                 throw new DomainException('Guardian email already belongs to another school.');
             }
             $existing->assignRole(Role::findOrCreate('parent', 'web'));
 
-            return [$existing, null];
+            return $existing;
         }
 
-        $password = Str::password(16);
         $parent = User::query()->create([
             'name' => $admission->guardian_name,
             'email' => $email,
-            'password' => Hash::make($password),
+            'email_is_placeholder' => str_ends_with($email, '.admission.local'),
+            'password' => Hash::make(Str::password(16)),
+            'requires_password_change' => true,
             'phone' => $admission->guardian_phone,
             'address' => $admission->address,
             'school_id' => $school->id,
         ]);
         $parent->assignRole(Role::findOrCreate('parent', 'web'));
 
-        return [$parent, $password];
+        return $parent;
     }
 
     private function uniqueEmail(?string $preferred, string $name, string $reference, School $school, string $type, bool $allowExisting = false): string
     {
         $preferred = strtolower(trim((string) $preferred));
         if ($preferred !== '') {
-            if (! $allowExisting && User::withTrashed()->where('email', $preferred)->exists()) {
+            if (! $allowExisting && User::query()->where('email', $preferred)->exists()) {
                 throw new DomainException(ucfirst($type).' email already exists.');
             }
 
@@ -339,7 +309,7 @@ class AdmissionPipeline
         $schoolPart = Str::slug($school->initials ?: $school->name) ?: 'school';
         $email = "{$base}.".strtolower($reference).".{$type}@{$schoolPart}.admission.local";
         $counter = 1;
-        while (User::withTrashed()->where('email', $email)->exists()) {
+        while (User::query()->where('email', $email)->exists()) {
             $email = "{$base}.".strtolower($reference).".{$type}.{$counter}@{$schoolPart}.admission.local";
             $counter++;
         }
@@ -389,6 +359,17 @@ class AdmissionPipeline
         } while (StudentRecord::query()->where('admission_number', $number)->exists());
 
         return $number;
+    }
+
+    private function lastName(string $name): string
+    {
+        $parts = preg_split('/\s+/', trim($name)) ?: [];
+        $last = (string) end($parts);
+        if ($last === '') {
+            throw new DomainException('A valid student name is required.');
+        }
+
+        return $last;
     }
 
     private function nullable(?string $value): ?string

@@ -11,20 +11,9 @@ class StaffDepartment extends Model
 {
     use HasFactory;
 
-    protected $attributes = [
-        'category' => 'other',
-        'display_order' => 0,
-        'is_active' => true,
-    ];
+    protected $fillable = ['school_id', 'name', 'category', 'description', 'display_order', 'is_active'];
 
-    protected $fillable = [
-        'school_id', 'name', 'category', 'description', 'display_order', 'is_active',
-    ];
-
-    protected $casts = [
-        'display_order' => 'integer',
-        'is_active' => 'boolean',
-    ];
+    protected $casts = ['is_active' => 'boolean'];
 
     public function school(): BelongsTo
     {

@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
+use App\Services\CloudinaryImageStorage;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Support\Facades\Storage;
 
 class School extends Model
 {
@@ -27,7 +27,8 @@ class School extends Model
 
     public function getLogoUrlAttribute()
     {
-        return $this->logo_path ? Storage::url($this->logo_path) : asset(config('app.logo'));
+        return app(CloudinaryImageStorage::class)->url($this->logo_path)
+            ?: asset(config('app.logo'));
     }
 
     /**
@@ -44,26 +45,6 @@ class School extends Model
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
-    }
-
-    public function staffDepartments(): HasMany
-    {
-        return $this->hasMany(StaffDepartment::class);
-    }
-
-    public function staffProfiles(): HasMany
-    {
-        return $this->hasMany(StaffProfile::class);
-    }
-
-    public function resources(): HasMany
-    {
-        return $this->hasMany(SchoolResource::class);
-    }
-
-    public function resourceLoans(): HasMany
-    {
-        return $this->hasMany(SchoolResourceLoan::class);
     }
 
     /**
@@ -96,5 +77,10 @@ class School extends Model
     public function semester(): HasOne
     {
         return $this->hasOne(Semester::class, 'id', 'semester_id');
+    }
+
+    public function birthdaySetting(): HasOne
+    {
+        return $this->hasOne(BirthdaySetting::class);
     }
 }

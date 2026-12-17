@@ -11,25 +11,6 @@
         </div>
     @endif
 
-    @if($offerUrl)
-        <div class="rounded-xl border border-cyan-200 bg-cyan-50 p-4">
-            <p class="text-sm font-black text-cyan-900">Secure offer link — copy it now</p>
-            <p class="mt-1 text-xs text-cyan-800">Automated email remains disabled until the queue and mail service are deployed. Share this link only with the applicant through an approved channel.</p>
-            <input readonly value="{{ $offerUrl }}" class="mt-3 w-full rounded-lg border-cyan-300 bg-white px-3 py-2 text-sm">
-        </div>
-    @endif
-
-    @if($generatedCredentials)
-        <div class="rounded-xl border border-amber-300 bg-amber-50 p-4">
-            <p class="text-sm font-black text-amber-950">One-time account credentials</p>
-            <p class="mt-1 text-xs text-amber-800">Copy these now and deliver them securely. Plain-text passwords are not stored and will disappear when this view resets.</p>
-            <div class="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-                <div class="rounded-lg bg-white p-3"><strong>Student:</strong> {{ $generatedCredentials['student_email'] }}<br><strong>Password:</strong> {{ $generatedCredentials['student_password'] }}</div>
-                <div class="rounded-lg bg-white p-3"><strong>Parent:</strong> {{ $generatedCredentials['parent_email'] }}<br><strong>Password:</strong> {{ $generatedCredentials['parent_password'] ?: 'Existing parent account retained' }}</div>
-            </div>
-        </div>
-    @endif
-
     <div class="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
         <button wire:click="$set('statusFilter','all')" class="rounded-xl border p-4 text-left transition {{ $statusFilter === 'all' ? 'border-red-300 bg-red-50' : 'border-slate-200 bg-white' }}">
             <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">All</p>

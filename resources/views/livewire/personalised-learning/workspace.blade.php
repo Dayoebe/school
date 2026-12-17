@@ -6,9 +6,9 @@
     <section class="overflow-hidden rounded-2xl bg-slate-950 px-6 py-7 text-white shadow-sm">
         <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div>
-                <p class="text-xs font-bold uppercase tracking-[0.2em] text-violet-300">{{ auth()->user()?->school?->name ?? config('app.name') }} Personalised Learning</p>
+                <p class="text-xs font-bold uppercase tracking-[0.2em] text-violet-300">Elites Personalised Learning</p>
                 <h1 class="mt-2 text-3xl font-black">Every learner is different.</h1>
-                <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-300">Every learning journey should be different. Discover structured reinforcement, enrichment and individual learning support within your school community.</p>
+                <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-300">Every learning journey should be different. Discover structured reinforcement, enrichment and individual learning support within the existing Elites community.</p>
             </div>
             <div class="flex flex-wrap gap-2">
                 <a href="{{ route('personalised-learning.requests') }}" class="rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-bold text-white hover:bg-white/15"><i class="fas fa-clipboard-check mr-2"></i>Learning requests</a>

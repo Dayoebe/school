@@ -26,7 +26,16 @@
             </div>
 
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-2">Email *</label>
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Username *</label>
+                <input type="text" wire:model="username" minlength="3" maxlength="50"
+                       class="w-full rounded-lg border-2 border-gray-300 p-3 focus:ring-2 focus:ring-indigo-500"
+                       placeholder="e.g. mrs.adewale">
+                <p class="mt-1 text-xs text-gray-500">Required; this is the teacher's sign-in name.</p>
+                @error('username') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Email</label>
                 <input type="email" wire:model="email" 
                        class="w-full rounded-lg border-2 border-gray-300 p-3 focus:ring-2 focus:ring-indigo-500"
                        placeholder="Enter email address">
@@ -34,15 +43,13 @@
             </div>
 
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-2">Password *</label>
-                <input type="password" wire:model="password" 
-                       class="w-full rounded-lg border-2 border-gray-300 p-3 focus:ring-2 focus:ring-indigo-500"
-                       placeholder="Enter password">
+                <x-password-input label="Password" wire:model="password"
+                    class="focus:ring-indigo-500" placeholder="Enter password" />
                 @error('password') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
             </div>
 
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-2">Gender *</label>
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Gender</label>
                 <select wire:model="gender" class="w-full rounded-lg border-2 border-gray-300 p-3 focus:ring-2 focus:ring-indigo-500">
                     <option value="">Select Gender</option>
                     <option value="male">Male</option>

@@ -10,7 +10,10 @@ class AdmissionInterview extends Model
 {
     use InSchool;
 
-    protected $fillable = ['admission_registration_id', 'school_id', 'scheduled_at', 'duration_minutes', 'mode', 'location', 'interviewer_id', 'status', 'outcome', 'notes', 'created_by', 'completed_at'];
+    protected $fillable = [
+        'admission_registration_id', 'school_id', 'scheduled_at', 'duration_minutes', 'mode',
+        'location', 'interviewer_id', 'status', 'outcome', 'notes', 'created_by', 'completed_at',
+    ];
 
     protected $casts = ['scheduled_at' => 'datetime', 'completed_at' => 'datetime'];
 

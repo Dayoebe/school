@@ -2,14 +2,15 @@
 
 namespace App\Livewire\Admissions;
 
-use App\Models\AdmissionDocument;
+use App\Services\CloudinaryImageStorage;
+use App\Mail\AdmissionNotificationMail;
 use App\Models\AdmissionRegistration;
 use App\Models\AdmissionStatusHistory;
 use App\Models\MyClass;
 use App\Models\School;
 use App\Models\Section;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Mail;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Throwable;
@@ -104,13 +105,13 @@ class PublicAdmissionForm extends Component
             'section_id' => ['nullable', 'integer', 'exists:sections,id'],
 
             'student_name' => ['required', 'string', 'max:255'],
-            'student_email' => ['nullable', 'email', 'max:255'],
+            'student_email' => ['nullable', 'required_without:guardian_email', 'email', 'max:255'],
             'gender' => ['required', 'in:male,female'],
             'birthday' => ['required', 'date', 'before:today'],
 
             'guardian_name' => ['required', 'string', 'max:255'],
             'guardian_phone' => ['required', 'string', 'max:30'],
-            'guardian_email' => ['nullable', 'email', 'max:255'],
+            'guardian_email' => ['nullable', 'required_without:student_email', 'email', 'max:255'],
             'guardian_relationship' => ['nullable', 'string', 'max:100'],
 
             'address' => ['required', 'string', 'max:1000'],
@@ -136,72 +137,87 @@ class PublicAdmissionForm extends Component
             return;
         }
 
-        $storedPath = null;
-        try {
-            $reference = DB::transaction(function () use (&$storedPath) {
-                $referenceNo = $this->generateReferenceNo();
-                $registration = AdmissionRegistration::create([
-                    'school_id' => (int) $this->school_id,
-                    'my_class_id' => (int) $this->my_class_id,
-                    'section_id' => $this->section_id ? (int) $this->section_id : null,
-                    'reference_no' => $referenceNo,
+        $registration = DB::transaction(function () {
+            $referenceNo = $this->generateReferenceNo();
 
-                    'student_name' => trim($this->student_name),
-                    'student_email' => $this->student_email ?: null,
-                    'gender' => $this->gender,
-                    'birthday' => $this->birthday,
+            $registration = AdmissionRegistration::create([
+                'school_id' => (int) $this->school_id,
+                'my_class_id' => (int) $this->my_class_id,
+                'section_id' => $this->section_id ? (int) $this->section_id : null,
+                'reference_no' => $referenceNo,
 
-                    'guardian_name' => trim($this->guardian_name),
-                    'guardian_phone' => trim($this->guardian_phone),
-                    'guardian_email' => $this->guardian_email ?: null,
-                    'guardian_relationship' => $this->guardian_relationship ?: null,
+                'student_name' => trim($this->student_name),
+                'student_email' => $this->student_email ?: null,
+                'gender' => $this->gender,
+                'birthday' => $this->birthday,
 
-                    'address' => trim($this->address),
-                    'previous_school' => $this->previous_school ?: null,
-                    'notes' => $this->notes ?: null,
-                    'status' => 'pending',
-                ]);
+                'guardian_name' => trim($this->guardian_name),
+                'guardian_phone' => trim($this->guardian_phone),
+                'guardian_email' => $this->guardian_email ?: null,
+                'guardian_relationship' => $this->guardian_relationship ?: null,
 
-                if ($this->document) {
-                    $storedPath = $this->document->store("admissions/{$registration->school_id}/{$registration->id}", 'local');
-                    AdmissionDocument::query()->create([
-                        'admission_registration_id' => $registration->id,
-                        'school_id' => $registration->school_id,
-                        'category' => 'supporting',
-                        'original_name' => $this->document->getClientOriginalName(),
-                        'path' => $storedPath,
-                        'disk' => 'local',
-                        'mime_type' => $this->document->getMimeType(),
-                        'size_bytes' => $this->document->getSize(),
-                        'uploaded_by' => null,
-                    ]);
+                'address' => trim($this->address),
+                'previous_school' => $this->previous_school ?: null,
+                'notes' => $this->notes ?: null,
+                'status' => 'pending',
+            ]);
+
+            if ($this->document) {
+                $mimeType = (string) ($this->document->getMimeType() ?: '');
+                if (str_starts_with($mimeType, 'image/')) {
+                    $storage = app(CloudinaryImageStorage::class);
+                    $path = $storage->upload(
+                        $this->document,
+                        $storage->folder('admissions/' . $registration->id . '/documents', (int) $registration->school_id)
+                    );
+                    $disk = 'cloudinary';
+                } else {
+                    $path = $this->document->store("admissions/{$registration->school_id}/{$registration->id}", 'local');
+                    $disk = 'local';
                 }
 
-                AdmissionStatusHistory::create([
-                    'admission_registration_id' => $registration->id,
+                $registration->documents()->create([
                     'school_id' => $registration->school_id,
-                    'from_status' => null,
-                    'to_status' => 'pending',
-                    'note' => 'Admission form submitted.',
-                    'changed_by' => null,
-                    'changed_at' => now(),
+                    'category' => 'supporting',
+                    'original_name' => $this->document->getClientOriginalName(),
+                    'path' => $path,
+                    'disk' => $disk,
+                    'mime_type' => $mimeType,
+                    'size_bytes' => $this->document->getSize(),
                 ]);
-
-                return $referenceNo;
-            });
-        } catch (Throwable $exception) {
-            if ($storedPath) {
-                Storage::disk('local')->delete($storedPath);
             }
 
-            throw $exception;
-        }
+            AdmissionStatusHistory::create([
+                'admission_registration_id' => $registration->id,
+                'school_id' => $registration->school_id,
+                'from_status' => null,
+                'to_status' => 'pending',
+                'note' => 'Admission form submitted.',
+                'changed_by' => null,
+                'changed_at' => now(),
+            ]);
+
+            return $registration->load(['school', 'myClass', 'section']);
+        });
+
+        $this->sendAdmissionNotification($registration, 'received');
 
         $this->submitted = true;
-        $this->submittedReference = $reference;
+        $this->submittedReference = $registration->reference_no;
         $this->resetFormFields();
 
         session()->flash('success', 'Admission form submitted successfully.');
+    }
+
+    protected function sendAdmissionNotification(AdmissionRegistration $admission, string $type): void
+    {
+        foreach ($admission->notificationEmails() as $email) {
+            try {
+                Mail::to($email)->send(new AdmissionNotificationMail($admission, $type));
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
     }
 
     public function submitAnother(): void
@@ -232,6 +248,7 @@ class PublicAdmissionForm extends Component
         }
 
         $this->classes = $school->myClasses()
+            ->instructional()
             ->select('my_classes.id', 'my_classes.name')
             ->orderBy('my_classes.name')
             ->get()

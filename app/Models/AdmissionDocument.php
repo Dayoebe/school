@@ -10,7 +10,10 @@ class AdmissionDocument extends Model
 {
     use InSchool;
 
-    protected $fillable = ['admission_registration_id', 'school_id', 'category', 'original_name', 'path', 'disk', 'mime_type', 'size_bytes', 'uploaded_by'];
+    protected $fillable = [
+        'admission_registration_id', 'school_id', 'category', 'original_name', 'path', 'disk',
+        'mime_type', 'size_bytes', 'uploaded_by',
+    ];
 
     public function admissionRegistration(): BelongsTo
     {

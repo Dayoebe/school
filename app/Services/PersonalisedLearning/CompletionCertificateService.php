@@ -91,7 +91,7 @@ class CompletionCertificateService
     {
         return CertificateTemplate::query()->firstOrCreate(
             ['school_id' => $actor->school_id, 'name' => 'Standard completion'],
-            ['heading' => 'Certificate of Completion', 'body_template' => 'This certifies that {student} has successfully completed {programme}.', 'signatory_name' => $actor->school?->name, 'signatory_title' => 'School Leadership', 'completion_rules' => ['plan_completed' => true, 'all_objectives_achieved' => true, 'course_completed_when_selected' => true], 'is_active' => true, 'created_by' => $actor->id]
+            ['heading' => 'Certificate of Completion', 'body_template' => 'This certifies that {student} has successfully completed {programme}.', 'signatory_name' => $actor->school?->name, 'signatory_title' => 'Elites School', 'completion_rules' => ['plan_completed' => true, 'all_objectives_achieved' => true, 'course_completed_when_selected' => true], 'is_active' => true, 'created_by' => $actor->id]
         );
     }
 

@@ -2,13 +2,16 @@
 
 namespace App\Livewire\Admissions;
 
+use App\Mail\AdmissionNotificationMail;
 use App\Models\AdmissionDocument;
+use App\Services\CloudinaryImageStorage;
 use App\Models\AdmissionInterview;
 use App\Models\AdmissionRegistration;
 use App\Models\AdmissionStatusHistory;
 use App\Models\MyClass;
 use App\Services\AdmissionPipeline;
 use DomainException;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -65,10 +68,6 @@ class ManageAdmissionRegistrations extends Component
     public $pipelineDocument = null;
 
     public string $documentCategory = 'supporting';
-
-    public string $offerUrl = '';
-
-    public array $generatedCredentials = [];
 
     protected $queryString = [
         'search' => ['except' => ''],
@@ -173,6 +172,7 @@ class ManageAdmissionRegistrations extends Component
 
             return;
         }
+        $this->sendAdmissionNotification($admission->fresh(['school', 'myClass', 'section']), 'declined');
         $this->refreshSelectedAdmission($admission->id);
         session()->flash('success', 'Admission declined.');
     }
@@ -250,9 +250,12 @@ class ManageAdmissionRegistrations extends Component
         try {
             $token = $pipeline->makeOffer($admission, auth()->user(), $this->offerNote, $this->offerValidDays);
             $fresh = $admission->fresh(['school', 'myClass', 'section']);
-            $this->offerUrl = route('admission.offer.show', [$fresh->reference_no, $token]);
+            $url = route('admission.offer.show', [$fresh->reference_no, $token]);
+            foreach ($fresh->notificationEmails() as $email) {
+                Mail::to($email)->send(new AdmissionNotificationMail($fresh, 'offered', null, $url));
+            }
             $this->refreshSelectedAdmission($admissionId);
-            session()->flash('success', 'Admission offer issued. Copy the secure link below and deliver it through an approved channel.');
+            session()->flash('success', 'Admission offer issued with a secure acceptance link.');
         } catch (DomainException $exception) {
             session()->flash('error', $exception->getMessage());
         }
@@ -292,14 +295,10 @@ class ManageAdmissionRegistrations extends Component
                 $this->admissionQuery()->findOrFail($admissionId),
                 auth()->user()
             );
-            $this->generatedCredentials = [
-                'student_email' => $result['student']->email,
-                'student_password' => $result['studentPassword'],
-                'parent_email' => $result['parent']->email,
-                'parent_password' => $result['parentPassword'],
-            ];
+            $fresh = $this->admissionQuery()->findOrFail($admissionId);
+            $this->sendAdmissionNotification($fresh, 'enrolled', $result['student_password']);
             $this->refreshSelectedAdmission($admissionId);
-            session()->flash('success', 'Student and parent accounts were created and linked. Copy any generated credentials now; they are not stored in plain text.');
+            session()->flash('success', 'Student and parent accounts were created and linked.');
         } catch (DomainException $exception) {
             session()->flash('error', $exception->getMessage());
         } catch (Throwable $exception) {
@@ -317,8 +316,17 @@ class ManageAdmissionRegistrations extends Component
         ]);
         $admission = $this->admissionQuery()->findOrFail($admissionId);
         $mimeType = (string) ($this->pipelineDocument->getMimeType() ?: '');
-        $path = $this->pipelineDocument->store("admissions/{$admission->school_id}/{$admission->id}", 'local');
-        $disk = 'local';
+        if (str_starts_with($mimeType, 'image/')) {
+            $storage = app(CloudinaryImageStorage::class);
+            $path = $storage->upload(
+                $this->pipelineDocument,
+                $storage->folder('admissions/' . $admission->id . '/documents', (int) $admission->school_id)
+            );
+            $disk = 'cloudinary';
+        } else {
+            $path = $this->pipelineDocument->store("admissions/{$admission->school_id}/{$admission->id}", 'local');
+            $disk = 'local';
+        }
 
         try {
             AdmissionDocument::query()->create([
@@ -342,6 +350,17 @@ class ManageAdmissionRegistrations extends Component
         $this->reset('pipelineDocument');
         $this->refreshSelectedAdmission($admissionId);
         session()->flash('success', 'Admission document uploaded securely.');
+    }
+
+    protected function sendAdmissionNotification(AdmissionRegistration $admission, string $type, ?string $temporaryPassword = null): void
+    {
+        foreach ($admission->notificationEmails() as $email) {
+            try {
+                Mail::to($email)->send(new AdmissionNotificationMail($admission, $type, $temporaryPassword));
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
     }
 
     protected function admissionQuery()
@@ -397,7 +416,7 @@ class ManageAdmissionRegistrations extends Component
         $this->reset([
             'internalNote', 'interviewDate', 'interviewTime', 'interviewLocation',
             'interviewNotes', 'offerNote', 'feeAmount', 'feeReference', 'feeNotes',
-            'pipelineDocument', 'offerUrl', 'generatedCredentials',
+            'pipelineDocument',
         ]);
         $this->interviewDuration = 30;
         $this->interviewMode = 'in_person';
