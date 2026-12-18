@@ -13,16 +13,6 @@
     ])
     <title>{{ config('app.name', 'CBT System') }} - Exam Mode</title>
 
-    <!-- Meta tags -->
-    <meta name="google-adsense-account" content="ca-pub-3911204427206897">
-    <script async src="https://www.googletagmanager.com/gtag/js?id=AW-10833921436"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag() { dataLayer.push(arguments); }
-        gtag('js', new Date());
-        gtag('config', 'AW-10833921436');
-    </script>
-
     <!-- Security headers -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">

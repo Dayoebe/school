@@ -243,7 +243,21 @@ class PublicSeo
     {
         $value = self::plain($value);
 
-        return Str::limit($value, $limit, '');
+        if (mb_strlen($value) <= $limit) {
+            return $value;
+        }
+
+        $ending = '…';
+        $truncated = mb_substr($value, 0, max(1, $limit - mb_strlen($ending)));
+        $lastSpace = mb_strrpos($truncated, ' ');
+
+        if ($lastSpace !== false) {
+            $truncated = mb_substr($truncated, 0, $lastSpace);
+        }
+
+        $truncated = (string) preg_replace('/\s+(and|or|the|a|an|through|with|in|at|for|of)$/iu', '', $truncated);
+
+        return rtrim($truncated, " \t\n\r\0\x0B,;:-").$ending;
     }
 
     /**
