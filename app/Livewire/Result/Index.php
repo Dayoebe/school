@@ -14,6 +14,14 @@ class Index extends Component
 
     public $activeTab = 'dashboard';
 
+    public function mount(): void
+    {
+        $requestedTab = request()->query('tab');
+        if (is_string($requestedTab)) {
+            $this->setActiveTab($requestedTab);
+        }
+    }
+
     public function setActiveTab($tab)
     {
         $allowedTabs = $this->availableResultTabs();

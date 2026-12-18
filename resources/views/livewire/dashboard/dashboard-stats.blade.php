@@ -342,7 +342,7 @@
 
                 <div class="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                     @foreach ($attentionItems as $item)
-                        <a href="{{ route($item['route']) }}" wire:navigate
+                        <a href="{{ route($item['route'], $item['routeParameters'] ?? []) }}" wire:navigate
                             class="group flex items-start gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-sky-300 hover:bg-sky-50">
                             <span
                                 class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-sky-700 shadow-sm">
