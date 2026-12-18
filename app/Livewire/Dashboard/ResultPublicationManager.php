@@ -7,6 +7,8 @@ use App\Models\ClassExamParticipation;
 use App\Models\MyClass;
 use App\Models\Result;
 use App\Models\Semester;
+use App\Models\StudentRecord;
+use App\Models\Subject;
 use App\Support\ClassExamActivity;
 use App\Support\ResultPublicationStatus;
 use App\Support\StudentPeriodActivity;
@@ -29,6 +31,7 @@ class ResultPublicationManager extends Component
     public string $statusMessage = '';
     public array $termReadiness = [];
     public array $annualReadiness = [];
+    public $pendingApprovalGroups;
     public ?int $examClassId = null;
     public string $examParticipationStatus = 'external';
     public string $externalExaminationName = '';
@@ -148,6 +151,7 @@ class ResultPublicationManager extends Component
                 'classes' => 0,
                 'reason' => 'Annual publication requires exactly First, Second, and Third Term.',
             ];
+        $this->loadPendingApprovalGroups();
         $this->loadExamParticipations();
     }
 
@@ -244,6 +248,104 @@ class ResultPublicationManager extends Component
             ->delete();
 
         $this->statusMessage = 'The class is participating in internal results again.';
+        $this->refreshStatus(false);
+    }
+
+    protected function loadPendingApprovalGroups(): void
+    {
+        $schoolId = auth()->user()?->school_id;
+
+        if (! $schoolId || ! $this->academicYearId || ! $this->semesterId) {
+            $this->pendingApprovalGroups = collect();
+
+            return;
+        }
+
+        $activeStudentIds = StudentPeriodActivity::filterIncluded(
+            StudentRecord::activeStudentRecordIdsForSchoolAcademicYear(
+                (int) $schoolId,
+                (int) $this->academicYearId
+            ),
+            (int) $schoolId,
+            (int) $this->academicYearId,
+            (int) $this->semesterId
+        );
+
+        if ($activeStudentIds->isEmpty()) {
+            $this->pendingApprovalGroups = collect();
+
+            return;
+        }
+
+        $this->pendingApprovalGroups = DB::table('results as result_entries')
+            ->join('academic_year_student_record as placement', function ($join): void {
+                $join->on('placement.student_record_id', '=', 'result_entries.student_record_id')
+                    ->on('placement.academic_year_id', '=', 'result_entries.academic_year_id');
+            })
+            ->join('my_classes', 'my_classes.id', '=', 'placement.my_class_id')
+            ->join('class_groups', 'class_groups.id', '=', 'my_classes.class_group_id')
+            ->join('subjects', 'subjects.id', '=', 'result_entries.subject_id')
+            ->where('class_groups.school_id', $schoolId)
+            ->where('subjects.school_id', $schoolId)
+            ->where('result_entries.academic_year_id', $this->academicYearId)
+            ->where('result_entries.semester_id', $this->semesterId)
+            ->where('result_entries.approved', false)
+            ->whereIn('result_entries.student_record_id', $activeStudentIds)
+            ->groupBy('placement.my_class_id', 'my_classes.name', 'result_entries.subject_id', 'subjects.name')
+            ->orderBy('my_classes.name')
+            ->orderBy('subjects.name')
+            ->get([
+                'placement.my_class_id',
+                'my_classes.name as class_name',
+                'result_entries.subject_id',
+                'subjects.name as subject_name',
+                DB::raw('COUNT(DISTINCT result_entries.id) as pending_count'),
+            ]);
+    }
+
+    public function approveResultGroup(int $classId, int $subjectId): void
+    {
+        $this->authorizeSuperAdmin();
+        $this->validateSelection(true);
+
+        $schoolId = (int) auth()->user()->school_id;
+        $class = MyClass::query()
+            ->whereKey($classId)
+            ->whereHas('classGroup', fn ($query) => $query->where('school_id', $schoolId))
+            ->firstOrFail();
+        $subject = Subject::query()
+            ->whereKey($subjectId)
+            ->where('school_id', $schoolId)
+            ->firstOrFail();
+        $studentRecordIds = StudentPeriodActivity::filterIncluded(
+            StudentRecord::activeStudentRecordIdsForSchoolAcademicYear(
+                $schoolId,
+                (int) $this->academicYearId,
+                $classId
+            ),
+            $schoolId,
+            (int) $this->academicYearId,
+            (int) $this->semesterId
+        );
+
+        $approvedCount = DB::transaction(function () use ($studentRecordIds, $subjectId): int {
+            $results = Result::query()
+                ->whereIn('student_record_id', $studentRecordIds)
+                ->where('subject_id', $subjectId)
+                ->where('academic_year_id', $this->academicYearId)
+                ->where('semester_id', $this->semesterId)
+                ->where('approved', false)
+                ->lockForUpdate()
+                ->get();
+
+            $results->each(fn (Result $result) => $result->update(['approved' => true]));
+
+            return $results->count();
+        });
+
+        $this->statusMessage = $approvedCount > 0
+            ? number_format($approvedCount).' '.$subject->name.' result entries for '.$class->name.' were approved.'
+            : 'No pending result entries remained in that class and subject batch.';
         $this->refreshStatus(false);
     }
 

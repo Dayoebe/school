@@ -34,6 +34,19 @@ class ClassResults extends Component
             $this->canBrowseAllStudentResults() || $this->currentUserCanAccessClassOnlyResultTools(),
             403
         );
+
+        $requestedClassId = (int) request()->query('class', 0);
+        if ($requestedClassId > 0 && $this->currentUserCanViewClassTeacherClass($requestedClassId)) {
+            $classExists = MyClass::query()
+                ->whereKey($requestedClassId)
+                ->whereHas('classGroup', fn ($query) => $query->where('school_id', auth()->user()->school_id))
+                ->exists();
+
+            if ($classExists) {
+                $this->selectedClass = $requestedClassId;
+                $this->loadResults();
+            }
+        }
     }
 
     #[On('academic-period-changed')]

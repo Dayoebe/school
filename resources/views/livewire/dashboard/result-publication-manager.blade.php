@@ -48,6 +48,69 @@
         </div>
     @enderror
 
+    <section id="result-approval-queue" class="mt-6 scroll-mt-6 overflow-hidden rounded-2xl border border-violet-200 bg-violet-50/60">
+        <div class="flex flex-col gap-3 border-b border-violet-200 px-5 py-5 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-[0.2em] text-violet-700">Approval queue</p>
+                <h3 class="mt-1 text-lg font-bold text-slate-900">Review result batches before approval</h3>
+                <p class="mt-1 max-w-3xl text-sm leading-6 text-slate-600">
+                    Results are grouped by class and subject for the selected term. Approval is audited and does not publish results to families.
+                </p>
+            </div>
+            <span class="w-fit rounded-full bg-violet-200 px-3 py-1 text-xs font-bold text-violet-900">
+                {{ number_format($pendingApprovalGroups->sum('pending_count')) }} pending
+            </span>
+        </div>
+
+        @if($pendingApprovalGroups->isEmpty())
+            <div class="px-5 py-8 text-center">
+                <span class="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                    <i class="fas fa-check"></i>
+                </span>
+                <p class="mt-3 font-bold text-slate-900">No results are awaiting approval</p>
+                <p class="mt-1 text-sm text-slate-600">There are no pending result entries for active students in this academic year and term.</p>
+            </div>
+        @else
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-violet-200 text-left text-sm">
+                    <thead class="bg-violet-100/70 text-xs font-bold uppercase tracking-wider text-violet-900">
+                        <tr>
+                            <th scope="col" class="px-5 py-3">Class</th>
+                            <th scope="col" class="px-5 py-3">Subject</th>
+                            <th scope="col" class="px-5 py-3 text-right">Pending</th>
+                            <th scope="col" class="px-5 py-3 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-violet-100 bg-white">
+                        @foreach($pendingApprovalGroups as $group)
+                            <tr wire:key="approval-group-{{ $group->my_class_id }}-{{ $group->subject_id }}">
+                                <td class="whitespace-nowrap px-5 py-4 font-bold text-slate-900">{{ $group->class_name }}</td>
+                                <td class="px-5 py-4 text-slate-700">{{ $group->subject_name }}</td>
+                                <td class="px-5 py-4 text-right font-bold text-violet-800">{{ number_format($group->pending_count) }}</td>
+                                <td class="px-5 py-4">
+                                    <div class="flex flex-wrap justify-end gap-2">
+                                        <a href="{{ route('result.view.class', ['class' => $group->my_class_id]) }}" wire:navigate
+                                            class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:border-violet-300 hover:text-violet-800">
+                                            <i class="fas fa-eye mr-2"></i>Review class
+                                        </a>
+                                        <button type="button"
+                                            wire:click="approveResultGroup({{ $group->my_class_id }}, {{ $group->subject_id }})"
+                                            wire:confirm="Approve all {{ number_format($group->pending_count) }} pending {{ $group->subject_name }} result entries for {{ $group->class_name }}? This action will be recorded in the audit trail."
+                                            wire:loading.attr="disabled"
+                                            wire:target="approveResultGroup({{ $group->my_class_id }}, {{ $group->subject_id }})"
+                                            class="inline-flex items-center rounded-lg bg-violet-700 px-3 py-2 text-xs font-bold text-white hover:bg-violet-800 disabled:cursor-wait disabled:opacity-60">
+                                            <i class="fas fa-check-circle mr-2"></i>Approve batch
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </section>
+
     <div class="mt-6 grid gap-4 lg:grid-cols-2">
         <div class="rounded-2xl border {{ $termPublished ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50' }} p-5">
             <div class="flex items-start justify-between gap-4">

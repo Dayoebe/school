@@ -800,9 +800,10 @@ class DashboardStats extends Component
             [
                 'count' => $metrics->unapprovedResultCount($user),
                 'title' => 'Result entries awaiting approval',
-                'description' => 'Review current-term scores before publication.',
+                'description' => 'Review and approve current-term class and subject batches.',
                 'route' => 'result',
                 'routeParameters' => ['tab' => 'settings'],
+                'fragment' => 'result-approval-queue',
                 'icon' => 'fas fa-clipboard-check',
                 'tone' => 'violet',
                 'roles' => ['super-admin', 'super_admin'],
