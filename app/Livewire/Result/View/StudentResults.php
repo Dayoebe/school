@@ -163,6 +163,7 @@ class StudentResults extends Component
         $resultsCollection = Result::where('student_record_id', $this->studentRecord->id)
             ->where('academic_year_id', $this->academicYearId)
             ->where('semester_id', $this->semesterId)
+            ->when($this->isRestrictedToOwnFamilyResults(), fn ($query) => $query->where('approved', true))
             ->with('subject')
             ->get();
 
@@ -203,7 +204,8 @@ class StudentResults extends Component
             'studentSubjects',
             'results' => function ($query) {
                 $query->where('academic_year_id', $this->academicYearId)
-                    ->where('semester_id', $this->semesterId);
+                    ->where('semester_id', $this->semesterId)
+                    ->when($this->isRestrictedToOwnFamilyResults(), fn ($query) => $query->where('approved', true));
             },
         ])
             ->whereIn('student_records.id', $studentRecordIds)
@@ -273,6 +275,7 @@ class StudentResults extends Component
         $availableSemesterIds = Result::query()
             ->whereIn('student_record_id', collect($studentRecordIds))
             ->where('academic_year_id', $this->academicYearId)
+            ->when($this->isRestrictedToOwnFamilyResults(), fn ($query) => $query->where('approved', true))
             ->where('semester_id', '!=', $this->semesterId)
             ->distinct()
             ->pluck('semester_id');
@@ -393,7 +396,8 @@ class StudentResults extends Component
                     }, 'results' => function ($q) {
                         if ($this->familyCanViewTermResult($this->academicYearId, $this->semesterId)) {
                             $q->where('academic_year_id', $this->academicYearId)
-                                ->where('semester_id', $this->semesterId);
+                                ->where('semester_id', $this->semesterId)
+                                ->where('approved', true);
                         } else {
                             $q->whereRaw('1 = 0');
                         }

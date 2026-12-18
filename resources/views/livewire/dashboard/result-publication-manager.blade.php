@@ -125,6 +125,9 @@
                             @if(($termReadiness['missing'] ?? 0) > 0)
                                 · {{ number_format($termReadiness['missing']) }} missing
                             @endif
+                            @if(($termReadiness['pending_approval'] ?? 0) > 0)
+                                · {{ number_format($termReadiness['pending_approval']) }} awaiting approval
+                            @endif
                         </p>
                     @endif
                 </div>
@@ -156,6 +159,9 @@
                                 {{ number_format($annualReadiness['expected'] ?? 0) }} required entries completed
                                 @if(($annualReadiness['missing'] ?? 0) > 0)
                                     · {{ number_format($annualReadiness['missing']) }} missing
+                                @endif
+                                @if(($annualReadiness['pending_approval'] ?? 0) > 0)
+                                    · {{ number_format($annualReadiness['pending_approval']) }} awaiting approval
                                 @endif
                             @endif
                         </p>

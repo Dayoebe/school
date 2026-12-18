@@ -146,7 +146,9 @@ class ResultPublicationManager extends Component
                 'ready' => false,
                 'expected' => 0,
                 'completed' => 0,
+                'approved' => 0,
                 'missing' => 0,
+                'pending_approval' => 0,
                 'students' => 0,
                 'classes' => 0,
                 'reason' => 'Annual publication requires exactly First, Second, and Third Term.',
@@ -430,14 +432,21 @@ class ResultPublicationManager extends Component
             ];
         }
 
-        $resultKeys = Result::query()
+        $periodResults = Result::query()
             ->where('academic_year_id', $academicYearId)
             ->whereIn('semester_id', $semesterIds)
             ->whereIn('student_record_id', $placements->pluck('student_record_id'))
-            ->get(['semester_id', 'student_record_id', 'subject_id'])
+            ->get(['semester_id', 'student_record_id', 'subject_id', 'approved']);
+        $resultKeys = $periodResults
+            ->map(fn (Result $result) => $result->semester_id . ':' . $result->student_record_id . ':' . $result->subject_id)
+            ->unique();
+        $approvedResultKeys = $periodResults
+            ->where('approved', true)
             ->map(fn (Result $result) => $result->semester_id . ':' . $result->student_record_id . ':' . $result->subject_id)
             ->unique();
         $completed = $expectedKeys->intersect($resultKeys)->count();
+        $approved = $expectedKeys->intersect($approvedResultKeys)->count();
+        $pendingApproval = $completed - $approved;
         $missingKeys = $expectedKeys->diff($resultKeys)->values();
         $subjectNames = DB::table('subjects')
             ->whereIn(
@@ -486,10 +495,12 @@ class ResultPublicationManager extends Component
             ->all();
 
         return [
-            'ready' => $completed === $expected,
+            'ready' => $completed === $expected && $approved === $expected,
             'expected' => $expected,
             'completed' => $completed,
+            'approved' => $approved,
             'missing' => $expected - $completed,
+            'pending_approval' => $pendingApproval,
             'students' => $placements->pluck('student_record_id')->unique()->count(),
             'classes' => $placements->pluck('my_class_id')->unique()->count(),
             'excluded_students' => $excludedIds->unique()->count(),
@@ -555,11 +566,18 @@ class ResultPublicationManager extends Component
             return $readiness['reason'];
         }
 
+        $problems = collect();
+        if (($readiness['missing'] ?? 0) > 0) {
+            $problems->push(sprintf('%d required result entries are missing', (int) $readiness['missing']));
+        }
+        if (($readiness['pending_approval'] ?? 0) > 0) {
+            $problems->push(sprintf('%d result entries are awaiting approval', (int) $readiness['pending_approval']));
+        }
+
         return sprintf(
-            'Cannot publish this %s result: %d of %d required result entries are still missing.',
+            'Cannot publish this %s result: %s.',
             $period,
-            (int) ($readiness['missing'] ?? 0),
-            (int) ($readiness['expected'] ?? 0)
+            $problems->isNotEmpty() ? $problems->join(' and ') : 'the publication requirements are incomplete'
         );
     }
 
