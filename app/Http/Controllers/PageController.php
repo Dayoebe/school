@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Support\PublicSeo;
 use App\Support\SiteSettings;
 use Illuminate\Database\QueryException;
+use Spatie\Permission\Exceptions\RoleDoesNotExist;
 
 class PageController extends Controller
 {
@@ -218,7 +219,7 @@ class PageController extends Controller
     {
         try {
             return $query();
-        } catch (QueryException $exception) {
+        } catch (QueryException|RoleDoesNotExist $exception) {
             report($exception);
 
             return $fallback;

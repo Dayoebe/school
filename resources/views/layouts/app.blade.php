@@ -6,25 +6,32 @@
     $isGuestMode = $layoutMode === 'guest' || (!$isPrintMode && $hasBodySection);
     $isPublicMode = $layoutMode === 'public';
     $isDashboardMode = !$isPrintMode && !$isGuestMode && !$isPublicMode && auth()->check();
+    $publicLivewireRoutes = ['admission', 'contact', 'open-learning', 'face-of-the-week'];
+    $requiresLivewire = !$isPublicMode || in_array((string) request()->route()?->getName(), $publicLivewireRoutes, true);
 
     $publicSettings = $publicSiteSettings ?? [];
     $currentRouteName = request()->route()?->getName();
     $metaLocale = str_replace('_', '-', app()->getLocale());
     $publicSeoPages = \App\Support\PublicSeo::pages($publicSettings);
-    $isPublicStaffProfile = $isPublicMode && $currentRouteName === 'team.show'
+    $resolvedPublicSchool = $publicSiteSchool ?? \App\Support\SiteSettings::resolveSchool();
+    $defaultPublicSchoolId = (int) config('public-school.default_school_id', 0);
+    $isDefaultPublicSchool = $defaultPublicSchoolId === 0
+        || (int) $resolvedPublicSchool?->id === $defaultPublicSchoolId;
+    $isPublicStaffProfile = $isPublicMode && $isDefaultPublicSchool && $currentRouteName === 'team.show'
         && isset($staffProfile, $staffSlug);
-    $isSeoPublicPage = $isPublicMode
+    $isSeoPublicPage = $isPublicMode && $isDefaultPublicSchool
         && (array_key_exists((string) $currentRouteName, $publicSeoPages) || $isPublicStaffProfile);
     $seoPageMeta = $isPublicStaffProfile
         ? \App\Support\PublicSeo::staffProfileMeta($staffProfile, $publicSettings, $staffSlug)
         : ($isSeoPublicPage ? $publicSeoPages[(string) $currentRouteName] : null);
+    $isIndexablePublicPage = $isSeoPublicPage && ($seoPageMeta['indexable'] ?? true);
 
     $metaSiteName = \App\Support\PublicSeo::siteName($publicSettings);
     $metaDescription = $seoPageMeta['description'] ?? \App\Support\PublicSeo::limit((string) data_get($publicSettings, 'meta.description', 'School portal and services.'), 160);
     $metaKeywords = \App\Support\PublicSeo::plain((string) data_get($publicSettings, 'meta.keywords', 'School Portal, Results, Exams, Admissions'));
     $metaAuthor = \App\Support\PublicSeo::plain((string) data_get($publicSettings, 'meta.author', $metaSiteName));
     $metaOgDescription = $metaDescription;
-    $metaRobots = $isSeoPublicPage
+    $metaRobots = $isIndexablePublicPage
         ? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
         : 'noindex, nofollow';
     $canonicalUrl = $seoPageMeta['canonical'] ?? url()->current();
@@ -62,7 +69,7 @@
 
     $jsonLdSchemas = $isPublicStaffProfile
         ? [\App\Support\PublicSeo::staffProfileSchema($staffProfile, $seoPageMeta)]
-        : ($isSeoPublicPage
+        : ($isIndexablePublicPage
             ? [\App\Support\PublicSeo::schema((string) $currentRouteName, $publicSettings, $publicSiteSchool ?? null)]
             : []);
 @endphp
@@ -156,7 +163,11 @@
         </style>
 
         @vite('resources/css/app.css')
-        <livewire:styles />
+        @if ($requiresLivewire)
+            <livewire:styles />
+        @else
+            @vite('resources/js/public.js')
+        @endif
 
         @stack('head')
     @endif
@@ -200,8 +211,10 @@
             @include('partials.footer')
         </div>
 
-        @livewire('common.display-status')
-        @include('partials.livewire-scripts')
+        @if ($requiresLivewire)
+            @livewire('common.display-status')
+            @include('partials.livewire-scripts')
+        @endif
         @stack('scripts')
     </body>
 @else

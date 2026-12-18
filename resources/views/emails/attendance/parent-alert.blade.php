@@ -8,7 +8,7 @@
 <body style="margin:0;background:#f8fafc;font-family:Arial,sans-serif;color:#0f172a;">
     <div style="max-width:620px;margin:0 auto;padding:32px 16px;">
         <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:28px;">
-            <p style="margin:0 0 8px;color:#64748b;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;">Elites International School Akure</p>
+            <p style="margin:0 0 8px;color:#64748b;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;">{{ config('app.name', 'Elites International College') }}</p>
             <h1 style="margin:0 0 20px;font-size:24px;">Attendance update</h1>
             <p style="margin:0 0 14px;line-height:1.6;">Dear {{ $parent->name }},</p>
             <p style="margin:0 0 18px;line-height:1.6;">

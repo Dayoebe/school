@@ -2,6 +2,7 @@
 
 return [
     'school_name' => env('APP_NAME', 'Elites International College'),
+    'default_school_id' => (int) env('PUBLIC_SCHOOL_ID', 1),
     'school_location' => 'Awka, Anambra',
     'school_motto' => 'Modern Learning. Strong Values. Real Results.',
     'tagline' => 'Building Leaders for Tomorrow',

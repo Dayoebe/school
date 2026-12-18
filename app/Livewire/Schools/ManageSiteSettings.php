@@ -6,6 +6,7 @@ use App\Models\MediaAsset;
 use App\Models\School;
 use App\Models\SiteSetting;
 use App\Services\CloudinaryImageStorage;
+use App\Support\PublicSeo;
 use App\Support\SiteSettings;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Collection;
@@ -495,7 +496,7 @@ class ManageSiteSettings extends Component
 
     protected function validatedPayload(): array
     {
-        $validated = $this->validate([
+        $rules = [
             'form.school_name' => 'nullable|string|max:255',
             'form.school_location' => 'nullable|string|max:255',
             'form.school_motto' => 'nullable|string|max:255',
@@ -582,26 +583,20 @@ class ManageSiteSettings extends Component
             'form.meta_author' => 'nullable|string|max:255',
             'form.meta_og_description' => 'nullable|string|max:1000',
 
-            'form.seo_home_meta_title' => 'nullable|string|max:255',
-            'form.seo_home_meta_description' => 'nullable|string|max:1000',
-            'form.seo_home_social_image_url' => 'nullable|string|max:4000',
-            'form.seo_about_meta_title' => 'nullable|string|max:255',
-            'form.seo_about_meta_description' => 'nullable|string|max:1000',
-            'form.seo_about_social_image_url' => 'nullable|string|max:4000',
-            'form.seo_admission_meta_title' => 'nullable|string|max:255',
-            'form.seo_admission_meta_description' => 'nullable|string|max:1000',
-            'form.seo_admission_social_image_url' => 'nullable|string|max:4000',
-            'form.seo_contact_meta_title' => 'nullable|string|max:255',
-            'form.seo_contact_meta_description' => 'nullable|string|max:1000',
-            'form.seo_contact_social_image_url' => 'nullable|string|max:4000',
-            'form.seo_gallery_meta_title' => 'nullable|string|max:255',
-            'form.seo_gallery_meta_description' => 'nullable|string|max:1000',
-            'form.seo_gallery_social_image_url' => 'nullable|string|max:4000',
-
             'form.ai_default_provider' => 'required|in:groq,openrouter,gemini',
 
             'pagesJson' => 'nullable|string',
-        ], [
+        ];
+
+        foreach (PublicSeo::managedPages() as $page) {
+            $field = $page['field'];
+            $rules['form.seo_'.$field.'_meta_title'] = 'nullable|string|max:80';
+            $rules['form.seo_'.$field.'_meta_description'] = 'nullable|string|max:160';
+            $rules['form.seo_'.$field.'_social_image_url'] = 'nullable|url|max:4000';
+            $rules['form.seo_'.$field.'_indexable'] = 'boolean';
+        }
+
+        $validated = $this->validate($rules, [
             'form.theme_primary_color.regex' => 'Primary color must be a valid HEX code (e.g. #dc2626).',
         ]);
 
@@ -814,33 +809,7 @@ class ManageSiteSettings extends Component
                 'author' => trim((string) ($validated['form']['meta_author'] ?? '')),
                 'og_description' => trim((string) ($validated['form']['meta_og_description'] ?? '')),
             ],
-            'seo' => [
-                'home' => [
-                    'meta_title' => trim((string) ($validated['form']['seo_home_meta_title'] ?? '')),
-                    'meta_description' => trim((string) ($validated['form']['seo_home_meta_description'] ?? '')),
-                    'social_image_url' => trim((string) ($validated['form']['seo_home_social_image_url'] ?? '')),
-                ],
-                'about' => [
-                    'meta_title' => trim((string) ($validated['form']['seo_about_meta_title'] ?? '')),
-                    'meta_description' => trim((string) ($validated['form']['seo_about_meta_description'] ?? '')),
-                    'social_image_url' => trim((string) ($validated['form']['seo_about_social_image_url'] ?? '')),
-                ],
-                'admission' => [
-                    'meta_title' => trim((string) ($validated['form']['seo_admission_meta_title'] ?? '')),
-                    'meta_description' => trim((string) ($validated['form']['seo_admission_meta_description'] ?? '')),
-                    'social_image_url' => trim((string) ($validated['form']['seo_admission_social_image_url'] ?? '')),
-                ],
-                'contact' => [
-                    'meta_title' => trim((string) ($validated['form']['seo_contact_meta_title'] ?? '')),
-                    'meta_description' => trim((string) ($validated['form']['seo_contact_meta_description'] ?? '')),
-                    'social_image_url' => trim((string) ($validated['form']['seo_contact_social_image_url'] ?? '')),
-                ],
-                'gallery' => [
-                    'meta_title' => trim((string) ($validated['form']['seo_gallery_meta_title'] ?? '')),
-                    'meta_description' => trim((string) ($validated['form']['seo_gallery_meta_description'] ?? '')),
-                    'social_image_url' => trim((string) ($validated['form']['seo_gallery_social_image_url'] ?? '')),
-                ],
-            ],
+            'seo' => $this->seoPayload((array) ($validated['form'] ?? [])),
             'pages' => $pages,
         ];
 
@@ -1045,22 +1014,15 @@ class ManageSiteSettings extends Component
             'meta_author' => (string) data_get($settings, 'meta.author', ''),
             'meta_og_description' => (string) data_get($settings, 'meta.og_description', ''),
 
-            'seo_home_meta_title' => (string) data_get($settings, 'seo.home.meta_title', ''),
-            'seo_home_meta_description' => (string) data_get($settings, 'seo.home.meta_description', ''),
-            'seo_home_social_image_url' => (string) data_get($settings, 'seo.home.social_image_url', ''),
-            'seo_about_meta_title' => (string) data_get($settings, 'seo.about.meta_title', ''),
-            'seo_about_meta_description' => (string) data_get($settings, 'seo.about.meta_description', ''),
-            'seo_about_social_image_url' => (string) data_get($settings, 'seo.about.social_image_url', ''),
-            'seo_admission_meta_title' => (string) data_get($settings, 'seo.admission.meta_title', ''),
-            'seo_admission_meta_description' => (string) data_get($settings, 'seo.admission.meta_description', ''),
-            'seo_admission_social_image_url' => (string) data_get($settings, 'seo.admission.social_image_url', ''),
-            'seo_contact_meta_title' => (string) data_get($settings, 'seo.contact.meta_title', ''),
-            'seo_contact_meta_description' => (string) data_get($settings, 'seo.contact.meta_description', ''),
-            'seo_contact_social_image_url' => (string) data_get($settings, 'seo.contact.social_image_url', ''),
-            'seo_gallery_meta_title' => (string) data_get($settings, 'seo.gallery.meta_title', ''),
-            'seo_gallery_meta_description' => (string) data_get($settings, 'seo.gallery.meta_description', ''),
-            'seo_gallery_social_image_url' => (string) data_get($settings, 'seo.gallery.social_image_url', ''),
         ];
+
+        foreach (PublicSeo::managedPages() as $routeName => $page) {
+            $field = $page['field'];
+            $this->form['seo_'.$field.'_meta_title'] = (string) data_get($settings, 'seo.'.$routeName.'.meta_title', '');
+            $this->form['seo_'.$field.'_meta_description'] = (string) data_get($settings, 'seo.'.$routeName.'.meta_description', '');
+            $this->form['seo_'.$field.'_social_image_url'] = (string) data_get($settings, 'seo.'.$routeName.'.social_image_url', '');
+            $this->form['seo_'.$field.'_indexable'] = (bool) data_get($settings, 'seo.'.$routeName.'.indexable', true);
+        }
 
         $pages = data_get($settings, 'pages', []);
         if (! is_array($pages)) {
@@ -1082,6 +1044,27 @@ class ManageSiteSettings extends Component
             $pages,
             JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES
         ) ?: '{}';
+    }
+
+    /**
+     * @param  array<string, mixed>  $form
+     * @return array<string, array<string, mixed>>
+     */
+    protected function seoPayload(array $form): array
+    {
+        $seo = [];
+
+        foreach (PublicSeo::managedPages() as $routeName => $page) {
+            $field = $page['field'];
+            $seo[$routeName] = [
+                'meta_title' => trim((string) ($form['seo_'.$field.'_meta_title'] ?? '')),
+                'meta_description' => trim((string) ($form['seo_'.$field.'_meta_description'] ?? '')),
+                'social_image_url' => trim((string) ($form['seo_'.$field.'_social_image_url'] ?? '')),
+                'indexable' => (bool) ($form['seo_'.$field.'_indexable'] ?? true),
+            ];
+        }
+
+        return $seo;
     }
 
     protected function decodeJsonField(string $value, string $field, array $default = []): ?array

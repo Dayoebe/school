@@ -29,6 +29,7 @@ class SeoController extends Controller
     {
         $settings = $this->settings($request);
         $pages = collect(PublicSeo::pages($settings))
+            ->filter(fn (array $page): bool => $page['indexable'])
             ->map(fn (array $page): array => [
                 'loc' => $page['canonical'],
                 'lastmod' => PublicSeo::lastModified($page['routeName']),

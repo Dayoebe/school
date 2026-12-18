@@ -68,6 +68,10 @@ class SiteSettings
             $school = School::query()->find((int) Auth::user()->school_id);
         }
 
+        if (!$school && config('public-school.default_school_id')) {
+            $school = School::query()->find((int) config('public-school.default_school_id'));
+        }
+
         self::$resolvedSchool = $school;
         self::$schoolResolved = true;
 

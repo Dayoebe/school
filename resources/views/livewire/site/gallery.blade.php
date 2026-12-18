@@ -70,11 +70,11 @@
                     <div class="grid grid-cols-2 gap-3 sm:w-[320px]">
                         <div class="rounded-xl border border-white/20 bg-white/10 p-3">
                             <p class="text-xs font-semibold uppercase tracking-wider text-slate-300">Items</p>
-                            <p class="mt-1 text-2xl font-black text-white" x-text="items.length"></p>
+                            <p class="mt-1 text-2xl font-black text-white" x-text="items.length">{{ $galleryItems->count() }}</p>
                         </div>
                         <div class="rounded-xl border border-white/20 bg-white/10 p-3">
                             <p class="text-xs font-semibold uppercase tracking-wider text-slate-300">Categories</p>
-                            <p class="mt-1 text-2xl font-black text-white" x-text="categories.length"></p>
+                            <p class="mt-1 text-2xl font-black text-white" x-text="categories.length">{{ $categories->count() }}</p>
                         </div>
                     </div>
                 </div>
@@ -91,18 +91,18 @@
                             <button type="button" @click="activeCategory = 'all'"
                                 class="whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold transition"
                                 :class="activeCategory === 'all' ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'">
-                                All ( <span x-text="items.length"></span> )
+                                All ( <span x-text="items.length">{{ $galleryItems->count() }}</span> )
                             </button>
 
-                            <template x-for="category in categories" :key="category.slug">
-                                <button type="button" @click="activeCategory = category.slug"
+                            @foreach ($categories as $category)
+                                <button type="button" @click="activeCategory = @js($category['slug'])"
                                     class="inline-flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold transition"
-                                    :class="activeCategory === category.slug ? badgeClass(category.color) + ' ring-2 ' + ringClass(category.color) : 'bg-slate-100 text-slate-700 hover:bg-slate-200'">
-                                    <span class="h-1.5 w-1.5 rounded-full" :class="dotClass(category.color)"></span>
-                                    <span x-text="category.name"></span>
-                                    <span class="opacity-70" x-text="'(' + category.count + ')'"></span>
+                                    :class="activeCategory === @js($category['slug']) ? badgeClass(@js($category['color'])) + ' ring-2 ' + ringClass(@js($category['color'])) : 'bg-slate-100 text-slate-700 hover:bg-slate-200'">
+                                    <span class="h-1.5 w-1.5 rounded-full" :class="dotClass(@js($category['color']))"></span>
+                                    <span>{{ $category['name'] }}</span>
+                                    <span class="opacity-70">({{ $category['count'] }})</span>
                                 </button>
-                            </template>
+                            @endforeach
                         </div>
                     </div>
 
@@ -125,33 +125,36 @@
                 </template>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <template x-for="item in filteredItems" :key="item.id">
-                        <article class="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-lg">
-                            <button type="button" @click="openById(item.id)" class="relative block w-full overflow-hidden">
-                                <img :src="item.url" :alt="item.title" loading="lazy" decoding="async" width="900" height="620" class="h-56 w-full object-cover transition duration-300 group-hover:scale-105">
+                    @foreach ($galleryItems as $item)
+                        <article x-show="filteredItems.some((candidate) => candidate.id === @js($item['id']))"
+                            class="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-lg">
+                            <button type="button" @click="openById(@js($item['id']))" class="relative block w-full overflow-hidden">
+                                <img src="{{ $item['url'] }}" alt="{{ $item['title'] }}" loading="lazy" decoding="async"
+                                    width="900" height="620" class="h-56 w-full object-cover transition duration-300 group-hover:scale-105">
                                 <div class="absolute inset-x-0 bottom-0 bg-black/60 p-3 text-left">
                                     <div class="mb-1 flex items-center gap-2">
                                         <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold"
-                                            :class="badgeClass(item.color)">
-                                            <span class="h-1.5 w-1.5 rounded-full" :class="dotClass(item.color)"></span>
-                                            <span x-text="item.category"></span>
+                                            :class="badgeClass(@js($item['color']))">
+                                            <span class="h-1.5 w-1.5 rounded-full" :class="dotClass(@js($item['color']))"></span>
+                                            <span>{{ $item['category'] }}</span>
                                         </span>
-                                        <span x-show="item.featured"
-                                            class="rounded-full bg-yellow-100 px-2 py-1 text-[10px] font-bold text-yellow-800">FEATURED</span>
+                                        @if ($item['featured'])
+                                            <span class="rounded-full bg-yellow-100 px-2 py-1 text-[10px] font-bold text-yellow-800">FEATURED</span>
+                                        @endif
                                     </div>
-                                    <h3 class="line-clamp-1 text-sm font-black text-white" x-text="item.title"></h3>
+                                    <h3 class="line-clamp-1 text-sm font-black text-white">{{ $item['title'] }}</h3>
                                 </div>
                             </button>
 
                             <div class="space-y-2 p-4">
-                                <p class="line-clamp-2 text-sm text-slate-600" x-text="item.caption"></p>
+                                <p class="line-clamp-2 text-sm text-slate-600">{{ $item['caption'] }}</p>
                                 <div class="flex items-center justify-between text-xs text-slate-500">
-                                    <span x-text="item.date"></span>
-                                    <span x-text="item.school || 'Campus Gallery'"></span>
+                                    <span>{{ $item['date'] }}</span>
+                                    <span>{{ $item['school'] ?: 'Campus Gallery' }}</span>
                                 </div>
                             </div>
                         </article>
-                    </template>
+                    @endforeach
                 </div>
             </div>
         </section>

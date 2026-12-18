@@ -14,6 +14,38 @@ use Throwable;
 
 class PublicSeo
 {
+    /** @var array<string, string> */
+    public const MANAGED_PAGES = [
+        'home' => 'Home',
+        'about' => 'About',
+        'team' => 'Team',
+        'academics' => 'Academics',
+        'open-learning' => 'Open Learning',
+        'face-of-the-week' => 'Face of the Week',
+        'why-elites' => 'Why Elites',
+        'admission' => 'Admission',
+        'prospectus' => 'Prospectus',
+        'gallery' => 'Gallery',
+        'contact' => 'Contact',
+    ];
+
+    /**
+     * @return array<string, array{label: string, field: string}>
+     */
+    public static function managedPages(): array
+    {
+        $pages = [];
+
+        foreach (self::MANAGED_PAGES as $routeName => $label) {
+            $pages[$routeName] = [
+                'label' => $label,
+                'field' => str_replace('-', '_', $routeName),
+            ];
+        }
+
+        return $pages;
+    }
+
     /**
      * @return array<string, array<string, mixed>>
      */
@@ -21,7 +53,7 @@ class PublicSeo
     {
         $pages = [];
 
-        foreach (['home', 'about', 'team', 'academics', 'open-learning', 'face-of-the-week', 'why-elites', 'admission', 'prospectus', 'gallery', 'contact'] as $routeName) {
+        foreach (array_keys(self::MANAGED_PAGES) as $routeName) {
             $pages[$routeName] = self::pageMeta($routeName, $settings);
         }
 
@@ -33,7 +65,7 @@ class PublicSeo
      */
     public static function pageMeta(?string $routeName, array $settings): array
     {
-        $routeName = in_array($routeName, ['home', 'about', 'team', 'academics', 'open-learning', 'face-of-the-week', 'why-elites', 'admission', 'prospectus', 'gallery', 'contact'], true)
+        $routeName = in_array($routeName, array_keys(self::MANAGED_PAGES), true)
             ? $routeName
             : 'home';
 
@@ -146,6 +178,7 @@ class PublicSeo
         $title = self::plain((string) data_get($overrides, 'meta_title', '')) ?: $defaults['title'];
         $description = self::plain((string) data_get($overrides, 'meta_description', '')) ?: $defaults['description'];
         $image = self::plain((string) data_get($overrides, 'social_image_url', ''));
+        $indexable = filter_var(data_get($overrides, 'indexable', true), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true;
 
         if ($image === '') {
             $image = self::defaultImage($settings);
@@ -162,6 +195,7 @@ class PublicSeo
             'changefreq' => $defaults['changefreq'],
             'priority' => $defaults['priority'],
             'schemaType' => $defaults['schemaType'],
+            'indexable' => $indexable,
         ];
     }
 

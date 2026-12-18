@@ -7,10 +7,10 @@
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
 
     <meta name="description"
-        content="Elites International School Akure - Results management portal for secure, accurate academic records.">
+        content="{{ config('app.name', 'Elites International College') }} - private results management portal.">
     <meta name="keywords"
         content="Elites International School, Results, Academic Records, School Report, Result Management">
-    <meta name="author" content="Elites International School Akure">
+    <meta name="author" content="{{ config('app.name', 'Elites International College') }}">
     <meta name="robots" content="noindex, nofollow, noarchive">
     <meta name="googlebot" content="noindex, nofollow, noarchive">
 
@@ -24,19 +24,19 @@
         'pwaIcon' => asset(config('app.logo', 'logo.png')),
     ])
 
-    <meta property="og:title" content="{{ $title ?? config('app.name', 'Elites International School Akure') }}">
+    <meta property="og:title" content="{{ $title ?? config('app.name', 'Elites International College') }}">
     <meta property="og:description" content="Results dashboard for uploads, analytics, and class/student performance tracking.">
     <meta property="og:image" content="{{ asset(config('app.logo', 'logo.png')) }}">
     <meta property="og:url" content="{{ url()->current() }}">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Elites International School Akure">
+    <meta property="og:site_name" content="{{ config('app.name', 'Elites International College') }}">
 
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="{{ $title ?? config('app.name', 'Elites International School Akure') }}">
+    <meta name="twitter:title" content="{{ $title ?? config('app.name', 'Elites International College') }}">
     <meta name="twitter:description" content="Results dashboard for uploads, analytics, and class/student performance tracking.">
     <meta name="twitter:image" content="{{ asset(config('app.logo', 'logo.png')) }}">
 
-    <title>{{ $title ?? config('app.name', 'Elites International School Akure') }}</title>
+    <title>{{ $title ?? config('app.name', 'Elites International College') }}</title>
 
     @vite('resources/css/app.css')
     <livewire:styles />

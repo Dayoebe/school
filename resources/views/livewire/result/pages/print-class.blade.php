@@ -7,9 +7,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="description" content="Official academic report for  {{ $class->name }} - {{ $academicYear->name }} - {{ $semester->name }} at Elites International School Akure.">
-    <meta name="keywords" content="academic report, student results, Elites International School Akure, school report, student performance">
-    <meta name="author" content="Elites International School Akure">
+    <meta name="description" content="Official academic report for {{ $class->name }} - {{ $academicYear->name }} - {{ $semester->name }} at {{ config('app.name', 'Elites International College') }}.">
+    <meta name="keywords" content="academic report, student results, school report, student performance">
+    <meta name="author" content="{{ config('app.name', 'Elites International College') }}">
     <meta name="robots" content="noindex, nofollow, noarchive">
 
 

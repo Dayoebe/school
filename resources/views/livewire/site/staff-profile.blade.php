@@ -6,7 +6,9 @@
     <main class="bg-slate-50 py-14 text-slate-900">
         <article class="mx-auto grid max-w-5xl gap-10 px-4 sm:px-6 md:grid-cols-[280px_minmax(0,1fr)] lg:px-8">
             <div>
-                <img src="{{ $staffProfile->user->profile_photo_url }}" alt="Portrait of {{ $staffProfile->user->name }}" class="aspect-square w-full rounded-3xl border border-slate-200 object-cover shadow-lg">
+                <img src="{{ $staffProfile->user->profile_photo_url }}" alt="Portrait of {{ $staffProfile->user->name }}"
+                    width="800" height="800" loading="eager" fetchpriority="high" decoding="async"
+                    class="aspect-square w-full rounded-3xl border border-slate-200 object-cover shadow-lg">
                 <a href="{{ route('team', ['school_id' => $staffProfile->school_id]) }}" class="mt-5 inline-flex items-center gap-2 text-sm font-black text-red-700 hover:underline"><i class="fas fa-arrow-left text-xs"></i>Back to our team</a>
             </div>
             <div class="self-center">

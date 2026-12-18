@@ -7,10 +7,10 @@
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
 
     <meta name="description"
-        content="Elites International School Akure — school administration and academic management.">
+        content="{{ config('app.name', 'Elites International College') }} — school administration and academic management.">
     <meta name="keywords"
-        content="Elites International School Akure, school administration, academic records, staff portal">
-    <meta name="author" content="Elites International School Akure">
+        content="{{ config('app.name', 'Elites International College') }}, school administration, academic records, staff portal">
+    <meta name="author" content="{{ config('app.name', 'Elites International College') }}">
     <meta name="robots" content="noindex, nofollow, noarchive">
     <meta name="googlebot" content="noindex, nofollow, noarchive">
 
@@ -24,21 +24,21 @@
         'pwaIcon' => asset(config('app.logo', 'logo.png')),
     ])
 
-    <meta property="og:title" content="{{ $title ?? config('app.name', 'Elites International School Akure') }}">
+    <meta property="og:title" content="{{ $title ?? config('app.name', 'Elites International College') }}">
     <meta property="og:description"
-        content="Excellence in education, character, and leadership. Explore admissions, academics, and student life at Elites International School Akure.">
+        content="Private school administration and academic management portal.">
     <meta property="og:image" content="{{ asset(config('app.logo', 'logo.png')) }}">
     <meta property="og:url" content="{{ url()->current() }}">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Elites International School Akure">
+    <meta property="og:site_name" content="{{ config('app.name', 'Elites International College') }}">
 
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="{{ $title ?? config('app.name', 'Elites International School Akure') }}">
+    <meta name="twitter:title" content="{{ $title ?? config('app.name', 'Elites International College') }}">
     <meta name="twitter:description"
-        content="Elites International School Akure — school administration and academic management.">
+        content="{{ config('app.name', 'Elites International College') }} — school administration and academic management.">
     <meta name="twitter:image" content="{{ asset(config('app.logo', 'logo.png')) }}">
 
-    <title>{{ $title ?? config('app.name', 'Elites International School Akure') }}</title>
+    <title>{{ $title ?? config('app.name', 'Elites International College') }}</title>
 
     @vite('resources/css/app.css')
     <livewire:styles />

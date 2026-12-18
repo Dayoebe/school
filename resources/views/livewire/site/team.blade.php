@@ -26,7 +26,9 @@
                         <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                             @foreach ($profiles as $profile)
                                 <a href="{{ route('team.show', ['staffName' => $staffSlugs[$profile->id], 'school_id' => $profile->school_id]) }}" class="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-red-200 hover:shadow-lg">
-                                    <img src="{{ $profile->user->profile_photo_url }}" alt="Portrait of {{ $profile->user->name }}" class="aspect-square w-full rounded-2xl border border-slate-100 object-cover">
+                                    <img src="{{ $profile->user->profile_photo_url }}" alt="Portrait of {{ $profile->user->name }}"
+                                        width="640" height="640" loading="lazy" decoding="async"
+                                        class="aspect-square w-full rounded-2xl border border-slate-100 object-cover">
                                     <h3 class="mt-4 text-lg font-black group-hover:text-red-700">{{ $profile->user->name }}</h3>
                                     <p class="mt-1 text-sm font-bold text-slate-600">{{ $profile->job_title }}</p>
                                     @if ($profile->bio)<p class="mt-3 text-sm leading-6 text-slate-500">{{ Str::limit($profile->bio, 140) }}</p>@endif
