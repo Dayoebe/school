@@ -397,7 +397,7 @@ class StudentResults extends Component
                         if ($this->familyCanViewTermResult($this->academicYearId, $this->semesterId)) {
                             $q->where('academic_year_id', $this->academicYearId)
                                 ->where('semester_id', $this->semesterId)
-                                ->where('approved', true);
+                                ->when($this->isRestrictedToOwnFamilyResults(), fn ($query) => $query->where('approved', true));
                         } else {
                             $q->whereRaw('1 = 0');
                         }

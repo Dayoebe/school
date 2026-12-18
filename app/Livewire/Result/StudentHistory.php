@@ -53,9 +53,10 @@ class StudentHistory extends Component
         $this->studentRecord = $this->accessibleStudentRecordsQuery()
             ->with(['user', 'myClass', 'section'])
             ->findOrFail($studentId);
+        $familyRestricted = $this->isRestrictedToOwnFamilyResults();
 
         // Get all academic years this student has results for
-        $publishedSemesterIds = $this->isRestrictedToOwnFamilyResults()
+        $publishedSemesterIds = $familyRestricted
             ? ResultPublication::query()
                 ->where('school_id', auth()->user()->school_id)
                 ->whereNotNull('published_at')
@@ -64,15 +65,17 @@ class StudentHistory extends Component
                 ->map(fn ($id) => (int) $id)
             : null;
 
-        $this->academicYears = AcademicYear::whereHas('semesters.results', function ($q) use ($studentId, $publishedSemesterIds) {
+        $this->academicYears = AcademicYear::whereHas('semesters.results', function ($q) use ($studentId, $publishedSemesterIds, $familyRestricted) {
             $q->where('student_record_id', $studentId)
+                ->when($familyRestricted, fn ($query) => $query->where('approved', true))
                 ->when($publishedSemesterIds !== null, fn ($query) => $query->whereIn('semester_id', $publishedSemesterIds));
         })
             ->where('school_id', auth()->user()->school_id)
-            ->with(['semesters' => function ($q) use ($studentId, $publishedSemesterIds) {
+            ->with(['semesters' => function ($q) use ($studentId, $publishedSemesterIds, $familyRestricted) {
                 $q->when($publishedSemesterIds !== null, fn ($query) => $query->whereIn('semesters.id', $publishedSemesterIds))
-                    ->whereHas('results', function ($query) use ($studentId) {
-                        $query->where('student_record_id', $studentId);
+                    ->whereHas('results', function ($query) use ($studentId, $familyRestricted) {
+                        $query->where('student_record_id', $studentId)
+                            ->when($familyRestricted, fn ($query) => $query->where('approved', true));
                     });
             }])
             ->orderBy('start_year', 'desc')
@@ -92,6 +95,7 @@ class StudentHistory extends Component
                 $results = Result::where('student_record_id', $studentId)
                     ->where('academic_year_id', $year->id)
                     ->where('semester_id', $semester->id)
+                    ->when($familyRestricted, fn ($query) => $query->where('approved', true))
                     ->with('subject')
                     ->get();
 

@@ -267,6 +267,7 @@ class DashboardStats extends Component
                         ->where('academic_year_id', $user->school->academic_year_id)
                         ->where('semester_id', $user->school->semester_id)
                         ->whereIn('student_record_id', $activeStudentRecordIds)
+                        ->when($this->isStudent || $this->isParent, fn ($query) => $query->where('approved', true))
                         ->count();
             }
         }
@@ -966,6 +967,8 @@ class DashboardStats extends Component
 
         if (! $resultPublished) {
             $resultQuery->whereRaw('1 = 0');
+        } else {
+            $resultQuery->where('approved', true);
         }
 
         $currentClass = $studentRecord->getClassForYear($currentAcademicYearId) ?? $studentRecord->baseClass;

@@ -146,6 +146,8 @@ class TeacherResponsibilities extends Component
 
         if (! $resultPublished) {
             $resultQuery->whereRaw('1 = 0');
+        } else {
+            $resultQuery->where('approved', true);
         }
 
         $subjects = $studentRecord->currentClassSubjectsQuery()

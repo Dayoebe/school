@@ -283,15 +283,17 @@ class ResultController extends Controller
         }
 
         $this->ensureFamilyCanViewTermResult($academicYearId, $semesterId);
+        $familyRestricted = $this->isRestrictedToOwnFamilyResults();
 
         $studentRecord = $this->accessibleStudentRecordsQuery()->with([
             'user',
             'myClass',
             'section',
             'studentSubjects',
-            'results' => function ($query) use ($academicYearId, $semesterId) {
+            'results' => function ($query) use ($academicYearId, $semesterId, $familyRestricted) {
                 $query->where('academic_year_id', $academicYearId)
                     ->where('semester_id', $semesterId)
+                    ->when($familyRestricted, fn ($query) => $query->where('approved', true))
                     ->with('subject');
             },
         ])->findOrFail($studentId);
@@ -476,6 +478,7 @@ class ResultController extends Controller
             ->where('academic_year_id', $academicYearId)
             ->whereIn('semester_id', $semesterIds)
             ->whereIn('subject_id', $subjectIds)
+            ->when($this->isRestrictedToOwnFamilyResults(), fn ($query) => $query->where('approved', true))
             ->selectRaw('student_record_id, SUM(total_score) as total')
             ->groupBy('student_record_id')
             ->pluck('total', 'student_record_id');
@@ -513,7 +516,8 @@ class ResultController extends Controller
             'studentSubjects',
             'results' => function ($query) use ($academicYearId, $semesterId) {
                 $query->where('academic_year_id', $academicYearId)
-                    ->where('semester_id', $semesterId);
+                    ->where('semester_id', $semesterId)
+                    ->when($this->isRestrictedToOwnFamilyResults(), fn ($query) => $query->where('approved', true));
             },
         ])
             ->whereIn('student_records.id', $studentRecordIds)
@@ -624,6 +628,7 @@ class ResultController extends Controller
                 ->where('academic_year_id', $academicYearId)
                 ->where('semester_id', $semesterId)
                 ->whereIn('student_record_id', $classStudentRecordIds)
+                ->when($this->isRestrictedToOwnFamilyResults(), fn ($query) => $query->where('approved', true))
                 ->get();
 
             foreach ($allClassResultsForStats->groupBy('subject_id') as $subjectId => $resultsCollection) {
@@ -1169,6 +1174,7 @@ class ResultController extends Controller
             ->where('academic_year_id', $academicYear->id)
             ->whereIn('semester_id', $semesters->pluck('id'))
             ->whereIn('subject_id', $subjects->pluck('id'))
+            ->when($this->isRestrictedToOwnFamilyResults(), fn ($query) => $query->where('approved', true))
             ->get()
             ->groupBy('subject_id');
         $annualResults = collect();
@@ -1369,6 +1375,7 @@ class ResultController extends Controller
         $availableSemesterIds = Result::query()
             ->whereIn('student_record_id', $studentRecordIds)
             ->where('academic_year_id', $academicYearId)
+            ->when($this->isRestrictedToOwnFamilyResults(), fn ($query) => $query->where('approved', true))
             ->when($subjectId, fn ($query) => $query->where('subject_id', $subjectId))
             ->where('semester_id', '!=', $semesterId)
             ->distinct()
