@@ -137,6 +137,8 @@ The JSON-LD graph uses stable IDs rooted at the canonical homepage:
 
 Name, address, phone, email, logo, social links, and page descriptions come from published site settings or school records. No ratings, review totals, awards, accreditations, or success statistics were created.
 
+Evidence-sensitive About-page collections now fail closed: statistics, dated updates, calendar entries, and testimonials remain stored but are not rendered unless an authorized editor explicitly marks each item verified for publication. The current unverified fixed figures, past 2026 entries, and named testimonials are therefore absent from rendered HTML. The editor records verification as a boolean alongside the item; approval must be based on a current record and, for testimonials, documented consent.
+
 Automated tests decode every rendered public JSON-LD block with `JSON_THROW_ON_ERROR`. External Rich Results and Schema.org validation remain post-deployment owner checks because they must inspect the final public URL.
 
 ## Sitemap, robots, and AI discovery
@@ -190,7 +192,7 @@ INP cannot be established from a one-user lab run. Use the Search Console Core W
 Completed successfully:
 
 - PHP syntax checks for edited PHP classes and tests;
-- focused PHPUnit suite: **12 tests, 258 assertions**;
+- focused PHPUnit suite: **13 tests, 260 assertions**;
 - metadata/canonical/robots/Open Graph/Twitter checks across all managed public routes;
 - unique title and canonical assertions;
 - one-H1-per-page assertions;
@@ -218,6 +220,8 @@ Authorized Website Settings users can now manage every public page’s:
 - index/noindex state.
 
 The existing draft, approval, and publish workflow is retained. A page switched off for indexing emits noindex, is removed from the page sitemap, and does not emit public JSON-LD. Access remains governed by the existing `manage school settings` and approval permissions.
+
+About-page statistics, updates, calendar items, and testimonials also expose an explicit publication-approval checkbox. Existing unchecked entries are preserved in settings but hidden from the public page.
 
 ## Analytics and conversion measurement
 

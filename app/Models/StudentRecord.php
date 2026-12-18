@@ -122,6 +122,13 @@ class StudentRecord extends Model
             ? $this->getClassForYear($academicYearId)
             : null;
 
+        if ($academicYearId && $this->periodStatuses()
+            ->where('academic_year_id', $academicYearId)
+            ->whereIn('status', StudentPeriodStatus::EXCLUDED_STATUSES)
+            ->exists()) {
+            return false;
+        }
+
         return ($effectiveClass ?? $this->baseClass)?->isInstructional() === true;
     }
 
@@ -160,6 +167,15 @@ class StudentRecord extends Model
             $query->leftJoin('academic_year_student_record as aysr', function ($join) use ($academicYearId) {
                 $join->on('aysr.student_record_id', '=', 'sr.id')
                     ->where('aysr.academic_year_id', '=', $academicYearId);
+            });
+
+            $query->whereNotExists(function ($statusQuery) use ($schoolId, $academicYearId) {
+                $statusQuery->selectRaw('1')
+                    ->from('student_period_statuses as sps')
+                    ->whereColumn('sps.student_record_id', 'sr.id')
+                    ->where('sps.school_id', $schoolId)
+                    ->where('sps.academic_year_id', $academicYearId)
+                    ->whereIn('sps.status', StudentPeriodStatus::EXCLUDED_STATUSES);
             });
 
             $query->where(function ($query) use ($instructionalClassIds) {

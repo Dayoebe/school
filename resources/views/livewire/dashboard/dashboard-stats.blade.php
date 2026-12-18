@@ -58,7 +58,7 @@
                             [
                                 'label' => 'Active Students',
                                 'value' => $snapshot['active_students'] ?? 0,
-                                'helper' => 'Currently enrolled this academic year',
+                                'helper' => 'Students currently assigned to instructional classes',
                                 'icon' => 'fas fa-user-graduate',
                             ],
                             [

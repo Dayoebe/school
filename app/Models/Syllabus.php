@@ -76,10 +76,12 @@ class Syllabus extends Model
         }
 
         return $query->where(function (Builder $syllabusQuery) use ($classId) {
-            $syllabusQuery->where('my_class_id', $classId)
+            $qualifiedClassId = $syllabusQuery->qualifyColumn('my_class_id');
+
+            $syllabusQuery->where($qualifiedClassId, $classId)
                 ->orWhere(function (Builder $legacyQuery) use ($classId) {
-                    $legacyQuery->whereNull('my_class_id')->whereHas('subject', function (Builder $subjectQuery) use ($classId) {
-                        $subjectQuery->where('my_class_id', $classId)
+                    $legacyQuery->whereNull($legacyQuery->qualifyColumn('my_class_id'))->whereHas('subject', function (Builder $subjectQuery) use ($classId) {
+                        $subjectQuery->where($subjectQuery->qualifyColumn('my_class_id'), $classId)
                             ->orWhereHas('classes', fn (Builder $assignedClassQuery) => $assignedClassQuery->where('my_classes.id', $classId));
                     });
                 });
