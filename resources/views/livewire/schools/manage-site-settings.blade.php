@@ -727,6 +727,7 @@
                         ];
 
                         $statFields = [
+                            ['key' => 'verified', 'label' => 'Publication approval', 'type' => 'checkbox', 'fullWidth' => true, 'help' => 'I verified this figure against a current school record and approve it for public display.'],
                             ['key' => 'label', 'label' => 'Label', 'placeholder' => 'Students Mentored'],
                             ['key' => 'target', 'label' => 'Target Number', 'placeholder' => '1200'],
                             ['key' => 'suffix', 'label' => 'Suffix', 'placeholder' => '+'],
@@ -762,6 +763,7 @@
                         ];
 
                         $updateFields = [
+                            ['key' => 'verified', 'label' => 'Publication approval', 'type' => 'checkbox', 'fullWidth' => true, 'help' => 'I confirmed this event is current and approve it for public display.'],
                             [
                                 'key' => 'title',
                                 'label' => 'Update Title',
@@ -778,11 +780,13 @@
                         ];
 
                         $calendarFields = [
+                            ['key' => 'verified', 'label' => 'Publication approval', 'type' => 'checkbox', 'fullWidth' => true, 'help' => 'I confirmed this calendar entry is current and approve it for public display.'],
                             ['key' => 'period', 'label' => 'Period', 'placeholder' => 'March 2026'],
                             ['key' => 'activity', 'label' => 'Activity', 'placeholder' => 'Continuous Assessment 2'],
                         ];
 
                         $studentVoiceFields = [
+                            ['key' => 'verified', 'label' => 'Publication approval', 'type' => 'checkbox', 'fullWidth' => true, 'help' => 'Consent and wording were verified, and this testimonial is approved for public display.'],
                             ['key' => 'name', 'label' => 'Name', 'placeholder' => 'Amara E.'],
                             ['key' => 'role', 'label' => 'Role', 'placeholder' => 'SS2 Student'],
                             [
@@ -815,7 +819,7 @@
                             empty-message="No leadership entries added yet." />
 
                         <x-settings.json-collection-editor title="Statistics Cards" model-path="form.about_stats_json"
-                            description="Animated stats shown in the About Snapshot section." :fields="$statFields"
+                            description="Only verified figures are shown publicly. Unchecked entries remain saved but hidden." :fields="$statFields"
                             empty-message="No stats entries added yet." />
 
                         <x-settings.json-collection-editor title="FAQ Items" model-path="form.about_faqs_json"
@@ -824,17 +828,17 @@
 
                         <x-settings.json-collection-editor title="Upcoming Updates"
                             model-path="form.about_updates_json"
-                            description="Events and update cards shown in the updates section." :fields="$updateFields"
+                            description="Only verified, current events are shown publicly. Unchecked entries remain saved but hidden." :fields="$updateFields"
                             empty-message="No updates added yet." />
 
                         <x-settings.json-collection-editor title="School Calendar"
                             model-path="form.about_calendar_json"
-                            description="Short period/activity calendar entries." :fields="$calendarFields"
+                            description="Only verified, current calendar entries are shown publicly." :fields="$calendarFields"
                             empty-message="No calendar entries added yet." />
 
                         <x-settings.json-collection-editor title="Student Voice"
                             model-path="form.about_student_voice_json"
-                            description="Testimonials from students and parents." :fields="$studentVoiceFields"
+                            description="Only consented and verified testimonials are shown publicly." :fields="$studentVoiceFields"
                             empty-message="No testimonials added yet." />
 
                         <div class="md:col-span-2">
@@ -1468,6 +1472,10 @@
                         },
 
                         editorValueForField(field, value) {
+                            if (field.type === 'checkbox') {
+                                return value === true || value === 1 || value === '1' || value === 'true';
+                            }
+
                             if (field.type === 'list') {
                                 if (Array.isArray(value)) {
                                     return value.map((item) => String(item)).join('\n');
@@ -1486,6 +1494,10 @@
                         },
 
                         storageValueForField(field, value) {
+                            if (field.type === 'checkbox') {
+                                return Boolean(value);
+                            }
+
                             if (field.type === 'list') {
                                 if (Array.isArray(value)) {
                                     return value

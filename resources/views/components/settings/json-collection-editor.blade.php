@@ -70,7 +70,15 @@
                                 </div>
                             </template>
 
-                            <template x-if="field.type !== 'textarea' && field.type !== 'list'">
+                            <template x-if="field.type === 'checkbox'">
+                                <label class="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
+                                    <input type="checkbox" class="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                                        x-model="item[field.key]" @change="syncModel()" />
+                                    <span class="text-xs text-emerald-900" x-text="field.help || 'Approved for public display'"></span>
+                                </label>
+                            </template>
+
+                            <template x-if="field.type !== 'textarea' && field.type !== 'list' && field.type !== 'checkbox'">
                                 <div>
                                     <input type="text"
                                         class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"

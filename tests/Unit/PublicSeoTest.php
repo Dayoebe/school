@@ -44,6 +44,21 @@ class PublicSeoTest extends TestCase
         $this->assertTrue(PublicSeo::pageMeta('contact', $settings)['indexable']);
     }
 
+    public function test_evidence_sensitive_content_requires_explicit_verification(): void
+    {
+        $items = [
+            ['label' => 'Unverified number', 'target' => 1200],
+            ['label' => 'Explicitly rejected', 'target' => 85, 'verified' => false],
+            ['label' => 'Approved number', 'target' => 30, 'verified' => true],
+        ];
+
+        $this->assertSame(
+            [['label' => 'Approved number', 'target' => 30, 'verified' => true]],
+            PublicSeo::verifiedPublicItems($items),
+        );
+        $this->assertSame([], PublicSeo::verifiedPublicItems('not-an-array'));
+    }
+
     public function test_public_page_schema_is_valid_json_and_uses_stable_entity_ids(): void
     {
         $schema = PublicSeo::schema('contact', config('public-school'));

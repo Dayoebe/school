@@ -279,6 +279,21 @@ class PublicSeo
     }
 
     /**
+     * Keep evidence-sensitive content private until an editor explicitly
+     * confirms that it is current, accurate, and approved for publication.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function verifiedPublicItems(mixed $items): array
+    {
+        return collect(is_array($items) ? $items : [])
+            ->filter(fn ($item): bool => is_array($item)
+                && filter_var($item['verified'] ?? false, FILTER_VALIDATE_BOOL))
+            ->values()
+            ->all();
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public static function schema(?string $routeName, array $settings, ?School $school = null): array

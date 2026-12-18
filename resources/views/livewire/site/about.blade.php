@@ -14,11 +14,11 @@
     $aboutPillarTabs = data_get($aboutSettings, 'pillar_tabs', []);
     $aboutPillars = data_get($aboutSettings, 'pillars', []);
     $aboutLeadership = data_get($aboutSettings, 'leadership', []);
-    $aboutStats = data_get($aboutSettings, 'stats', []);
+    $aboutStats = \App\Support\PublicSeo::verifiedPublicItems(data_get($aboutSettings, 'stats', []));
     $aboutFaqs = data_get($aboutSettings, 'faqs', []);
-    $aboutUpdates = data_get($aboutSettings, 'updates', []);
-    $aboutCalendar = data_get($aboutSettings, 'calendar', []);
-    $aboutStudentVoice = data_get($aboutSettings, 'student_voice', []);
+    $aboutUpdates = \App\Support\PublicSeo::verifiedPublicItems(data_get($aboutSettings, 'updates', []));
+    $aboutCalendar = \App\Support\PublicSeo::verifiedPublicItems(data_get($aboutSettings, 'calendar', []));
+    $aboutStudentVoice = \App\Support\PublicSeo::verifiedPublicItems(data_get($aboutSettings, 'student_voice', []));
     $pageMeta = \App\Support\PublicSeo::pageMeta('about', $settings);
 
     foreach (['aboutMilestones', 'aboutValues', 'aboutPillarTabs', 'aboutPillars', 'aboutLeadership', 'aboutStats', 'aboutFaqs', 'aboutUpdates', 'aboutCalendar', 'aboutStudentVoice'] as $varName) {
@@ -80,8 +80,12 @@
                     <a href="#pillars" class="rounded-full bg-blue-100 px-4 py-2 text-blue-700 transition hover:bg-blue-200">Academic Pillars</a>
                     <a href="#leadership" class="rounded-full bg-violet-100 px-4 py-2 text-violet-700 transition hover:bg-violet-200">Leadership</a>
                     <a href="#faq" class="rounded-full bg-teal-100 px-4 py-2 text-teal-700 transition hover:bg-teal-200">FAQ</a>
-                    <a href="#updates" class="rounded-full bg-amber-100 px-4 py-2 text-amber-700 transition hover:bg-amber-200">Updates</a>
-                    <a href="#voices" class="rounded-full bg-fuchsia-100 px-4 py-2 text-fuchsia-700 transition hover:bg-fuchsia-200">Student Voice</a>
+                    @if ($aboutUpdates !== [] || $aboutCalendar !== [])
+                        <a href="#updates" class="rounded-full bg-amber-100 px-4 py-2 text-amber-700 transition hover:bg-amber-200">Updates</a>
+                    @endif
+                    @if ($aboutStudentVoice !== [])
+                        <a href="#voices" class="rounded-full bg-fuchsia-100 px-4 py-2 text-fuchsia-700 transition hover:bg-fuchsia-200">Student Voice</a>
+                    @endif
                 </div>
             </div>
         </section>
@@ -240,6 +244,7 @@
             </div>
         </section>
 
+        @if ($aboutStats !== [])
         <section id="achievements" class="py-14">
             <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                 <div class="animate__animated animate__fadeInUp mb-6">
@@ -259,6 +264,7 @@
                 </div>
             </div>
         </section>
+        @endif
 
         <section id="faq" class="bg-white py-14">
             <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
@@ -285,6 +291,7 @@
             </div>
         </section>
 
+        @if ($aboutUpdates !== [] || $aboutCalendar !== [])
         <section id="updates" class="py-14">
             <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                 <div class="animate__animated animate__fadeInUp mb-6">
@@ -293,6 +300,7 @@
                 </div>
 
                 <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                    @if ($aboutUpdates !== [])
                     <div class="rounded-2xl border border-amber-200 bg-amber-50 p-5">
                         <h3 class="text-sm font-black uppercase tracking-wide text-amber-700">Upcoming Events</h3>
                         <div class="mt-4 space-y-3">
@@ -305,7 +313,9 @@
                             </template>
                         </div>
                     </div>
+                    @endif
 
+                    @if ($aboutCalendar !== [])
                     <div class="rounded-2xl border border-cyan-200 bg-cyan-50 p-5">
                         <h3 class="text-sm font-black uppercase tracking-wide text-cyan-700">School Calendar</h3>
                         <div class="mt-4 space-y-3">
@@ -317,10 +327,13 @@
                             </template>
                         </div>
                     </div>
+                    @endif
                 </div>
             </div>
         </section>
+        @endif
 
+        @if ($aboutStudentVoice !== [])
         <section id="voices" class="bg-white py-14">
             <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                 <div class="animate__animated animate__fadeInUp mb-6">
@@ -342,6 +355,7 @@
                 </div>
             </div>
         </section>
+        @endif
 
         <section id="visit" class="bg-slate-900 py-14 text-white">
             <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
