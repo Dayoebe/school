@@ -10,10 +10,41 @@
     $contactEmail = data_get($settings, 'contact.email', '');
     $pageMeta = \App\Support\PublicSeo::pageMeta('home', $settings);
     $homeFaqs = \App\Support\PublicSeo::faqItems('home', $settings);
+    $homeStats = [
+        ['label' => 'Students', 'value' => (int) ($statistics['students'] ?? 0), 'cardClass' => 'bg-red-500/15', 'valueClass' => 'text-red-200'],
+        ['label' => 'Staff Profiles', 'value' => (int) ($statistics['staff'] ?? 0), 'cardClass' => 'bg-orange-500/15', 'valueClass' => 'text-orange-200'],
+        ['label' => 'Clubs & Activities', 'value' => (int) ($statistics['clubs'] ?? 0), 'cardClass' => 'bg-amber-500/15', 'valueClass' => 'text-amber-200'],
+    ];
+    $homePrograms = [
+        'junior' => [
+            'label' => 'Junior School',
+            'title' => 'Junior Secondary (JSS 1-3)',
+            'description' => 'A strong foundation in literacy, numeracy, digital skills, and character formation.',
+            'highlights' => ['Continuous assessment with mentoring support', 'Creative arts and practical science', 'Structured reading and communication labs', 'Early leadership and team-building programs'],
+        ],
+        'senior' => [
+            'label' => 'Senior School',
+            'title' => 'Senior Secondary (SS 1-3)',
+            'description' => 'Exam-focused, career-oriented preparation for WAEC, NECO, and university readiness.',
+            'highlights' => ['Focused subject pathways by career interest', 'Targeted revision and mock examination drills', 'One-on-one academic advisory system', 'Performance analytics for parents and students'],
+        ],
+        'stem' => [
+            'label' => 'STEM Path',
+            'title' => 'STEM and Innovation',
+            'description' => 'A practical environment for coding, robotics, engineering concepts, and applied science.',
+            'highlights' => ['Weekly coding and problem-solving sessions', 'Project-based experiments and showcases', 'Mathematics enhancement clinics', 'Technology-integrated learning tools'],
+        ],
+        'arts' => [
+            'label' => 'Humanities & Arts',
+            'title' => 'Humanities and Creative Arts',
+            'description' => 'Balanced learning in communication, social sciences, literature, and creative expression.',
+            'highlights' => ['Debate, writing, and public speaking workshops', 'Cultural and civic education programs', 'Music, drama, and visual arts opportunities', 'Research and presentation skill development'],
+        ],
+    ];
 @endphp
 
 @section('content')
-    <div x-data="homePage()" x-init="init()" class="bg-slate-50 text-slate-900">
+    <div x-data="homePage()" class="bg-slate-50 text-slate-900">
         <section id="top" class="relative overflow-hidden bg-slate-900">
             <div class="absolute inset-0 pointer-events-none">
                 <div class="absolute -top-24 -left-24 h-64 w-64 rounded-full bg-red-500/20 blur-3xl"></div>
@@ -58,14 +89,14 @@
                 </div>
 
                 <div class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    <template x-for="stat in stats" :key="stat.label">
-                        <div class="animate__animated animate__fadeInUp rounded-xl border border-white/20 p-3 text-white backdrop-blur-sm" :class="stat.cardClass">
-                            <p class="text-xl font-black sm:text-2xl" :class="stat.valueClass">
-                                <span x-text="stat.prefix"></span><span x-text="stat.current"></span><span x-text="stat.suffix"></span>
+                    @foreach ($homeStats as $stat)
+                        <div class="animate__animated animate__fadeInUp rounded-xl border border-white/20 p-3 text-white backdrop-blur-sm {{ $stat['cardClass'] }}">
+                            <p class="text-xl font-black sm:text-2xl {{ $stat['valueClass'] }}">
+                                +{{ number_format($stat['value']) }}
                             </p>
-                            <p class="mt-1 text-xs text-slate-200" x-text="stat.label"></p>
+                            <p class="mt-1 text-xs text-slate-200">{{ $stat['label'] }}</p>
                         </div>
-                    </template>
+                    @endforeach
                 </div>
             </div>
         </section>
@@ -97,31 +128,34 @@
                 </div>
 
                 <div class="mb-4 flex flex-wrap gap-2">
-                    <template x-for="tab in programTabs" :key="tab.key">
-                        <button type="button" @click="activeProgram = tab.key"
+                    @foreach ($homePrograms as $programKey => $program)
+                        <button type="button" @click="activeProgram = @js($programKey)"
                             class="rounded-xl px-4 py-2 text-sm font-bold transition"
-                            :class="activeProgram === tab.key ? 'bg-red-600 text-white' : 'bg-stone-200 text-stone-700 hover:bg-stone-300'">
-                            <span x-text="tab.label"></span>
+                            :class="activeProgram === @js($programKey) ? 'bg-red-600 text-white' : 'bg-stone-200 text-stone-700 hover:bg-stone-300'">
+                            <span>{{ $program['label'] }}</span>
                         </button>
-                    </template>
+                    @endforeach
                 </div>
 
-                <div class="animate__animated animate__fadeIn rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                    <h3 class="text-xl font-black text-slate-900" x-text="programs[activeProgram].title"></h3>
-                    <p class="mt-2 text-sm text-slate-600 sm:text-base" x-text="programs[activeProgram].description"></p>
-                    <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <template x-for="item in programs[activeProgram].highlights" :key="item">
-                            <div class="rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm font-medium text-stone-700">
-                                <i class="fas fa-check-circle mr-2 text-lime-600"></i>
-                                <span x-text="item"></span>
-                            </div>
-                        </template>
+                @foreach ($homePrograms as $programKey => $program)
+                    <div x-show="activeProgram === @js($programKey)" @if ($programKey !== 'junior') x-cloak @endif
+                        class="animate__animated animate__fadeIn rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                        <h3 class="text-xl font-black text-slate-900">{{ $program['title'] }}</h3>
+                        <p class="mt-2 text-sm text-slate-600 sm:text-base">{{ $program['description'] }}</p>
+                        <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            @foreach ($program['highlights'] as $highlight)
+                                <div class="rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm font-medium text-stone-700">
+                                    <i class="fas fa-check-circle mr-2 text-lime-600"></i>
+                                    <span>{{ $highlight }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+                        <div class="mt-6 flex flex-wrap gap-3">
+                            <a href="{{ route('academics') }}" class="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white">Explore all academics</a>
+                            <a href="{{ route('why-elites') }}" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold text-slate-800">Why families choose Elites</a>
+                        </div>
                     </div>
-                    <div class="mt-6 flex flex-wrap gap-3">
-                        <a href="{{ route('academics') }}" class="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white">Explore all academics</a>
-                        <a href="{{ route('why-elites') }}" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold text-slate-800">Why families choose Elites</a>
-                    </div>
-                </div>
+                @endforeach
             </div>
         </section>
 
@@ -252,100 +286,7 @@
             return {
                 activeProgram: 'junior',
                 activeFaq: null,
-                stats: [
-                    { label: 'Students', target: @js($statistics['students']), current: 0, prefix: '+', suffix: '', cardClass: 'bg-red-500/15', valueClass: 'text-red-200' },
-                    { label: 'Staff Profiles', target: @js($statistics['staff']), current: 0, prefix: '+', suffix: '', cardClass: 'bg-orange-500/15', valueClass: 'text-orange-200' },
-                    { label: 'Clubs & Activities', target: @js($statistics['clubs']), current: 0, prefix: '+', suffix: '', cardClass: 'bg-amber-500/15', valueClass: 'text-amber-200' },
-                ],
-                colorPalette: [
-                    { name: 'red', class: 'bg-red-100 text-red-700' },
-                    { name: 'orange', class: 'bg-orange-100 text-orange-700' },
-                    { name: 'amber', class: 'bg-amber-100 text-amber-700' },
-                    { name: 'yellow', class: 'bg-yellow-100 text-yellow-700' },
-                    { name: 'lime', class: 'bg-lime-100 text-lime-700' },
-                    { name: 'green', class: 'bg-green-100 text-green-700' },
-                    { name: 'emerald', class: 'bg-emerald-100 text-emerald-700' },
-                    { name: 'teal', class: 'bg-teal-100 text-teal-700' },
-                    { name: 'cyan', class: 'bg-cyan-100 text-cyan-700' },
-                    { name: 'sky', class: 'bg-sky-100 text-sky-700' },
-                    { name: 'blue', class: 'bg-blue-100 text-blue-700' },
-                    { name: 'indigo', class: 'bg-indigo-100 text-indigo-700' },
-                    { name: 'violet', class: 'bg-violet-100 text-violet-700' },
-                    { name: 'purple', class: 'bg-purple-100 text-purple-700' },
-                    { name: 'fuchsia', class: 'bg-fuchsia-100 text-fuchsia-700' },
-                    { name: 'pink', class: 'bg-pink-100 text-pink-700' },
-                    { name: 'rose', class: 'bg-rose-100 text-rose-700' },
-                    { name: 'slate', class: 'bg-slate-100 text-slate-700' },
-                    { name: 'gray', class: 'bg-gray-100 text-gray-700' },
-                    { name: 'zinc', class: 'bg-zinc-100 text-zinc-700' },
-                    { name: 'neutral', class: 'bg-neutral-100 text-neutral-700' },
-                    { name: 'stone', class: 'bg-stone-100 text-stone-700' }
-                ],
-                programTabs: [
-                    { key: 'junior', label: 'Junior School' },
-                    { key: 'senior', label: 'Senior School' },
-                    { key: 'stem', label: 'STEM Path' },
-                    { key: 'arts', label: 'Humanities & Arts' }
-                ],
-                programs: {
-                    junior: {
-                        title: 'Junior Secondary (JSS 1-3)',
-                        description: 'A strong foundation in literacy, numeracy, digital skills, and character formation.',
-                        highlights: [
-                            'Continuous assessment with mentoring support',
-                            'Creative arts and practical science',
-                            'Structured reading and communication labs',
-                            'Early leadership and team-building programs'
-                        ]
-                    },
-                    senior: {
-                        title: 'Senior Secondary (SS 1-3)',
-                        description: 'Exam-focused, career-oriented preparation for WAEC, NECO, and university readiness.',
-                        highlights: [
-                            'Focused subject pathways by career interest',
-                            'Targeted revision and mock examination drills',
-                            'One-on-one academic advisory system',
-                            'Performance analytics for parents and students'
-                        ]
-                    },
-                    stem: {
-                        title: 'STEM and Innovation',
-                        description: 'A practical environment for coding, robotics, engineering concepts, and applied science.',
-                        highlights: [
-                            'Weekly coding and problem-solving sessions',
-                            'Project-based experiments and showcases',
-                            'Mathematics enhancement clinics',
-                            'Technology-integrated learning tools'
-                        ]
-                    },
-                    arts: {
-                        title: 'Humanities and Creative Arts',
-                        description: 'Balanced learning in communication, social sciences, literature, and creative expression.',
-                        highlights: [
-                            'Debate, writing, and public speaking workshops',
-                            'Cultural and civic education programs',
-                            'Music, drama, and visual arts opportunities',
-                            'Research and presentation skill development'
-                        ]
-                    }
-                },
-                faqs: @js($homeFaqs),
-                init() {
-                    this.animateStats();
-                },
-                animateStats() {
-                    this.stats.forEach((stat) => {
-                        const step = Math.max(1, Math.ceil(stat.target / 60));
-                        const timer = setInterval(() => {
-                            if (stat.current >= stat.target) {
-                                stat.current = stat.target;
-                                clearInterval(timer);
-                            } else {
-                                stat.current = Math.min(stat.current + step, stat.target);
-                            }
-                        }, 24);
-                    });
-                }
+                faqs: @js($homeFaqs)
             }
         }
     </script>
