@@ -4,10 +4,13 @@ namespace App\Livewire\Result\View;
 
 use Livewire\Component;
 use Livewire\Attributes\On;
-use App\Models\{StudentRecord, MyClass, Section, Result, Subject};
+use App\Models\{AcademicYear, StudentRecord, MyClass, Section, Result, Semester, Subject};
 use App\Traits\ResolvesAccessibleStudentResults;
 use App\Support\StudentPeriodActivity;
 use App\Support\ClassExamActivity;
+use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
+
 class ClassResults extends Component
 {
     use ResolvesAccessibleStudentResults;
@@ -19,6 +22,11 @@ class ClassResults extends Component
     public $classResults; // REMOVE = []
     public $subjects; // REMOVE = []
     public $resultPeriodNotice = null;
+    public int $pendingApprovalCount = 0;
+    public ?string $approvalStatusMessage = null;
+
+    #[Locked]
+    public bool $canApproveResults = false;
 
     public function mount()
     {
@@ -29,6 +37,7 @@ class ClassResults extends Component
         $this->classResults = collect(); // ADD THIS
         $this->subjects = collect(); // ADD THIS
         $this->resultPeriodNotice = null;
+        $this->canApproveResults = auth()->user()?->hasAnyRole(['super-admin', 'super_admin']) === true;
 
         abort_unless(
             $this->canBrowseAllStudentResults() || $this->currentUserCanAccessClassOnlyResultTools(),
@@ -57,6 +66,8 @@ class ClassResults extends Component
         $this->reset(['selectedClass', 'selectedSection']);
         $this->classResults = collect(); // CHANGE from [] to collect()
         $this->resultPeriodNotice = null;
+        $this->pendingApprovalCount = 0;
+        $this->approvalStatusMessage = null;
     }
 
     public function loadResults()
@@ -91,6 +102,7 @@ class ClassResults extends Component
             $label = $participation->examination_name ?: str_replace('_', ' ', $participation->status);
             $this->classResults = collect();
             $this->resultPeriodNotice = "No internal result was issued: {$label}. {$participation->reason}";
+            $this->pendingApprovalCount = 0;
             return;
         }
 
@@ -126,11 +138,19 @@ class ClassResults extends Component
             $this->dispatch('error', 'No students found for this class in current academic year');
             $this->classResults = collect();
             $this->resultPeriodNotice = null;
+            $this->pendingApprovalCount = 0;
             return;
         }
     
         // Get subjects for this class
         $this->subjects = $this->classSubjectsQuery((int) $this->selectedClass)->get();
+        $this->pendingApprovalCount = Result::query()
+            ->whereIn('student_record_id', $studentRecordIds)
+            ->whereIn('subject_id', $this->subjects->pluck('id'))
+            ->where('academic_year_id', $this->academicYearId)
+            ->where('semester_id', $this->semesterId)
+            ->where('approved', false)
+            ->count();
     
         $students = StudentRecord::withoutGlobalScope('notGraduated')
             ->whereIn('student_records.id', $studentRecordIds)
@@ -203,6 +223,94 @@ class ClassResults extends Component
         }
     
         $this->classResults = $students->sortBy('position');
+    }
+
+    public function approveDisplayedResults(): void
+    {
+        abort_unless(auth()->user()?->hasAnyRole(['super-admin', 'super_admin']) === true, 403);
+
+        $schoolId = (int) auth()->user()->school_id;
+        $classId = (int) $this->selectedClass;
+        $academicYearId = (int) $this->academicYearId;
+        $semesterId = (int) $this->semesterId;
+
+        abort_unless($classId && $academicYearId && $semesterId, 422, 'Select a valid class and result period.');
+        abort_unless(
+            AcademicYear::query()
+                ->whereKey($academicYearId)
+                ->where('school_id', $schoolId)
+                ->exists(),
+            422,
+            'Select a valid academic year.'
+        );
+        abort_unless(
+            Semester::query()
+                ->whereKey($semesterId)
+                ->where('academic_year_id', $academicYearId)
+                ->where('school_id', $schoolId)
+                ->exists(),
+            422,
+            'Select a valid term.'
+        );
+        abort_unless(
+            MyClass::query()
+                ->whereKey($classId)
+                ->whereHas('classGroup', fn ($query) => $query->where('school_id', $schoolId))
+                ->exists(),
+            422,
+            'Select a valid class.'
+        );
+
+        if ($this->selectedSection) {
+            abort_unless(
+                Section::query()
+                    ->whereKey($this->selectedSection)
+                    ->where('my_class_id', $classId)
+                    ->whereHas('myClass.classGroup', fn ($query) => $query->where('school_id', $schoolId))
+                    ->exists(),
+                422,
+                'Select a valid section.'
+            );
+        }
+
+        $studentRecordIds = StudentPeriodActivity::filterIncluded(
+            StudentRecord::activeStudentRecordIdsForSchoolAcademicYear(
+                $schoolId,
+                $academicYearId,
+                $classId,
+                $this->selectedSection ? (int) $this->selectedSection : null,
+                true
+            ),
+            $schoolId,
+            $academicYearId,
+            $semesterId
+        );
+        $subjectIds = $this->classSubjectsQuery($classId)->pluck('subjects.id');
+
+        $approvedCount = DB::transaction(function () use (
+            $studentRecordIds,
+            $subjectIds,
+            $academicYearId,
+            $semesterId
+        ): int {
+            $results = Result::query()
+                ->whereIn('student_record_id', $studentRecordIds)
+                ->whereIn('subject_id', $subjectIds)
+                ->where('academic_year_id', $academicYearId)
+                ->where('semester_id', $semesterId)
+                ->where('approved', false)
+                ->lockForUpdate()
+                ->get();
+
+            $results->each(fn (Result $result) => $result->update(['approved' => true]));
+
+            return $results->count();
+        });
+
+        $this->approvalStatusMessage = $approvedCount > 0
+            ? number_format($approvedCount).' displayed result entries were approved.'
+            : 'No displayed result entries were awaiting approval.';
+        $this->loadResults();
     }
 
     protected function classSubjectsQuery(int $classId)

@@ -45,11 +45,17 @@
         </div>
     @endif
 
+    @if($approvalStatusMessage)
+        <div class="rounded-2xl border border-emerald-200 bg-emerald-50 px-6 py-4 text-sm font-semibold text-emerald-900 shadow-sm">
+            <i class="fas fa-check-circle mr-2"></i>{{ $approvalStatusMessage }}
+        </div>
+    @endif
+
     <!-- Class Results Table -->
     @if($classResults->isNotEmpty())
         <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
             <!-- Header with Print Button -->
-            <div class="bg-gradient-to-r from-indigo-600 to-purple-700 px-6 py-4 flex justify-between items-center">
+            <div class="bg-gradient-to-r from-indigo-600 to-purple-700 px-6 py-4 flex flex-col gap-4 lg:flex-row lg:justify-between lg:items-center">
                 <div>
                     <h3 class="text-xl font-bold text-white flex items-center">
                         <i class="fas fa-users mr-2"></i>
@@ -57,14 +63,29 @@
                     </h3>
                     <p class="text-indigo-100 text-sm mt-1">{{ $classResults->count() }} Active Students</p>
                 </div>
-                <a href="{{ route('result.print-class', [
-                    'academicYearId' => $academicYearId,
-                    'semesterId' => $semesterId,
-                    'classId' => $selectedClass,
-                ]) }}" target="_blank"
-                    class="bg-white text-indigo-600 hover:bg-indigo-50 px-6 py-3 rounded-xl font-medium flex items-center shadow-lg transition-all">
-                    <i class="fas fa-print mr-2"></i> Print All Results
-                </a>
+                <div class="flex flex-wrap items-center gap-3">
+                    @if($canApproveResults)
+                        <div class="rounded-xl bg-white/10 px-4 py-2 text-center text-white">
+                            <span class="block text-lg font-black">{{ number_format($pendingApprovalCount) }}</span>
+                            <span class="block text-xs font-semibold uppercase tracking-wider text-indigo-100">Awaiting approval</span>
+                        </div>
+                        <button type="button" wire:click="approveDisplayedResults"
+                            wire:confirm="Approve all {{ number_format($pendingApprovalCount) }} pending result entries displayed for this {{ $selectedSection ? 'section' : 'class' }}? This action will be recorded in the audit trail."
+                            wire:loading.attr="disabled" wire:target="approveDisplayedResults"
+                            @disabled($pendingApprovalCount === 0)
+                            class="inline-flex items-center rounded-xl bg-emerald-500 px-5 py-3 font-bold text-white shadow-lg transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50">
+                            <i class="fas fa-check-circle mr-2"></i>Approve displayed results
+                        </button>
+                    @endif
+                    <a href="{{ route('result.print-class', [
+                        'academicYearId' => $academicYearId,
+                        'semesterId' => $semesterId,
+                        'classId' => $selectedClass,
+                    ]) }}" target="_blank"
+                        class="bg-white text-indigo-600 hover:bg-indigo-50 px-6 py-3 rounded-xl font-medium flex items-center shadow-lg transition-all">
+                        <i class="fas fa-print mr-2"></i> Print All Results
+                    </a>
+                </div>
             </div>
 
             <!-- Performance Statistics -->
